@@ -8,12 +8,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Suivi de classe">
+<meta name="apple-mobile-web-app-title" content="Classline">
 <meta name="theme-color" content="#1C2B3A">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Trace écrite — Suivi de classe</title>
+<title>Trace écrite — Classline</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -795,7 +795,7 @@
     <p>Construction collaborative de fiches de cours</p>
   </div>
   <div class="header-right">
-    <button class="btn btn-outline btn-sm" onclick="location.href='index.html'" title="Revenir à Suivi de classe">← Suivi de classe</button>
+    <button class="btn btn-outline btn-sm" onclick="location.href='index.html'" title="Revenir à Classline">← Classline</button>
     <span id="syncStatus" class="api-badge" hidden></span>
     <span id="apiStatus" class="api-badge">Sans IA</span>
   </div>
@@ -873,7 +873,7 @@
 
     <div id="classesList"></div>
 
-    <p style="font-size:0.8rem;color:var(--text-dim);margin-top:8px">💾 Tes traces écrites sont incluses dans la sauvegarde chiffrée de Suivi de classe (Réglages › Sauvegarde).</p>
+    <p style="font-size:0.8rem;color:var(--text-dim);margin-top:8px">💾 Tes traces écrites sont incluses dans la sauvegarde chiffrée de Classline (Réglages › Sauvegarde).</p>
 
     <!-- Modal ajout classe -->
     <div id="addClassModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:200; align-items:center; justify-content:center; padding:16px;">
@@ -3805,9 +3805,9 @@ function showToast(msg, type = 'info') {
 </script>
 <script>
 /* ══════════════════════════════════════════════
-   INTÉGRATION À SUIVI DE CLASSE (V27)
-   - même mot de passe / mode classe que Suivi de classe (verrou.js)
-   - classes et élèves repris de Suivi de classe
+   INTÉGRATION À Classline (V27)
+   - même mot de passe / mode classe que Classline (verrou.js)
+   - classes et élèves repris de Classline
    - clé Gemini partagée avec le module Progression
    ══════════════════════════════════════════════ */
 let suiviData = null, suiviProg = null;
@@ -3832,7 +3832,7 @@ function niveauLabel(nom) { const m = String(nom).match(/([3-6])/); return m ? m
 async function importSuiviClasses() {
   await suiviReady;
   const list = (suiviData && suiviData.classes) || [];
-  if (!list.length) { showToast('Aucune classe trouvée dans Suivi de classe.', 'error'); return; }
+  if (!list.length) { showToast('Aucune classe trouvée dans Classline.', 'error'); return; }
   let added = 0, updated = 0;
   list.forEach((c, i) => {
     const nom = String(c.name || '').trim(); if (!nom) return;

@@ -1,11 +1,11 @@
 /* © 2026 Tristan Zanchi. Tous droits réservés. Voir LICENCE.txt */
 /* =====================================================================
-   VERROU — mot de passe de Suivi de classe (partagé avec progression.html)
+   VERROU — mot de passe de Classline (partagé avec progression.html)
    - Écran de mot de passe à l'ouverture de l'appli (et au retour après X minutes hors de l'appli)
    - « Mode classe » : sur la page Élèves, seules les fonctions de cours restent libres
      (bonus, malus, toute la classe, aléatoire, annuler). Le reste demande le mot de passe.
    - Le mot de passe n'est jamais stocké en clair : empreinte SHA-256 salée + code de secours.
-   Configuration enregistrée dans les données de Suivi de classe : data.lock
+   Configuration enregistrée dans les données de Classline : data.lock
    ===================================================================== */
 const Verrou=(()=>{
  let cfg=null,fails=0,blockedUntil=0,hiddenAt=0,pending=null,onChange=()=>{};
@@ -31,7 +31,7 @@ const Verrou=(()=>{
  function ensureDom(){
   injectCss();
   if(document.getElementById('vrLock'))return document.getElementById('vrLock');
-  const d=document.createElement('div');d.id='vrLock';d.innerHTML='<div class="vr-card"><div class="vr-ico">🔒</div><h2>Suivi de classe</h2><p>Chargement…</p></div>';
+  const d=document.createElement('div');d.id='vrLock';d.innerHTML='<div class="vr-card"><div class="vr-ico">🔒</div><h2>Classline</h2><p>Chargement…</p></div>';
   document.body.appendChild(d);return d;
  }
  // Écran opaque immédiat si un verrou est connu : aucune donnée élève n'apparaît avant le mot de passe
@@ -89,7 +89,7 @@ const Verrou=(()=>{
 
  /* ---------- API ---------- */
  function startupScreen(after){
-  show({title:'Suivi de classe',sub:'Saisis ton mot de passe pour ouvrir l’appli.',sub0:'Saisis ton mot de passe pour ouvrir l’appli.',icon0:'🔒',
+  show({title:'Classline',sub:'Saisis ton mot de passe pour ouvrir l’appli.',sub0:'Saisis ton mot de passe pour ouvrir l’appli.',icon0:'🔒',
    onOk:r=>{ss.set(UNLOCKED,'1');ss.set(GRACE,String(Date.now()+GRACE_MS));if(r.recovery){setAdmin(true)}onChange();after&&after(r)}});
  }
  function boot(lockCfg,opt={}){

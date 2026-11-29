@@ -21,7 +21,7 @@ function cdtFill(){
  function btn(t,bg,fn){var b=document.createElement('button');b.type='button';b.textContent=t;b.style.cssText='min-height:42px;border-radius:12px;border:'+(bg?'0':'1px solid #bbb')+';background:'+(bg||'#fff')+';color:'+(bg?'#fff':'#111')+';font-weight:700;font-size:15px;padding:6px 12px;margin:4px 6px 0 0';b.onclick=fn;return b;}
  function msg(t,col){var m=document.getElementById('scfillmsg');if(m){m.textContent=t;m.style.color=col||'#15803d';}}
  function load(){try{return JSON.parse(ls(K)||'null');}catch(e){return null;}}
- function take(txt){var p=null;try{p=JSON.parse(String(txt||'').trim());}catch(e){}if(!p||p.sc!=='cdt'||!p.items){msg('Ce n’est pas un envoi de Suivi de classe. Recommence « Préparer l’envoi » dans l’appli.','#dc2626');return false;}ls(K,JSON.stringify(p));window.__scLoaded=1;window.__scPreview=1;render();return true;}
+ function take(txt){var p=null;try{p=JSON.parse(String(txt||'').trim());}catch(e){}if(!p||p.sc!=='cdt'||!p.items){msg('Ce n’est pas un envoi de Classline. Recommence « Préparer l’envoi » dans l’appli.','#dc2626');return false;}ls(K,JSON.stringify(p));window.__scLoaded=1;window.__scPreview=1;render();return true;}
  function launch(){var p=load();if(!p)return;if(PRONOTE&&p.etab==='vayrac'){if(p.malus&&p.malus.length)apBatch(false);else msg('Cet envoi Vayrac ne contient aucun malus à reporter.','#b45309');return;}if((PRONOTE&&p.etab==='vayrac')||(!PRONOTE&&p.etab==='martel')){msg('⚠️ Cet envoi est celui de '+(p.etab==='vayrac'?'Vayrac':'Martel')+'. Dans l’appli, prépare l’envoi '+(PRONOTE?'Martel':'Vayrac')+', puis rouvre le favori.','#dc2626');return;}if(PRONOTE)pnBatch(false);else entBatch(false);}
  function pasteGo(){if(navigator.clipboard&&navigator.clipboard.readText){navigator.clipboard.readText().then(function(t){if(!take(t)){showPasteZone();}},function(){showPasteZone();});}else showPasteZone();}
  function paste(){if(navigator.clipboard&&navigator.clipboard.readText){navigator.clipboard.readText().then(function(t){if(!take(t))showPasteZone();},function(){showPasteZone();});}else showPasteZone();}
@@ -148,7 +148,7 @@ function cdtFill(){
     else if(r.status==='rights'){line('🔒 '+lab+' : '+r.msg,'#b45309');}
     else{ko++;line('⚠️ '+lab+' : '+r.msg,'#dc2626');}}catch(e){ko++;line('⚠️ '+lab+' : '+e.message,'#dc2626');}
   }
-  msg((ko?'⚠️ ':'✅ ')+ok+' reportée(s), '+sk+' déjà faite(s), '+ko+' problème(s).'+(ko?'':' Dans Suivi de classe, touche « ✅ Vayrac : tout est reporté ».'),ko?'#b45309':'#15803d');
+  msg((ko?'⚠️ ':'✅ ')+ok+' reportée(s), '+sk+' déjà faite(s), '+ko+' problème(s).'+(ko?'':' Dans Classline, touche « ✅ Vayrac : tout est reporté ».'),ko?'#b45309':'#15803d');
   if(miss.length){var det=document.createElement('details');det.innerHTML='<summary style="font-size:13px">Détail pour Claude (si une séance est introuvable)</summary>';var ta=document.createElement('textarea');ta.readOnly=true;ta.style.cssText='width:100%;height:90px;font:11px monospace';ta.value='MANQUANTES: '+miss.map(function(m){return m.cls+' '+m.date+' '+m.start;}).join(', ')+'\nTROUVEES('+cands.length+'): '+cands.slice(0,30).map(function(c){return c.date+' '+c.time+' '+c.text.replace(/\s+/g,' ').slice(0,140);}).join(' || ');det.appendChild(ta);log.appendChild(det);}
  }
  /* ===== Pronote web : report automatique (clics à l'écran, comme l'utilisateur) ===== */
@@ -385,7 +385,7 @@ function cdtFill(){
   cs.sort(function(a,b){return b.getBoundingClientRect().width-a.getBoundingClientRect().width||a.getBoundingClientRect().left-b.getBoundingClientRect().left;});
   if(cs.length)return cs[0];var x=hb.left+Math.min(hb.width/3,60),el=document.elementFromPoint(x,cy);return el&&!el.closest('#scfill')?el:null;}
  function apObsDlg(){return [].slice.call(document.querySelectorAll('[role=dialog],.ObjetFenetre_Espace')).filter(function(d){return d.getClientRects().length&&!d.closest('#scfill')&&d.querySelector('textarea');}).pop();}
- async function apOne(row){var ne=apStudentCell(row.eleve);if(ne==='AMB')return {st:'err',msg:row.eleve+' : plusieurs élèves possibles ('+(window.__apAmb||[]).join(', ')+') — ajoute une lettre de plus au nom dans Suivi de classe'};if(!ne)return {st:'err',msg:row.eleve+' introuvable dans la liste (prénom différent dans Pronote ?)'};
+ async function apOne(row){var ne=apStudentCell(row.eleve);if(ne==='AMB')return {st:'err',msg:row.eleve+' : plusieurs élèves possibles ('+(window.__apAmb||[]).join(', ')+') — ajoute une lettre de plus au nom dans Classline'};if(!ne)return {st:'err',msg:row.eleve+' introuvable dans la liste (prénom différent dans Pronote ?)'};
   try{ne.scrollIntoView({block:'center'});}catch(e){}await sleep(300);
   var cell=apObsCell(ne);if(!cell)return {st:'err',msg:'case Observations de '+row.eleve+' introuvable'};
   if(norm(cell.textContent).indexOf(norm(row.obs).slice(0,20))>=0)return {st:'skip',msg:row.eleve+' : déjà noté'};
@@ -425,7 +425,7 @@ function cdtFill(){
     if(changed){var sb=await waitFor(pnSaveBtn,3000);if(sb){press(sb);await sleep(1000);await pnConfirmDialogs();await sleep(500);}else{line('⚠️ '+lab+' : touche toi-même la disquette « Enregistrer »','#dc2626');}}
     ls(D,JSON.stringify(done));}
   }finally{boxAside(false);}
-  msg((ko?'⚠️ ':'✅ ')+ok+' malus reporté(s), '+sk+' déjà noté(s), '+ko+' problème(s).'+(ko?'':' Dans Suivi de classe, touche « ✅ Vayrac : tout est reporté ».'),ko?'#b45309':'#15803d');}
+  msg((ko?'⚠️ ':'✅ ')+ok+' malus reporté(s), '+sk+' déjà noté(s), '+ko+' problème(s).'+(ko?'':' Dans Classline, touche « ✅ Vayrac : tout est reporté ».'),ko?'#b45309':'#15803d');}
  async function pnBatch(onlyOne){
   var p=load();if(!p)return;var todo=p.items.filter(function(it){return !done[dkey(it)];});if(onlyOne)todo=todo.slice(0,1);
   if(!todo.length){msg('Toutes les séances de cet envoi sont déjà reportées ✅');return;}
@@ -439,15 +439,15 @@ function cdtFill(){
     else{ko++;line('⚠️ '+lab+' : '+r.msg,'#dc2626');if(r.debug){var dt=document.createElement('details');dt.open=true;dt.innerHTML='<summary style="font-size:13px">Détail pour Claude (copie et envoie-le)</summary>';var tx=document.createElement('textarea');tx.readOnly=true;tx.style.cssText='width:100%;height:120px;font:11px monospace';tx.value='PN-SAVE v32\n'+r.debug;dt.appendChild(tx);dt.appendChild(btn('📋 Copier le détail','',function(){try{navigator.clipboard.writeText(tx.value);}catch(e){tx.select();document.execCommand('copy');}}));log.appendChild(dt);}if(/Enregistrer/.test(r.msg))break;}}catch(e){ko++;line('⚠️ '+lab+' : '+e.message,'#dc2626');}
   }
   }finally{boxAside(false);}
-  msg((ko?'⚠️ ':'✅ ')+ok+' reportée(s), '+sk+' déjà faite(s), '+ko+' problème(s).'+(ko?'':' Dans Suivi de classe, touche « ✅ Martel : tout est reporté ».'),ko?'#b45309':'#15803d');
+  msg((ko?'⚠️ ':'✅ ')+ok+' reportée(s), '+sk+' déjà faite(s), '+ko+' problème(s).'+(ko?'':' Dans Classline, touche « ✅ Martel : tout est reporté ».'),ko?'#b45309':'#15803d');
  }
  function render(){
   var p=load();box.innerHTML='';
   var h=document.createElement('div');h.innerHTML='<b style="font-size:17px">📒 Remplir le cahier de textes</b> <span style="font-size:11px;color:#999">favori v61</span>'+(p?'<div style="font-size:14px;margin-top:2px">Envoi <b>'+esc(({martel:'Martel',vayrac:'Vayrac'})[p.etab]||p.etab||'')+'</b> · <b>'+p.items.length+' séance(s)</b> · préparé le <b>'+esc(p.at||'?')+'</b></div>'+((PRONOTE&&p.etab==='vayrac'&&!(p.malus&&p.malus.length))||(!PRONOTE&&p.etab==='martel')?'<div style="color:#dc2626;font-weight:700;font-size:13px">⚠️ Cet envoi est celui de '+(p.etab==='vayrac'?'Vayrac (ENT)':'Martel (Pronote)')+' : prépare l’envoi '+(PRONOTE?'Martel':'Vayrac')+' dans l’appli puis rouvre le favori.</div>':''):'');box.appendChild(h);
   var m=document.createElement('div');m.id='scfillmsg';m.style.cssText='font-weight:700;margin:6px 0;min-height:18px';box.appendChild(m);
-  var z=document.createElement('textarea');z.id='scfillzone';z.placeholder='Colle ici l’envoi de Suivi de classe';z.style.cssText='display:none;width:100%;height:70px;margin:6px 0;font-size:14px';z.oninput=function(){take(z.value);};box.appendChild(z);
+  var z=document.createElement('textarea');z.id='scfillzone';z.placeholder='Colle ici l’envoi de Classline';z.style.cssText='display:none;width:100%;height:70px;margin:6px 0;font-size:14px';z.oninput=function(){take(z.value);};box.appendChild(z);
   if(!p||!window.__scLoaded){var st=document.createElement('div');st.style.cssText='background:#ecfdf5;border:2px solid #15803d;border-radius:12px;padding:10px;margin:6px 0';
-   st.innerHTML='<div style="font-size:14px;margin-bottom:6px">Dans Suivi de classe, touche « 📤 Préparer l’envoi '+(PRONOTE&&!apIsAppel()?'Martel':'Vayrac')+' », puis ici :</div>';
+   st.innerHTML='<div style="font-size:14px;margin-bottom:6px">Dans Classline, touche « 📤 Préparer l’envoi '+(PRONOTE&&!apIsAppel()?'Martel':'Vayrac')+' », puis ici :</div>';
    var gb=btn('📋 Coller les séances','#15803d',pasteGo);gb.style.fontSize='19px';gb.style.padding='14px 18px';gb.style.width='100%';st.appendChild(gb);
    var hint=document.createElement('div');hint.style.cssText='font-size:13px;color:#555;margin-top:4px';hint.textContent='Touche ensuite la bulle « Coller » qui apparaît : tu verras les séances avant de les reporter.';st.appendChild(hint);box.appendChild(st);
    if(p){var nn0=p.items.filter(function(it){return !done[dkey(it)];}).length;box.appendChild(btn('Reprendre l’envoi du '+(p.at||'?')+' ('+nn0+' à faire)','',function(){window.__scLoaded=1;window.__scPreview=1;render();}));}

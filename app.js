@@ -1,4 +1,4 @@
-/* Suivi de classe — © 2026 Tristan Zanchi. Tous droits réservés. Voir LICENCE.txt */
+/* Classline — © 2026 Tristan Zanchi. Tous droits réservés. Voir LICENCE.txt */
 const KEY='suivi-classe-v1';
 const DEFAULT_BEHAVIORS=[
  {id:crypto.randomUUID(),type:'bonus',emoji:'🙋',label:"Participe à l'oral"},{id:crypto.randomUUID(),type:'bonus',emoji:'🤝',label:'Aide un camarade'},{id:crypto.randomUUID(),type:'bonus',emoji:'🎵',label:'Très bon travail'},{id:crypto.randomUUID(),type:'bonus',emoji:'✅',label:'Matériel prêt'},
@@ -223,7 +223,7 @@ function studentCardLarge(s){const k=counts(s.id);return `<article class="studen
 function behaviorView(){return `<div class="panel"><div class="row"><div class="grow"><div class="section-title">Comportements</div><div class="small">Crée autant de catégories de bonus et de malus que nécessaire.</div></div><button class="primary" onclick="behaviorForm()">➕ Ajouter</button></div><div class="row" style="margin-top:10px"><button onclick="behaviorForm();document.getElementById('bType').value='bonus'">➕ Nouveau bonus</button><button onclick="behaviorForm();document.getElementById('bType').value='malus'">➖ Nouveau malus</button></div></div>${['bonus','malus'].map(type=>`<div class="panel"><div class="section-title">${type==='bonus'?'🟢 Bonus':'🔴 Malus'}</div>${data.behaviors.filter(b=>b.type===type).map(b=>`<div class="behavior ${type}"><span class="emoji">${b.emoji}</span><span class="grow">${esc(b.label)}</span><button onclick="behaviorForm('${b.id}')">✏️</button><button class="danger" onclick="deleteBehavior('${b.id}')">🗑️</button></div>`).join('')}</div>`).join('')}`}
 function welcomeTools(){
  const T=SCTools.state();
- openModal(`<div style="text-align:center"><div style="font-size:44px">🎵</div><h2 style="margin:4px 0">Bienvenue dans Suivi de classe</h2><p class="small">Quels outils veux-tu utiliser ? Tu pourras en ajouter ou en retirer quand tu veux dans <b>Réglages › Outils</b>.</p></div>
+ openModal(`<div style="text-align:center"><div style="font-size:44px">🎵</div><h2 style="margin:4px 0">Bienvenue dans Classline</h2><p class="small">Quels outils veux-tu utiliser ? Tu pourras en ajouter ou en retirer quand tu veux dans <b>Réglages › Outils</b>.</p></div>
  <div style="background:rgba(21,128,61,.08);border:1px solid rgba(21,128,61,.35);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px;line-height:1.45">🔒 <b>Données personnelles (RGPD)</b> : l’appli est conçue pour respecter le RGPD. <b>Aucune donnée n’est stockée en ligne</b> : pas de compte, pas de serveur. Toutes les données (élèves, bonus/malus, séances…) restent <b>uniquement sur cet appareil</b>. Pour les conserver ou les transférer, utilise la sauvegarde chiffrée (Réglages › Sauvegarde).</div>
  <div style="background:rgba(180,83,9,.08);border:1px solid rgba(180,83,9,.35);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px;line-height:1.45">🤖 <b>Outils avec IA</b> : ils nécessitent de configurer ta propre <b>clé API</b> (Gemini ou Claude) dans Réglages › Clé IA. Le texte que tu leur confies est envoyé au service d’IA choisi : <b>n’y saisis jamais de données personnelles d’élèves</b> (noms, prénoms, situations individuelles…).</div>
  <div style="margin:10px 0">${SCTools.LIST.map(t=>`<label style="display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);cursor:pointer"><input type="checkbox" class="wtool" value="${t.id}" ${T[t.id]?'checked':''} style="width:26px;height:26px;flex:none;margin-top:2px"><div><b>${t.icon} ${esc(t.name)}</b>${t.ai?` <span class="chip" style="font-size:12px">🤖 IA${t.ai==='nécessaire'?'':' (option)'}</span>`:''}<div class="small">${esc(t.desc)}</div></div></label>`).join('')}</div>
@@ -453,7 +453,7 @@ async function backup(){
   const txt=await SCCrypto.encrypt(exportData,pwd,'suivi-classe');
   const blob=new Blob([txt],{type:'application/json;charset=utf-8'});
   const a=document.createElement('a');const stamp=new Date().toISOString().slice(0,10);
-  a.href=URL.createObjectURL(blob);a.download=`suivi-classe-${stamp}-chiffre.json`;document.body.appendChild(a);a.click();
+  a.href=URL.createObjectURL(blob);a.download=`classline-${stamp}-chiffre.json`;document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
   toast('🔒 Sauvegarde chiffrée enregistrée ('+[ 'élèves et bonus/malus',prog?'séances':'',...ex.stores.map(x=>x.entries.length+' '+x.label),ex.ls.trace_sessions?'Trace écrite':''].filter(Boolean).join(', ')+')',6000);
  }catch(e){console.error(e);toast('Sauvegarde impossible : '+e.message,6000)}
@@ -498,14 +498,14 @@ function restoreFile(file){
   try{parsed=JSON.parse(raw)}
   catch(e){console.error('Import JSON :',e);return fail('Ce fichier n’est pas un JSON valide (fichier tronqué, modifié ou autre format).')}
   if(window.SCCrypto&&SCCrypto.isEncrypted(parsed)){
-   try{parsed=await SCCrypto.decryptInteractive(parsed,'Suivi de classe');}catch(e){return fail(e.message)}
+   try{parsed=await SCCrypto.decryptInteractive(parsed,'Classline');}catch(e){return fail(e.message)}
    if(!parsed)return;
   }
   const progBackup=parsed&&parsed._progression&&typeof parsed._progression==='object'?parsed._progression:null;
   const extraStores=parsed&&Array.isArray(parsed._stores)?parsed._stores:[],extraLs=parsed&&parsed._ls&&typeof parsed._ls==='object'?parsed._ls:null;
   let x;
   try{x=normalizeImportedData(parsed)}
-  catch(e){console.error('Import format :',e);return fail('JSON valide, mais ce n’est pas une sauvegarde de Suivi de classe.')}
+  catch(e){console.error('Import format :',e);return fail('JSON valide, mais ce n’est pas une sauvegarde de Classline.')}
   if(!x.classes.length)return fail('Cette sauvegarde ne contient aucune classe : import annulé.');
   if(x.classes.some(c=>!c||typeof c!=='object'||c.id==null||typeof c.name!=='string'))return fail('Sauvegarde endommagée : une classe n’a pas d’identifiant ou de nom.');
   const nbStudents=x.classes.reduce((n,c)=>n+c.students.length,0),nbPhotos=x.classes.reduce((n,c)=>n+c.students.filter(s=>s&&s.photo).length,0);
@@ -697,7 +697,7 @@ function menuHTML(){
  <div class="msec">Application</div>
  ${mi('⚙️','Réglages (affichage, sons, IA, sauvegarde…)',"setTab('settings')",L)}
  ${mi('🔐','Mot de passe & mode classe','openLockSettings()',L)}
- <div class="mfoot">Suivi de classe · ${APP_VERSION}${locked()?' · 🔒 mode classe':''}<br>© 2026 Tristan Zanchi — tous droits réservés</div>`;
+ <div class="mfoot">Classline · ${APP_VERSION}${locked()?' · 🔒 mode classe':''}<br>© 2026 Tristan Zanchi — tous droits réservés</div>`;
 }
 function openMenu(){const w=document.getElementById('menuWrap'),p=document.getElementById('menuPanel');if(!w)return;p.innerHTML=menuHTML();w.classList.add('show')}
 function closeMenu(){document.getElementById('menuWrap')?.classList.remove('show')}
@@ -771,7 +771,7 @@ async function removeLock(){if(!confirm('Supprimer le mot de passe ? L’appli s
 // conserve le mot de passe de l'iPad lors d'un import de sauvegarde ou d'un effacement
 const _normImp=normalizeImportedData;normalizeImportedData=function(x){const out=_normImp(x);if(data&&data.lock&&data.lock.hash&&blockSave===false&&data.classes)out.lock=data.lock;return out};
 // ===== V24 : détection des mises à jour =====
-const APP_VERSION='V41';
+const APP_VERSION='V42';
 async function checkUpdate(manual){
  try{
   const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;

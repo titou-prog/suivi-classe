@@ -1,4 +1,4 @@
-Suivi de classe — Progression — Trace écrite — QCM en direct
+Classline — Progression — Trace écrite — QCM en direct
 Copyright © 2026 Tristan Zanchi. Tous droits réservés.
 
 Ce logiciel (code source, interface, textes et documentation) est protégé par le

@@ -1,5 +1,5 @@
 /* © 2026 Tristan Zanchi. Tous droits réservés. Voir LICENCE.txt */
-/* Outils activables de Suivi de classe (partagé par toutes les pages).
+/* Outils activables de Classline (partagé par toutes les pages).
    Tous les outils se cochent dans Réglages › Outils (le suivi bonus/malus est coché par défaut).
    Décocher un outil le cache seulement : aucune donnée n'est effacée. */
 (function(){

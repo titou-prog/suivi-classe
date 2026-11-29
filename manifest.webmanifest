@@ -1,6 +1,6 @@
 {
-  "name":"Suivi de classe — iPad",
-  "short_name":"Suivi classe",
+  "name":"Classline",
+  "short_name":"Classline",
   "description":"Suivi des élèves, bonus, malus et données de classe.",
   "start_url":"./",
   "scope":"./",

@@ -1,6 +1,14 @@
 © 2026 Tristan Zanchi — tous droits réservés (voir LICENCE.txt).
 
-Suivi de classe — PWA iPad V39
+Classline (ex-« Suivi de classe ») — PWA iPad V42
+
+V42 : l’appli s’appelle désormais « Classline » (titres, écran d’accueil de l’iPad, menus, messages, licence).
+- Aucune donnée n’est touchée : classes, élèves, progression, QCM et sauvegardes restent identiques.
+- Les anciennes sauvegardes restent importables.
+- Sur l’iPad, le nom sous l’icône de l’écran d’accueil ne change pas tout seul (iOS le fixe à l’installation). Le garder ne pose aucun problème.
+  Pour afficher « Classline » : 1) faire d’abord une sauvegarde (Réglages › Sauvegarde) ; 2) supprimer l’icône (ATTENTION : sur iPad, cela efface aussi les données de l’appli) ; 3) depuis Safari, « Sur l’écran d’accueil » ; 4) réimporter la sauvegarde.
+
+Classline — PWA iPad V39
 
 V39 : nouvel outil « 🔊 Sonomètre » (sonometre.html), à cocher dans Réglages › Outils.
 - Menu ☰ › En classe › « Sonomètre » (accessible aussi en mode classe : aucune donnée d'élève).
@@ -11,7 +19,7 @@ V39 : nouvel outil « 🔊 Sonomètre » (sonometre.html), à cocher dans Régla
 - « 🪟 Mode flottant » (Picture-in-Picture) proposé seulement si le navigateur le permet (Chrome / Edge sur ordinateur).
 - Fonctionne hors ligne (plus aucune bibliothèque chargée depuis Internet).
 
-Suivi de classe — PWA iPad V33
+Classline — PWA iPad V33
 
 V33 : Progression › QCM › onglet « 📄 Fiche (PDF / Word) » — créer un QCM à partir d'une fiche de cours.
 - Choisir une fiche PDF ou Word (.docx) enregistrée dans Fichiers (par ex. téléchargée depuis une capsule Digipad).
@@ -20,7 +28,7 @@ V33 : Progression › QCM › onglet « 📄 Fiche (PDF / Word) » — créer un
 - Type (vérification rapide / évaluation), nombre de questions, consigne facultative, puis « ▶ Lancer en direct (scan) ».
 - Digipad n'autorise pas la lecture directe des pads par une autre appli : on passe par le fichier téléchargé ou l'export du pad.
 
-Suivi de classe — PWA iPad V32
+Classline — PWA iPad V32
 
 V32 : QCM en direct — les cartes QCMCam déjà imprimées (n° 1 à 30) sont reconnues.
 - Réglages › Jeu de cartes : « Cartes QCMCam » (par défaut) ou « Cartes QCMScan » (1 à 100).
@@ -28,18 +36,18 @@ V32 : QCM en direct — les cartes QCMCam déjà imprimées (n° 1 à 30) sont r
 - Onglet Cartes : réimpression à l'identique d'une carte QCMCam perdue.
 - Avertissement si un élève a un numéro de carte supérieur à 30.
 
-Suivi de classe — PWA iPad V31
+Classline — PWA iPad V31
 
 V31 : « QCM en direct » (qcm.html) — les QCM se font maintenant directement sur l’iPad, sans QCMCam.
 - Menu ☰ › « QCM en direct » : la caméra de l’iPad lit les cartes des élèves (numéro + lettre A/B/C/D selon le sens de la carte).
-- Les classes de Suivi de classe sont reprises automatiquement, avec les numéros de carte de Progression (inchangés).
+- Les classes de Classline sont reprises automatiquement, avec les numéros de carte de Progression (inchangés).
 - Progression › QCM et Trace écrite : bouton « ▶ Lancer en direct (scan) » : le QCM généré s’ouvre prêt à démarrer, classe présélectionnée.
 - Onglet Cartes : impression des cartes de vote nominatives ou numérotées (1 à 20 par page A4). Les cartes QCMCam ne sont pas reconnues : imprimer les nouvelles.
 - Séance : question projetée, scan, vignettes des élèves, correction avec répartition, saisie manuelle d’un vote, résultats et note sur 20, export CSV.
 - Import : sauvegarde intégrale QCMCam (.json), Markdown, Aiken. Même mot de passe que le reste de l’appli.
 - Nouveau fichier à déposer : qcm.html (avec index.html, app.js, sw.js, progression.html, trace.html, version.json, README.txt).
 
-Suivi de classe — PWA iPad V29
+Classline — PWA iPad V29
 
 V29 : QCM pour QCMCam (menu ☰ › QCM, ou onglet 🎯 QCM de Progression) : fichiers de classes avec numéros de cartes stables, QCM express depuis la dictée d’une séance, évaluation de fin de séquence (séances + fiches Trace écrite). Bouton « 🎯 QCM express » dans la fiche de fin de cours.
 
@@ -54,7 +62,7 @@ Nouveautés V27 :
 - Menu ☰ (en haut à droite) : En classe, Cours, Suivi des élèves, Classe, Affichage (taille, tri, compteurs, thème), Application.
 - Bandeau du cours sur une ligne ; « séance précédente » et devoirs au toucher.
 - Module « Trace écrite » intégré (trace.html) : enregistrement, photos du tableau, fiche IA, synthèse, QCM.
-  Même mot de passe, classes reprises de Suivi de classe, clé Gemini partagée avec Progression.
+  Même mot de passe, classes reprises de Classline, clé Gemini partagée avec Progression.
 - Barre de navigation du bas supprimée.
 
 V26
@@ -90,7 +98,7 @@ Nouveautés V21 :
 - Progression › Réglages › « Emploi du temps Pronote (iCal) » : import du fichier .ics de Pronote (établissement reconnu automatiquement).
   Sur la période couverte, il remplace l'emploi du temps type : cours déplacés, cours supprimés, cours exceptionnels, vacances, jours fériés.
 - Semaine : cours déplacés signalés, cours supprimés barrés, événements exceptionnels (DNB blanc…) affichés.
-- Suivi de classe s'ouvre aussi sur la bonne classe quand un cours a été déplacé.
+- Classline s'ouvre aussi sur la bonne classe quand un cours a été déplacé.
 - Champ « lien iCal » avec actualisation automatique, si Pronote autorise la lecture directe.
 
 V20
@@ -104,7 +112,7 @@ V19
 
 Nouveautés V19 : module « Progression des classes » (progression.html)
 - Emploi du temps Martel (semaines Q1/Q2) et Vayrac pré-rempli, calendrier 2026-2027 (vacances, jours fériés).
-- Suivi de classe s'ouvre sur la classe du cours en cours (ou du suivant), avec la séance précédente et le travail à faire.
+- Classline s'ouvre sur la classe du cours en cours (ou du suivant), avec la séance précédente et le travail à faire.
   Boutons ◀ Cours précédent / Cours suivant ▶ si l'emploi du temps a changé.
 - Fin de cours : dictée, reformulation par Claude (clé API dans Progression › Réglages), séquence, travail à faire et date « Pour le » calculée.
 - Fenêtre « Reporter dans Pronote » : titre, contenu et travail à copier, case « fait dans Pronote ».
@@ -115,7 +123,7 @@ Mise à jour : déposer index.html, app.js, verrou.js, sw.js, progression.html, 
 Sur l'iPad : fermer complètement l'application puis la rouvrir deux fois (la barre latérale doit afficher la dernière version).
 
 — Historique —
-Suivi de classe — PWA iPad V18
+Classline — PWA iPad V18
 
 Nouveautés V18 :
 - Bouton « ← Retour à l'accueil » sur les pages Comportements, Récap, Rapports et Données.
