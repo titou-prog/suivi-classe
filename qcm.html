@@ -1237,6 +1237,23 @@ async function startScan() {
   }
   Cam.video.srcObject = Cam.stream;
   try { await Cam.video.play(); } catch (e) {}
+  // iPad : image noire possible (caméra occupée par une autre page/appli, ou résolution refusée) → second essai simple
+  const live = () => Cam.video.videoWidth > 0 && Cam.stream && Cam.stream.getVideoTracks().some(t => t.readyState === 'live' && !t.muted);
+  for (let i = 0; i < 30 && !live(); i++) await new Promise(r => setTimeout(r, 100));
+  if (!live()) {
+    try { Cam.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+    try {
+      Cam.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: DB.settings.facing || 'environment' } });
+      Cam.video.srcObject = Cam.stream; Cam.video.muted = true; Cam.video.setAttribute('playsinline', '');
+      try { await Cam.video.play(); } catch (e) {}
+      for (let i = 0; i < 30 && !live(); i++) await new Promise(r => setTimeout(r, 100));
+    } catch (e) {}
+    if (!live()) {
+      try { Cam.stream && Cam.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+      Cam.stream = null; Cam.video.srcObject = null;
+      return toast("La caméra ne renvoie pas d'image. Elle est sans doute utilisée ailleurs : ferme le Sonomètre (y compris sa fenêtre flottante), les autres onglets ou applis qui utilisent la caméra ou le micro, puis réessaie. Si besoin, ferme complètement Classline et rouvre-la.", 'err', 9000);
+    }
+  }
   Cam.running = true; Cam.hist.clear(); Cam.frame = 0;
   requestWakeLock();
   const idle = $('#cam-idle', Cam.box); if (idle) idle.style.display = 'none';
