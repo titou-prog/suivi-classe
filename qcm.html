@@ -1221,6 +1221,7 @@ function beep() {
     o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.13);
   } catch (e) {}
 }
+function playSafe(v, ms = 2500) { let done = false; return Promise.race([Promise.resolve().then(() => v.play()).then(() => { done = true; return 'ok'; }).catch(e => 'erreur ' + (e && e.name)), new Promise(r => setTimeout(() => r(done ? 'ok' : 'bloqué (aucune réponse)'), ms))]); }
 async function camDiag() {
   const out = $('#camdiag-out'); if (!out) return; const L = [];
   const log = t => { L.push(t); pre.textContent = L.join('\n'); };
@@ -1238,7 +1239,7 @@ async function camDiag() {
     try { st = await navigator.mediaDevices.getUserMedia({ audio: false, ...c }); } catch (e) { log(lab + ': ERREUR ' + e.name + ' — ' + e.message); continue; }
     const tr = st.getVideoTracks()[0]; const se = tr && tr.getSettings ? tr.getSettings() : {};
     log(lab + ': ok · piste ' + (tr ? tr.readyState + (tr.muted ? ' (muette)' : '') + ' ' + (se.width || '?') + 'x' + (se.height || '?') + ' ' + (tr.label || '') : 'aucune'));
-    v.srcObject = st; try { await v.play(); } catch (e) { log('  play(): ' + e.name); }
+    v.muted = true; v.setAttribute('playsinline', ''); v.srcObject = st; log('  play(): ' + await playSafe(v));
     await new Promise(r => setTimeout(r, 1500));
     let lum = '?'; try { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 36; const cx = cv.getContext('2d'); cx.drawImage(v, 0, 0, 64, 36); const d = cx.getImageData(0, 0, 64, 36).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; lum = Math.round(s / (d.length / 4) / 3); } catch (e) { lum = 'err ' + e.name; }
     log('  vidéo ' + v.videoWidth + 'x' + v.videoHeight + ' · readyState ' + v.readyState + ' · paused ' + v.paused + ' · luminosité ' + lum + ' (0 = noir)');
@@ -1262,8 +1263,8 @@ async function startScan() {
   } catch (e) {
     return toast(e && e.name === 'NotAllowedError' ? "Accès à la caméra refusé (Réglages > Safari > Caméra)." : "Impossible d'ouvrir la caméra.", 'err', 5000);
   }
-  Cam.video.srcObject = Cam.stream;
-  try { await Cam.video.play(); } catch (e) {}
+  Cam.video.muted = true; Cam.video.setAttribute('playsinline', ''); Cam.video.srcObject = Cam.stream;
+  await playSafe(Cam.video);
   // iPad : image noire possible (caméra occupée par une autre page/appli, ou résolution refusée) → second essai simple
   const live = () => Cam.video.videoWidth > 0 && Cam.stream && Cam.stream.getVideoTracks().some(t => t.readyState === 'live' && !t.muted);
   for (let i = 0; i < 30 && !live(); i++) await new Promise(r => setTimeout(r, 100));
@@ -1271,8 +1272,9 @@ async function startScan() {
     try { Cam.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
     try {
       Cam.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: DB.settings.facing || 'environment' } });
-      Cam.video.srcObject = Cam.stream; Cam.video.muted = true; Cam.video.setAttribute('playsinline', '');
-      try { await Cam.video.play(); } catch (e) {}
+      const nv = document.createElement('video'); nv.muted = true; nv.autoplay = true; nv.setAttribute('playsinline', ''); nv.setAttribute('muted', ''); nv.style.cssText = Cam.video.style.cssText; nv.className = Cam.video.className; Cam.video.replaceWith(nv); Cam.video = nv;
+      Cam.video.srcObject = Cam.stream;
+      await playSafe(Cam.video);
       for (let i = 0; i < 30 && !live(); i++) await new Promise(r => setTimeout(r, 100));
     } catch (e) {}
     if (!live()) {
