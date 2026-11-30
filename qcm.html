@@ -38,6 +38,7 @@
 <body class="bg-slate-100 text-slate-800 min-h-screen">
 <script src="verrou.js"></script>
 <script src="outils.js"></script>
+<script src="picto.js"></script>
 <script>window.addEventListener("DOMContentLoaded",function(){window.SCTools&&SCTools.guard("qcm")});</script>
 <script>typeof Verrou!=='undefined'&&Verrou.coverIfNotAdmin()</script>
 
@@ -503,17 +504,23 @@ const DX = (() => {
     const dim = await new Promise(r => { const im = new Image(); im.onload = () => r([im.naturalWidth, im.naturalHeight]); im.onerror = () => r(null); im.src = src; });
     if (!dim) return null; return { ext: m[1].toLowerCase() === 'png' ? 'png' : 'jpeg', data, w: dim[0], h: dim[1] };
   }
+  function drawing(n, cx, cy) { cx = Math.round(cx); cy = Math.round(cy); return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${n}" name="Image ${n}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${n}" name="image${n}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rImg${n}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`; }
+  const CM = 360000;
   async function build(q, corrige) {
     const media = []; const G = '2E9E6E', BL = '1F4E79';
+    const PIC = window.SC_PICTO || {};
+    async function pic(key, wCm) { const d = PIC[key]; if (!d) return ''; const im = await imgInfo(d.src); if (!im) return ''; media.push(im); return drawing(media.length, wCm * CM, wCm * CM * im.h / im.w); }
     let body = '';
     body += p(run('Nom, prénom : ………………………………………', { sz: 22 }) + run('   Date : ………………', { sz: 22 }) + run('   Classe : …………', { sz: 22 }), { after: 160 });
     const left = p(run(corrige ? 'Corrigé' : 'Évaluation', { i: true, color: '7F7F7F', sz: 30 }), { after: 20 }) + p(run('QCM', { b: true, color: G, sz: 30 }), { after: 20 }) + p(run(q.name || 'QCM', { b: true, color: BL, sz: 32 }), { after: 20 });
     const SC = corrige ? '1F4E79' : 'C00000';
-    const stamp = tbl(`<w:tr>${cell(p(run(corrige ? 'FICHE PROFESSEUR' : 'FICHE ÉLÈVE', { b: true, color: SC, sz: 26 }), { jc: 'center', after: 0 }), { w: 2400, borders: ['top', 'left', 'bottom', 'right'].map(sd => B(sd, 24, SC)).join('') })}</w:tr>`, { w: 2400, pad: 100 }) + p('', { after: 0, line: 120 });
+    const stampImg = await pic(corrige ? 'prof' : 'eleve', 4.2);
+    const stamp = stampImg ? p(stampImg, { jc: 'center', after: 0 }) : tbl(`<w:tr>${cell(p(run(corrige ? 'FICHE PROFESSEUR' : 'FICHE ÉLÈVE', { b: true, color: SC, sz: 26 }), { jc: 'center', after: 0 }), { w: 2400, borders: ['top', 'left', 'bottom', 'right'].map(sd => B(sd, 24, SC)).join('') })}</w:tr>`, { w: 2400, pad: 100 }) + p('', { after: 0, line: 120 });
     const bAll = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(sd => B(sd, 8, 'A6A6A6')).join('');
     body += tbl(`<w:tr>${cell(left, { w: 7400, mar: 160 })}${cell(stamp, { w: 2800, mar: 160 })}</w:tr>`, { borders: bAll, pad: 120 });
     body += p('', { after: 120, border: `<w:pBdr>${B('bottom', 18, G)}</w:pBdr>` });
-    const banner = `<w:tr>${cell(p(run('✏️', { sz: 26 }), { jc: 'center', after: 0 }), { w: 700, borders: ['top', 'left', 'bottom', 'right'].map(sd => B(sd, 8, G)).join('') })}${cell(p(run(corrige ? 'Les bonnes réponses' : 'Coche la bonne réponse', { b: true, color: 'FFFFFF', sz: 26 }), { after: 0 }), { w: 9500, fill: G, mar: 160 })}</w:tr>`;
+    const bannerPic = (await pic(corrige ? 'coche' : 'ecrit', 1.1)) || run('✏️', { sz: 26 });
+    const banner = `<w:tr>${cell(p(bannerPic, { jc: 'center', after: 0 }), { w: 900, borders: ['top', 'left', 'bottom', 'right'].map(sd => B(sd, 8, G)).join('') })}${cell(p(run(corrige ? 'Les bonnes réponses' : 'Coche la bonne réponse', { b: true, color: 'FFFFFF', sz: 26 }), { after: 0 }), { w: 9300, fill: G, mar: 160 })}</w:tr>`;
     body += tbl(banner, { pad: 60 });
     body += p(run(corrige ? 'Les bonnes réponses sont cochées et en vert.' : 'Pour chaque question, coche une seule réponse.', { i: true, color: '595959', sz: 22 }), { before: 100, after: 160 });
     const L = 'ABCDEFGH';
@@ -522,8 +529,8 @@ const DX = (() => {
       let inner = p(run((i + 1) + '. ', { b: true, color: G, sz: 24 }) + run(lines[0], { b: true, color: BL, sz: 24 }), { keep: true, after: 60 });
       for (const extra of lines.slice(1)) if (extra.trim()) inner += p(run(extra, { sz: 24 }), { keep: true, after: 60 });
       const im = await imgInfo(qu.image);
-      if (im) { media.push(im); const n = media.length, maxW = 8.5 * 914400 / 2.54, cx = Math.min(maxW, im.w * 9525), cy = Math.round(cx * im.h / im.w);
-        inner += `<w:p><w:pPr><w:keepNext/><w:spacing w:after="60"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${Math.round(cx)}" cy="${cy}"/><wp:docPr id="${n}" name="Image ${n}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${n}" name="image${n}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rImg${n}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${Math.round(cx)}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`; }
+      if (im) { media.push(im); const n = media.length, maxW = 8.5 * CM, cx = Math.min(maxW, im.w * 9525), cy = cx * im.h / im.w;
+        inner += `<w:p><w:pPr><w:keepNext/><w:spacing w:after="60"/></w:pPr>${drawing(n, cx, cy)}</w:p>`; }
       qu.answers.forEach((a, k) => { const ok = corrige && a.correct;
         inner += p(run(ok ? '☒' : '☐', { sz: 28, color: ok ? G : undefined }) + run('  ' + L[k] + '.  ', { b: true, sz: 24, color: ok ? G : undefined }) + run(a.text || '', { sz: 24, b: ok, color: ok ? G : undefined }), { ind: 360, after: 40, keep: k < qu.answers.length - 1 }); });
       body += tbl(`<w:tr><w:trPr><w:cantSplit/></w:trPr>${cell(inner, { w: 10200, fill: 'EAF6F0', mar: 200, v: 'top', borders: B('left', 36, G) })}</w:tr>`, { pad: 100 });
