@@ -902,6 +902,8 @@ function viewSettings() {
   const tog = (k, label, help = '') => `<label class="flex items-start gap-3 py-2"><input type="checkbox" class="w-6 h-6 mt-0.5 accent-indigo-600" data-set="${k}" ${s[k] ? 'checked' : ''}><span><span class="font-semibold">${label}</span>${help ? `<br><span class="text-sm text-slate-500">${help}</span>` : ''}</span></label>`;
   const nbQ = DB.qcms.length, nbG = DB.groups.length, nbS = DB.sessions.length;
   return `<h1 class="text-2xl font-black mb-4">Réglages</h1>
+    <div class="panel mb-3"><h2 class="font-bold mb-1">🔧 Test de la caméra</h2><p class="text-sm text-slate-500 mb-2">Si l'image reste noire : lance le test, puis copie le résultat pour Claude (aucune donnée d'élève).</p>
+      <button class="btn btn-blue" data-act="camdiag">▶ Tester la caméra</button><div id="camdiag-out" class="mt-2"></div></div>
     <div class="grid lg:grid-cols-2 gap-3">
       <div class="panel">
         <h2 class="font-black text-lg mb-2">📷 Scan</h2>
@@ -1219,6 +1221,31 @@ function beep() {
     o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.13);
   } catch (e) {}
 }
+async function camDiag() {
+  const out = $('#camdiag-out'); if (!out) return; const L = [];
+  const log = t => { L.push(t); pre.textContent = L.join('\n'); };
+  out.innerHTML = '<video playsinline muted autoplay style="width:240px;background:#000;border-radius:8px"></video><pre class="text-xs whitespace-pre-wrap mt-2"></pre><button class="btn btn-sm mt-1">📋 Copier le résultat</button>';
+  const v = out.querySelector('video'), pre = out.querySelector('pre');
+  out.querySelector('button').onclick = () => { try { navigator.clipboard.writeText(L.join('\n')); toast('Résultat copié'); } catch (e) {} };
+  log('CAM-DIAG ' + new Date().toISOString());
+  log('UA: ' + navigator.userAgent);
+  log('écran d\'accueil (standalone): ' + (navigator.standalone || matchMedia('(display-mode: standalone)').matches));
+  log('https: ' + location.protocol + ' · mediaDevices: ' + !!navigator.mediaDevices + ' · getUserMedia: ' + !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia));
+  if (Cam.running) { log('scan en cours : arrêt'); stopScan(); }
+  try { const ds = await navigator.mediaDevices.enumerateDevices(); log('appareils: ' + ds.map(d => d.kind + (d.label ? '(' + d.label.slice(0, 25) + ')' : '')).join(', ')); } catch (e) { log('enumerateDevices: ' + e.name); }
+  for (const [lab, c] of [['simple', { video: true }], ['arrière', { video: { facingMode: 'environment' } }], ['HD', { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } }]]) {
+    let st = null;
+    try { st = await navigator.mediaDevices.getUserMedia({ audio: false, ...c }); } catch (e) { log(lab + ': ERREUR ' + e.name + ' — ' + e.message); continue; }
+    const tr = st.getVideoTracks()[0]; const se = tr && tr.getSettings ? tr.getSettings() : {};
+    log(lab + ': ok · piste ' + (tr ? tr.readyState + (tr.muted ? ' (muette)' : '') + ' ' + (se.width || '?') + 'x' + (se.height || '?') + ' ' + (tr.label || '') : 'aucune'));
+    v.srcObject = st; try { await v.play(); } catch (e) { log('  play(): ' + e.name); }
+    await new Promise(r => setTimeout(r, 1500));
+    let lum = '?'; try { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 36; const cx = cv.getContext('2d'); cx.drawImage(v, 0, 0, 64, 36); const d = cx.getImageData(0, 0, 64, 36).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; lum = Math.round(s / (d.length / 4) / 3); } catch (e) { lum = 'err ' + e.name; }
+    log('  vidéo ' + v.videoWidth + 'x' + v.videoHeight + ' · readyState ' + v.readyState + ' · paused ' + v.paused + ' · luminosité ' + lum + ' (0 = noir)');
+    st.getTracks().forEach(t => t.stop()); v.srcObject = null;
+  }
+  log('fin du test');
+}
 async function startScan() {
   if (Cam.running) return;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -1404,6 +1431,7 @@ const ACT = {
   // cartes
   'print': () => printCards(),
   // réglages
+  'camdiag': () => camDiag(),
   'backup': () => { const d = clone(DB); d.active = null; d.exportedAt = new Date().toISOString(); download(`qcmscan_sauvegarde_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(d, null, 1), 'application/json'); },
   'wipe': async () => {
     if (!(await confirmBox('Effacer <strong>toutes</strong> les données (QCM, classes, résultats) de cette tablette ?', 'Continuer'))) return;
