@@ -57,10 +57,16 @@
   var buf=new ArrayBuffer(44+len*2),v=new DataView(buf);function w(o,s){for(var i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));}
   w(0,'RIFF');v.setUint32(4,36+len*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,R,true);v.setUint32(28,R*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,len*2,true);
   for(var i=0;i<len;i++)v.setInt16(44+i*2,b[i],true);var bin='',u=new Uint8Array(buf);for(var j=0;j<u.length;j+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(j,j+0x8000));return 'data:audio/wav;base64,'+btoa(bin);}
- function getAudio(){if(!audio){audio=new Audio(wav());audio.preload='auto';}return audio;}
- function unlock(){if(unlocked)return;var a=getAudio();a.muted=true;var p=a.play();if(p&&p.then)p.then(function(){a.pause();a.currentTime=0;a.muted=false;unlocked=true;}).catch(function(){a.muted=false;});else{a.pause();a.muted=false;unlocked=true;}}
+ /* Déverrouillage : on joue un son SILENCIEUX au premier toucher (exigence de l'iPad), puis on met la vraie sonnerie sur le même élément. */
+ var chime=null;
+ function silentWav(){var R=8000,len=800,buf=new ArrayBuffer(44+len*2),v=new DataView(buf);function w(o,s){for(var i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));}
+  w(0,'RIFF');v.setUint32(4,36+len*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,R,true);v.setUint32(28,R*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,len*2,true);
+  var bin='',u=new Uint8Array(buf);for(var j=0;j<u.length;j++)bin+=String.fromCharCode(u[j]);return 'data:audio/wav;base64,'+btoa(bin);}
+ function getAudio(){if(!audio){audio=new Audio(silentWav());audio.preload='auto';}return audio;}
+ function unlock(){if(unlocked||!enabled()||!cfg().sound)return;var a=getAudio();try{a.volume=0;}catch(e){}var p=a.play();
+  var ok=function(){try{a.pause();a.currentTime=0;}catch(e){}unlocked=true;};if(p&&p.then)p.then(ok).catch(function(){});else ok();}
  ['pointerdown','touchend','keydown'].forEach(function(ev){document.addEventListener(ev,unlock,{passive:true,capture:true});});
- function ring(times){var a=getAudio(),n=0;function one(){try{a.currentTime=0;a.muted=false;var p=a.play();if(p&&p.catch)p.catch(function(){});}catch(e){}if(++n<times)setTimeout(one,1700);}one();}
+ function ring(times){var a=getAudio(),n=0;if(!chime)chime=wav();if(a.src!==chime){a.src=chime;try{a.load();}catch(e){}}try{a.volume=1;}catch(e){}function one(){try{a.currentTime=0;var p=a.play();if(p&&p.catch)p.catch(function(){});}catch(e){}if(++n<times)setTimeout(one,1700);}one();}
 
  /* ---- affichage ---- */
  function show(al){var old=document.getElementById('scAlarm');if(old)old.remove();
