@@ -1,5 +1,12 @@
 © 2026 Tristan Zanchi — tous droits réservés (voir LICENCE.txt).
 
+Classline — PWA iPad V51
+
+V51 : Tableau récap › « 📥 Toutes les classes (Excel) » affiche maintenant le détail des malus.
+- Nouvelle colonne « Détail des malus » (feuille « Toutes les classes » et feuille de chaque classe) : un malus par ligne, sous la forme « Perturbe le cours - le 03/10/2026 » (date sans l'heure, du plus ancien au plus récent).
+- Nouvelle feuille « Détail des malus » : une ligne par malus (Classe, Élève, Malus, Date), pratique pour trier ou filtrer.
+- Les malus remis à zéro n'apparaissent pas ; le bouton « Aujourd'hui / Total » s'applique aussi au détail.
+
 Classline (ex-« Suivi de classe ») — PWA iPad V42
 
 V42 : l’appli s’appelle désormais « Classline » (titres, écran d’accueil de l’iPad, menus, messages, licence).
