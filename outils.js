@@ -10,6 +10,7 @@
   {id:'edt',icon:'🗓️',name:'Emploi du temps',desc:'Bandeau « cours en cours », semaine, import de l’emploi du temps Pronote (iCal).',ai:''},
   {id:'cdt',icon:'📒',name:'Cahier de textes & progressions',desc:'Séance de fin de cours, devoirs, fichiers joints, séquences, progressions de l’année.',ai:'option : reformulation de la dictée et transcription audio',needs:['edt']},
   {id:'report',icon:'📤',name:'Report Pronote / ENT',desc:'Favori Safari qui reporte les séances et les devoirs, et les malus dans la feuille d’appel (Vayrac).',ai:'',needs:['cdt']},
+  {id:'alarm',icon:'⏰',name:'Alarmes de cours',desc:'Sonnerie 25 min après le début du cours (changement d’activité) et 5 min avant la fin (devoirs, clôture), plus tes alarmes ponctuelles ou régulières.',ai:'',needs:['edt']},
   {id:'trace',icon:'✍️',name:'Trace écrite',desc:'Photos du tableau → fiche de cours, synthèse Word, flash test.',ai:'nécessaire'},
   {id:'qcm',icon:'📷',name:'QCM en direct',desc:'QCM projetés, scan des cartes des élèves avec l’iPad, résultats.',ai:'option : créer un QCM à partir d’une séance, d’une fiche ou d’une séquence'},
   {id:'sono',icon:'🔊',name:'Sonomètre',desc:'Niveau sonore de la classe avec le micro de l’iPad : thermomètre et émojis, seuil d’alarme, grand affichage pour projeter.',ai:''}

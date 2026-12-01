@@ -194,7 +194,7 @@ function isToday(d){const a=new Date(d),b=new Date();return a.toDateString()===b
 function eventsFor(id){return data.events.filter(e=>e.studentId===id && !e.cleared && (!todayOnly||isToday(e.date)))}
 function counts(id){return eventsFor(id).reduce((r,e)=>(e.type==='bonus'?r.bonus++:r.malus++,r),{bonus:0,malus:0})}
 function setTab(t){tab=t;render();window.scrollTo(0,0)}
-function render(){applyTheme();document.querySelectorAll('.bottom button').forEach(b=>b.classList.remove('active'));document.getElementById('nav-'+tab)?.classList.add('active');document.getElementById('view').innerHTML=(tab==='class'?'':'<div class="row noprint" style="margin-bottom:12px"><button class="primary" onclick="setTab(\'class\')">← Retour à l’accueil</button></div>')+(tab==='class'?classView():tab==='behaviors'?behaviorView():tab==='reports'?reportsView():tab==='recap'?recapView():settingsView());if(tab==='data'||tab==='settings')updateStorageInfo();}
+function render(){applyTheme();document.querySelectorAll('.bottom button').forEach(b=>b.classList.remove('active'));document.getElementById('nav-'+tab)?.classList.add('active');document.getElementById('view').innerHTML=(tab==='class'?'':'<div class="row noprint" style="margin-bottom:12px"><button class="primary" onclick="setTab(\'class\')">← Retour à l’accueil</button></div>')+(tab==='class'?classView():tab==='behaviors'?behaviorView():tab==='reports'?reportsView():tab==='recap'?recapView():tab==='alarms'?alarmsView():settingsView());if(tab==='alarms')alarmsFill();if(tab==='data'||tab==='settings')updateStorageInfo();}
 function sizeKey(){return ['s','m','l'].includes(data.cardSize)?data.cardSize:'s'}
 function filteredStudents(c){
  const q=search.toLowerCase();
@@ -234,6 +234,46 @@ function welcomeDone(){const want={};document.querySelectorAll('.wtool').forEach
  SCTools.LIST.forEach(t=>{if(want[t.id]&&!SCTools.on(t.id))SCTools.set(t.id,true)});
  closeModal();render();const n=SCTools.LIST.filter(t=>SCTools.on(t.id)).length;toast(n?'C’est prêt ✅ ('+n+' outil'+(n>1?'s':'')+')':'Aucun outil : choisis-en dans Réglages › Outils',3500);
  if(SCTools.on('bm')&&!data.classes.length)setTimeout(()=>addClass(),600);}
+/* ===== Alarmes de cours (voir alarmes.js) ===== */
+function alarmsView(){
+ if(!window.SCAlarms)return '<div class="panel">Module d’alarmes indisponible.</div>';
+ const c=SCAlarms.cfg();
+ const desc=r=>r.ref==='time'?`à ${esc(r.time||'?')}`:r.ref==='end'?`${r.min} min avant la fin du cours`:`${r.min} min après le début du cours`;
+ const rep=r=>r.repeat==='once'?(r.date===SCAlarms.ymd(new Date())?'aujourd’hui seulement':'le '+esc(r.date)):'tous les jours de cours';
+ return `<div class="panel"><div class="section-title">⏰ Alarmes de cours</div>
+  <p class="small">Elles sonnent pendant tes cours, d’après ton emploi du temps. <b>Classline doit rester ouverte à l’écran</b> : l’iPad ne fait rien sonner quand l’appli est fermée ou en veille. L’écran peut rester allumé automatiquement pendant les cours.</p>
+  <div id="alNext" class="small" style="margin:6px 0">…</div>
+  <div class="row" style="margin-top:6px"><button class="primary" onclick="alQuick(15)">⏱️ Dans ce cours : alarme à +15 min</button><button onclick="alQuickAsk()">⏱️ Autre durée…</button><button onclick="SCAlarms.test()">🔔 Tester le son</button></div></div>
+ <div class="panel"><div class="section-title">Mes alarmes</div>
+  ${c.rules.map(r=>`<div style="display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)"><input type="checkbox" style="width:26px;height:26px;flex:none" ${r.on?'checked':''} onchange="alSet('${r.id}','on',this.checked)"><div class="grow"><b>${esc(r.label)}</b><div class="small">${desc(r)} · ${rep(r)}${r.cls?' · <span class="alCls" data-id="'+esc(r.cls)+'">une classe</span>':''}${r.slot?' · ce cours seulement':''}</div></div>${r.builtin?'':`<button class="mini danger" onclick="alDel('${r.id}')">🗑</button>`}</div>`).join('')}
+ </div>
+ <div class="panel"><div class="section-title">➕ Ajouter une alarme</div>
+  <label class="lbl">Message affiché</label><input id="alLabel" placeholder="Ex. : Rangement du matériel">
+  <label class="lbl">Quand</label><div class="row"><select id="alRef" onchange="document.getElementById('alMinBox').style.display=this.value==='time'?'none':'';document.getElementById('alTimeBox').style.display=this.value==='time'?'':'none'"><option value="start">après le début du cours</option><option value="end">avant la fin du cours</option><option value="time">à une heure précise</option></select>
+   <span id="alMinBox"><input id="alMin" type="number" min="1" max="120" value="15" style="width:90px"> min</span><span id="alTimeBox" style="display:none"><input id="alTime" type="time" style="width:140px"></span></div>
+  <label class="lbl">Répétition</label><select id="alRep"><option value="once">Aujourd’hui seulement</option><option value="always">Tous les jours de cours</option></select>
+  <label class="lbl">Classe</label><select id="alCls"><option value="">Toutes les classes</option></select>
+  <button class="primary" style="margin-top:12px" onclick="alAdd()">Ajouter l’alarme</button></div>
+ <div class="panel"><div class="section-title">Réglages</div>
+  <label class="row"><input type="checkbox" style="width:24px;height:24px" ${c.sound?'checked':''} onchange="alCfg('sound',this.checked)"><span class="grow">🔊 Sonnerie (même en mode silencieux, après un premier toucher de l’écran)</span></label>
+  <label class="row" style="margin-top:8px"><input type="checkbox" style="width:24px;height:24px" ${c.wake?'checked':''} onchange="alCfg('wake',this.checked)"><span class="grow">💡 Garder l’écran allumé pendant les cours</span></label></div>`;
+}
+async function alarmsFill(){
+ const n=await SCAlarms.next(),el=document.getElementById('alNext');if(el)el.innerHTML=n?`Prochaine alarme : <b>${SCAlarms.fmt(n.at)}</b> — ${esc(n.label)}${n.cls?' ('+esc(n.cls)+')':''}`:'Plus d’alarme prévue aujourd’hui.';
+ const cl=await SCAlarms.classes(),sel=document.getElementById('alCls');if(sel)sel.innerHTML='<option value="">Toutes les classes</option>'+cl.map(k=>`<option value="${esc(k.id)}">${esc(k.label)}</option>`).join('');
+ document.querySelectorAll('.alCls').forEach(s=>{const k=cl.find(x=>x.id===s.dataset.id);if(k)s.textContent=k.label});
+}
+function alCfg(k,v){const c=SCAlarms.cfg();c[k]=v;SCAlarms.save(c);toast('Enregistré ✅')}
+function alSet(id,k,v){const c=SCAlarms.cfg();const r=c.rules.find(x=>x.id===id);if(r){r[k]=v;SCAlarms.save(c)}render()}
+function alDel(id){const c=SCAlarms.cfg();c.rules=c.rules.filter(x=>x.id!==id);SCAlarms.save(c);render()}
+function alAdd(){const g=id=>document.getElementById(id).value;const ref=g('alRef'),rep=g('alRep');
+ const r={id:'r'+Date.now().toString(36),label:g('alLabel').trim()||'Alarme',ref,min:Math.max(1,Number(g('alMin'))||15),time:g('alTime'),repeat:rep,date:rep==='once'?SCAlarms.ymd(new Date()):'',cls:g('alCls'),on:true};
+ if(ref==='time'&&!r.time)return toast('Choisis une heure');
+ const c=SCAlarms.cfg();c.rules.push(r);SCAlarms.save(c);toast('Alarme ajoutée ✅');render()}
+async function alQuick(min){const cur=await SCAlarms.current();if(!cur)return toast('Aucun cours en ce moment : utilise le formulaire ci-dessous');
+ const c=SCAlarms.cfg();c.rules.push({id:'q'+Date.now().toString(36),label:'Alarme +'+min+' min',ref:'start',min,repeat:'once',date:SCAlarms.ymd(new Date()),cls:cur.slot.classId,slot:cur.slot.id,on:true});SCAlarms.save(c);
+ const at=edtMin(cur.slot.start)+min,now=new Date().getHours()*60+new Date().getMinutes();toast(at<=now?'⚠️ +'+min+' min est déjà passé dans ce cours':'⏰ Alarme à '+SCAlarms.fmt(at)+' ('+cur.label+')',4000);render()}
+function alQuickAsk(){const v=prompt('Sonner combien de minutes après le début de ce cours ?','15');const n=Number(v);if(n>0)alQuick(Math.round(n))}
 function toolToggle(id,val){const m=SCTools.set(id,val);if(m.length)toast((val?'Activé aussi : ':'Désactivé aussi : ')+m.join(', '),3500);else toast(val?'Outil activé ✅':'Outil masqué (données conservées)');if(id==='edt'&&val){edtAutoSelect('start').then(render).catch(()=>render())}else render()}
 function aiSave(k,v){SCTools.setAi({[k]:v});if(k==='provider')render();else toast('Enregistré ✅')}
 async function aiTest(){const a=SCTools.ai(),out=document.getElementById('aiTestOut');if(!out)return;out.textContent='⏳ Test…';
@@ -673,6 +713,7 @@ function menuHTML(){
  const tools=[
   T.cdt?mi('🎤','Fin de cours : saisir la séance','goEndOfLesson()',L):'',
   T.edt?mi('🗓️','Emploi du temps',"goProgression('progression.html?tab=week')",L):'',
+  T.alarm?mi('⏰','Alarmes de cours',"setTab('alarms')",L):'',
   T.cdt?mi('📒','Cahier de textes & progressions',"goProgression('progression.html?tab=classes')",L):'',
   T.report?mi('📤','Reporter dans Pronote / l’ENT',"goProgression('progression.html#reportPanel')",L):'',
   T.trace?mi('✍️','Trace écrite <span class="small">🤖 IA</span>','goTrace()',L):'',
@@ -708,7 +749,7 @@ function menuPeriod(v){todayOnly=v==='today';render();openMenu()}
 // Sur la page Élèves, seules les fonctions de cours restent libres. Tout le reste passe par Verrou.requireAdmin().
 const _orig={setTab,openSettings,openMore,addClass,openClassSettings,studentMenu,behaviorForm,addStudents,backup,importDatabase,wipe};
 function guarded(name,label){return function(...a){Verrou.requireAdmin(()=>_orig[name].apply(this,a),label)}}
-setTab=function(t){if(t==='class')return _orig.setTab(t);Verrou.requireAdmin(()=>_orig.setTab(t),({behaviors:'Comportements',recap:'Tableau récap',reports:'Rapports',data:'Réglages',settings:'Réglages'})[t]||'')};
+setTab=function(t){if(t==='class')return _orig.setTab(t);Verrou.requireAdmin(()=>_orig.setTab(t),({behaviors:'Comportements',recap:'Tableau récap',reports:'Rapports',data:'Réglages',settings:'Réglages',alarms:'Alarmes'})[t]||'')};
 openSettings=function(){Verrou.requireAdmin(()=>_orig.openSettings(),'Réglages')};
 openMore=guarded('openMore','Plus d’actions');addClass=guarded('addClass','Nouvelle classe');openClassSettings=guarded('openClassSettings','Réglages de la classe');
 studentMenu=guarded('studentMenu','Fiche élève');behaviorForm=guarded('behaviorForm','Comportements');addStudents=guarded('addStudents','Ajouter des élèves');
@@ -731,7 +772,7 @@ const _render=render;render=function(){_render();updateLockUI()};
 const _edtBanner=edtBanner;edtBanner=function(){return SCTools.on('edt')?_edtBanner():''};
 const _classView=classView;classView=function(){if(SCTools.on('bm'))return _classView();return launcherView()};
 function launcherView(){const T=SCTools.state();
- const tiles=[T.cdt&&['🎤','Fin de cours : saisir la séance','goEndOfLesson()'],T.edt&&['🗓️','Emploi du temps',"goProgression('progression.html?tab=week')"],T.cdt&&['📒','Cahier de textes & progressions',"goProgression('progression.html?tab=classes')"],T.report&&['📤','Reporter dans Pronote / l’ENT',"goProgression('progression.html#reportPanel')"],T.trace&&['✍️','Trace écrite 🤖','goTrace()'],T.qcm&&['📷','QCM en direct','goQcmLive()'],T.qcm&&['🎯','Créer un QCM 🤖',"goProgression('progression.html?tab=qcm')"],T.sono&&['🔊','Sonomètre','goSono()'],['🎲','Élève au hasard','randomStudent()']].filter(Boolean);
+ const tiles=[T.cdt&&['🎤','Fin de cours : saisir la séance','goEndOfLesson()'],T.edt&&['🗓️','Emploi du temps',"goProgression('progression.html?tab=week')"],T.alarm&&['⏰','Alarmes de cours',"setTab('alarms')"],T.cdt&&['📒','Cahier de textes & progressions',"goProgression('progression.html?tab=classes')"],T.report&&['📤','Reporter dans Pronote / l’ENT',"goProgression('progression.html#reportPanel')"],T.trace&&['✍️','Trace écrite 🤖','goTrace()'],T.qcm&&['📷','QCM en direct','goQcmLive()'],T.qcm&&['🎯','Créer un QCM 🤖',"goProgression('progression.html?tab=qcm')"],T.sono&&['🔊','Sonomètre','goSono()'],['🎲','Élève au hasard','randomStudent()']].filter(Boolean);
  return `${edtBanner()}<div class="panel"><div class="section-title">Mes outils</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:8px">${tiles.map(t=>`<button style="min-height:84px;font-size:17px;font-weight:700;text-align:left;display:flex;gap:12px;align-items:center" onclick="${t[2]}"><span style="font-size:30px">${t[0]}</span><span>${t[1]}</span></button>`).join('')}</div>
  <button style="margin-top:12px" onclick="setTab('settings')">🧰 Choisir mes outils</button></div>`}
 // fin d'accès complet (inactivité) : retour automatique en mode classe
@@ -771,7 +812,7 @@ async function removeLock(){if(!confirm('Supprimer le mot de passe ? L’appli s
 // conserve le mot de passe de l'iPad lors d'un import de sauvegarde ou d'un effacement
 const _normImp=normalizeImportedData;normalizeImportedData=function(x){const out=_normImp(x);if(data&&data.lock&&data.lock.hash&&blockSave===false&&data.classes)out.lock=data.lock;return out};
 // ===== V24 : détection des mises à jour =====
-const APP_VERSION='V47';
+const APP_VERSION='V48';
 async function checkUpdate(manual){
  try{
   const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;
