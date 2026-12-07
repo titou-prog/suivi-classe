@@ -1,5 +1,15 @@
 © 2026 Tristan Zanchi — tous droits réservés (voir LICENCE.txt).
 
+Classline — PWA iPad V56
+
+V56 : caméra « muette » (image noire) dans Correction de copies et QCM en direct.
+- Cause probable (diagnostic du 07/12 : flux obtenu mais piste muette dès le départ) : alarmes.js jouait un son
+  silencieux par un élément audio au premier toucher (déverrouillage du son des alarmes) ; sur iPad, ce son coupe la caméra.
+- alarmes.js ne déverrouille plus le son et ne sonne pas sur les pages caméra (window.SC_CAMERA_PAGE) : l'alarme s'y
+  affiche sans son. Pages concernées : correction.html et qcm.html.
+- Bip de prise de vue désactivé par défaut ; s'il est réactivé et coupe la caméra, il se désactive tout seul.
+- Écran d'échec : bouton « Recharger la page et réessayer » (relance la caméra dans une page neuve).
+
 Classline — PWA iPad V55
 
 V55 : Correction de copies — caméra.

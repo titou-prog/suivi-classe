@@ -63,10 +63,13 @@
   w(0,'RIFF');v.setUint32(4,36+len*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,R,true);v.setUint32(28,R*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,len*2,true);
   var bin='',u=new Uint8Array(buf);for(var j=0;j<u.length;j++)bin+=String.fromCharCode(u[j]);return 'data:audio/wav;base64,'+btoa(bin);}
  function getAudio(){if(!audio){audio=new Audio(silentWav());audio.preload='auto';}return audio;}
- function unlock(){if(unlocked||!enabled()||!cfg().sound)return;var a=getAudio();try{a.volume=0;}catch(e){}var p=a.play();
+ /* Pages caméra (Correction de copies, QCM en direct) : sur iPad, jouer un son par un élément audio coupe la caméra
+    (piste « muette », image noire). On n'y déverrouille donc pas le son : l'alarme s'y affiche sans sonner. */
+ function camPage(){return !!window.SC_CAMERA_PAGE;}
+ function unlock(){if(unlocked||camPage()||!enabled()||!cfg().sound)return;var a=getAudio();try{a.volume=0;}catch(e){}var p=a.play();
   var ok=function(){try{a.pause();a.currentTime=0;}catch(e){}unlocked=true;};if(p&&p.then)p.then(ok).catch(function(){});else ok();}
  ['pointerdown','touchend','keydown'].forEach(function(ev){document.addEventListener(ev,unlock,{passive:true,capture:true});});
- function ring(times){var a=getAudio(),n=0;if(!chime)chime=wav();if(a.src!==chime){a.src=chime;try{a.load();}catch(e){}}try{a.volume=1;}catch(e){}function one(){try{a.currentTime=0;var p=a.play();if(p&&p.catch)p.catch(function(){});}catch(e){}if(++n<times)setTimeout(one,1700);}one();}
+ function ring(times){if(camPage())return;var a=getAudio(),n=0;if(!chime)chime=wav();if(a.src!==chime){a.src=chime;try{a.load();}catch(e){}}try{a.volume=1;}catch(e){}function one(){try{a.currentTime=0;var p=a.play();if(p&&p.catch)p.catch(function(){});}catch(e){}if(++n<times)setTimeout(one,1700);}one();}
 
  /* ---- affichage ---- */
  function show(al){var old=document.getElementById('scAlarm');if(old)old.remove();

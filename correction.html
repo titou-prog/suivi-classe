@@ -63,6 +63,7 @@
 <body class="bg-slate-100 text-slate-800 min-h-screen">
 <script src="verrou.js"></script>
 <script src="outils.js"></script>
+<script>window.SC_CAMERA_PAGE = true;</script>
 <script src="alarmes.js"></script>
 <script>window.addEventListener("DOMContentLoaded",function(){window.SCTools&&SCTools.guard("correc")});</script>
 <div id="app" class="max-w-6xl mx-auto px-3 sm:px-5 pb-16"></div>
@@ -97,8 +98,9 @@ function toast(msg, kind = 'info', ms = 2800) {
 
 /* ---------------- Réglages du module ---------------- */
 const SKEY = 'correc_settings';
-const DEF_SET = { claudeModel: '', geminiModel: '', attachCorrige: true, seuil: 0.7, sens: 3, sound: true, levels: true, stepPts: 0.5, parallel: 2, pages: 2, noteSur: 20, arrondi: 0.5, nameOrder: 'prenom-nom', order: 'alpha' };
+const DEF_SET = { claudeModel: '', geminiModel: '', attachCorrige: true, seuil: 0.7, sens: 3, sound: false, levels: true, stepPts: 0.5, parallel: 2, pages: 2, noteSur: 20, arrondi: 0.5, nameOrder: 'prenom-nom', order: 'alpha' };
 let SET = (() => { try { return Object.assign({}, DEF_SET, JSON.parse(localStorage.getItem(SKEY) || '{}')); } catch (e) { return Object.assign({}, DEF_SET); } })();
+if (!SET.v || SET.v < 2) { SET.sound = false; SET.v = 2; try { localStorage.setItem(SKEY, JSON.stringify(SET)); } catch (e) {} } /* V56 : bip coupé par défaut (il peut couper la caméra) */
 function saveSet() { try { localStorage.setItem(SKEY, JSON.stringify(SET)); } catch (e) {} }
 
 /* ---------------- Stockage IndexedDB ---------------- */
@@ -634,6 +636,7 @@ async function startCam() {
   clog('Diagnostic caméra ' + new Date().toLocaleString('fr-FR'));
   clog('Appareil : ' + navigator.userAgent);
   clog('Écran d’accueil (standalone) : ' + !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) + ' · fenêtre ' + window.innerWidth + '×' + window.innerHeight + ' · écran ' + screen.width + '×' + screen.height);
+  try { clog('Son des alarmes sur cette page : coupé (protection caméra) · bip : ' + (SET.sound ? 'activé' : 'désactivé') + ' · page rechargée : ' + (sessionStorage.getItem('correc_reload') ? 'oui' : 'non')); } catch (e) {}
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return camFail('Caméra indisponible dans ce navigateur. Ouvre Classline depuis son icône de l’écran d’accueil ou dans Safari (adresse en https).');
   const st = $('#camStart'); if (st) st.innerHTML = '<div class="py-10 text-center"><span class="spin"></span><div class="mt-2 text-slate-300">Ouverture de la caméra… (jusqu’à 8 secondes)</div></div>';
   stopCam();
@@ -701,17 +704,21 @@ function camFail(msg) {
     <div class="font-bold">✅ Solution qui marche tout de suite</div>
     <div class="text-sm text-slate-300">Utilise l’appareil photo de l’iPad : une photo par page (recto, verso…), l’appli range les pages dans les copies et la suite est identique.</div>
     <button class="btn ok mt-2 w-full text-lg" style="min-height:54px" onclick="nativeMode(true)">📸 Scanner avec l’appareil photo de l’iPad</button></div>
-   <div class="flex gap-2 justify-center flex-wrap mt-3"><button class="btn" onclick="startCam()">🔁 Réessayer la caméra en direct</button>
+   <div class="flex gap-2 justify-center flex-wrap mt-3"><button class="btn pri" onclick="reloadForCam()">🔄 Recharger la page et réessayer</button><button class="btn" onclick="startCam()">🔁 Réessayer</button>
     <button class="btn" onclick="copyCamLog()">📋 Copier le diagnostic</button></div>
    <details class="max-w-lg mx-auto mt-3 text-left"><summary class="text-sm text-slate-400">Détails techniques (à m’envoyer si besoin)</summary><pre class="text-xs whitespace-pre-wrap text-slate-300 mt-2">${esc(CAMLOG.join('\n'))}</pre></details>
    <div class="text-xs text-slate-400 mt-3 max-w-lg mx-auto">À vérifier : Classline en plein écran (pas d’écran partagé), fenêtre flottante du Sonomètre fermée, Réglages › Temps d’écran › Restrictions › Appareil photo autorisé. Essaie aussi d’ouvrir Classline dans Safari plutôt que depuis l’icône.</div></div>`;
+}
+function reloadForCam() {
+  try { sessionStorage.setItem('correc_reload', '1'); } catch (e) {}
+  saveCur(true).then(() => location.replace('correction.html?scan=' + encodeURIComponent(CUR.id) + '&autocam=1'));
 }
 async function copyCamLog() { const ok = await copyText(CAMLOG.join('\n')); toast(ok ? 'Diagnostic copié : colle-le dans la conversation' : 'Copie impossible', ok ? 'ok' : 'err', 4000); }
 /* Son : activé au premier toucher après l’ouverture de la caméra (jamais avant). */
 function unlockAudio() {
   try { if (!CAM.audio) CAM.audio = new (window.AudioContext || window.webkitAudioContext)(); if (CAM.audio.resume) CAM.audio.resume(); } catch (e) {}
 }
-document.addEventListener('pointerdown', () => { if (CAM.stream || NATIVE.on) unlockAudio(); }, true);
+document.addEventListener('pointerdown', () => { if (SET.sound && CAM.stream && CAM.live) unlockAudio(); }, true);
 
 /* ---------- Mode de secours : appareil photo de l’iPad, une photo par page ---------- */
 const NATIVE = { on: false };
@@ -734,7 +741,6 @@ async function nativeShot(input) {
   try {
     let data = await normImage(f, 1800, 0.85);
     if (SET.levels) { const im = await loadImage(data), c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d'); x.drawImage(im, 0, 0); autoLevels(x, c.width, c.height); data = c.toDataURL('image/jpeg', 0.85); }
-    unlockAudio(); beep();
     await addPage(data);
     const l = $('#nativeLab'); if (l) { const i = curCopyInfo(); l.textContent = `📸 Photographier : ${i.lab} de la copie ${i.copyN}`; }
   } catch (e) { toast('Photo illisible : ' + e.message, 'err'); }
@@ -750,6 +756,15 @@ function mountCam() {
 }
 function camReady() {
   const c = $('#camCtrl'); if (c) c.classList.remove('hidden');
+  CAM.live = true;
+  const tr = CAM.stream && CAM.stream.getVideoTracks()[0];
+  if (tr) {
+    tr.onmute = () => {
+      if (SET.sound && CAM.beeped) { SET.sound = false; saveSet(); toast('Le bip coupait la caméra : bip désactivé, relance…', 'warn', 5000); }
+      setTimeout(() => { if (tr.muted && VIEW === 'scan') startCam(); }, 1200);
+    };
+  }
+  try { sessionStorage.removeItem('correc_reload'); } catch (e) {}
   layoutCam();
   CAM.prev = null; CAM.still = 0; CAM.armed = true;
   clearInterval(CAM.timer); CAM.timer = setInterval(tickCam, 120);
@@ -767,6 +782,7 @@ function layoutCam() {
 window.addEventListener('resize', () => { if (CAM.stream) setTimeout(layoutCam, 250); });
 window.addEventListener('orientationchange', () => { if (CAM.stream) setTimeout(layoutCam, 500); });
 function stopCam() {
+  CAM.live = false;
   clearInterval(CAM.timer); CAM.timer = 0;
   if (CAM.stream) { CAM.stream.getTracks().forEach(t => t.stop()); CAM.stream = null; }
   if (CAM.video) { try { CAM.video.srcObject = null; } catch (e) {} }
@@ -810,7 +826,7 @@ function drawOverlay(g, prog) {
   const tw = x.measureText(msg).width + fs; x.fillStyle = 'rgba(15,23,42,.8)'; x.fillRect(c.width / 2 - tw / 2, fs * 0.5, tw, fs * 1.7);
   x.fillStyle = '#fff'; x.fillText(msg, c.width / 2, fs * 1.75);
 }
-function beep() { if (!SET.sound || !CAM.audio) return; try { const a = CAM.audio, o = a.createOscillator(), g = a.createGain(); o.frequency.value = 1180; g.gain.setValueAtTime(0.25, a.currentTime); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.15); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + 0.16); } catch (e) {} }
+function beep() { if (!SET.sound || !CAM.audio) return; CAM.beeped = true; try { const a = CAM.audio, o = a.createOscillator(), g = a.createGain(); o.frequency.value = 1180; g.gain.setValueAtTime(0.25, a.currentTime); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.15); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + 0.16); } catch (e) {} }
 function autoLevels(ctx, w, h) {
   const im = ctx.getImageData(0, 0, w, h), d = im.data, hist = new Uint32Array(256), step = 4 * 7;
   let n = 0; for (let i = 0; i < d.length; i += step) { hist[(d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) | 0]++; n++; }
@@ -1250,7 +1266,7 @@ function vSettings() {
     <button class="btn mt-3" onclick="testAI(this)">Tester la connexion</button></div>
    <div class="card"><div class="text-lg font-extrabold">📷 Scan</div>
     <label class="block mt-1"><span class="text-sm font-bold">Prise automatique</span>${sel('sens', [[1, 'Très patiente (feuille parfaitement immobile)'], [2, 'Patiente'], [3, 'Normale'], [4, 'Rapide'], [5, 'Très rapide (support fixe conseillé)']])}</label>
-    ${chk('sound', 'Bip à chaque photo')}
+    ${chk('sound', 'Bip à chaque photo <span class="text-xs text-slate-500">(sur certains iPad, le son coupe la caméra : il se désactive alors tout seul)</span>')}
     ${chk('levels', 'Améliorer le contraste des photos (écriture plus lisible)')}
     <div class="text-lg font-extrabold mt-4">✍️ Correction et notes</div>
     <label class="block mt-1"><span class="text-sm font-bold">Pas des boutons + / − dans le rapport</span>${sel('stepPts', [[0.25, '0,25 point'], [0.5, '0,5 point'], [1, '1 point']])}</label>
@@ -1280,10 +1296,12 @@ function closeModal() { $('#modalRoot').innerHTML = ''; document.body.style.over
     const needAdmin = () => { if (Verrou.protectOn() && !Verrou.isAdmin()) Verrou.requireAdmin(() => {}, 'Correction de copies', () => { location.href = 'index.html'; }); };
     try { Verrou.boot(SUIVI_LOCK, { afterUnlock: needAdmin }); } catch (e) { console.error(e); }
   }
-  const P = new URLSearchParams(location.search), pc = P.get('classe');
+  const P = new URLSearchParams(location.search), pc = P.get('classe'), ps = P.get('scan'), pauto = P.get('autocam');
   if (pc) DEF_CLASS = pc;
   if (location.search) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+  if (ps && EVALS.find(e => e.id === ps)) { CUR = EVALS.find(e => e.id === ps); VIEW = 'scan'; }
   render();
+  if (ps && pauto && VIEW === 'scan') setTimeout(() => startCam(), 400);
   try { if (navigator.storage && navigator.storage.estimate) { const s = await navigator.storage.estimate(); const el = $('#storeInfo'); if (el) el.textContent = `Espace utilisé par Classline sur cet iPad : ${(s.usage / 1048576).toFixed(0)} Mo.`; } } catch (e) {}
 })();
 const _newEval = newEval;
