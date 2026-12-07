@@ -1,5 +1,13 @@
 © 2026 Tristan Zanchi — tous droits réservés (voir LICENCE.txt).
 
+Classline — PWA iPad V55
+
+V55 : Correction de copies — caméra.
+- Le son n'est plus initialisé avant la caméra (activé au premier toucher), attente jusqu'à 8 s, contrôle de l'image noire.
+- En cas d'échec : diagnostic détaillé copiable (« 📋 Copier le diagnostic »).
+- Nouveau mode « 📸 Appareil photo de l'iPad » : une photo par page avec l'appareil photo natif, rangée automatiquement
+  dans les copies (recto/verso) ; disponible dès l'écran de scan et après un échec de la caméra en direct.
+
 Classline — PWA iPad V54
 
 V54 : Correction de copies — la caméra se lance maintenant sur iPad.
