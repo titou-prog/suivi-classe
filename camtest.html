@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<!-- © 2026 Tristan Zanchi. Tous droits réservés. Voir LICENCE.txt -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Test caméra minimal — Classline</title>
+<style>
+ body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:14px;background:#0f172a;color:#e2e8f0}
+ h1{font-size:20px;margin:4px 0 8px}
+ p{font-size:14px;color:#94a3b8;margin:4px 0 10px}
+ button{font:inherit;font-size:17px;font-weight:700;padding:12px 16px;border-radius:12px;border:0;margin:4px 4px 4px 0;background:#4f46e5;color:#fff}
+ button.g{background:#334155}
+ video{width:100%;max-width:520px;aspect-ratio:4/3;background:#000;border-radius:12px;display:block;margin:10px 0}
+ pre{white-space:pre-wrap;font-size:12px;background:#020617;padding:10px;border-radius:10px;max-height:40vh;overflow:auto}
+ a{color:#a5b4fc}
+</style>
+</head>
+<body>
+<h1>🧪 Test caméra minimal</h1>
+<p>Page sans aucun autre script de Classline. Touche un bouton : si l’image s’affiche, la caméra marche dans cette page. Copie ensuite le résultat et envoie-le.</p>
+<button onclick="go(1)">1 · Caméra arrière</button>
+<button onclick="go(2)">2 · Caméra par défaut</button>
+<button onclick="go(3)">3 · Arrière, vidéo cachée puis affichée</button>
+<button class="g" onclick="stop()">■ Arrêter</button>
+<button class="g" onclick="copy()">📋 Copier le résultat</button>
+<video id="v" playsinline muted autoplay></video>
+<pre id="log"></pre>
+<p><a href="correction.html">← Retour à la correction de copies</a></p>
+<script>
+'use strict';
+var L = [], st = null, timer = 0, t0 = 0;
+var v = document.getElementById('v'), out = document.getElementById('log');
+function log(t){ L.push(t); out.textContent = L.join('\n'); }
+log('Test ' + new Date().toLocaleString('fr-FR'));
+log('Appareil : ' + navigator.userAgent);
+log('Écran d’accueil (standalone) : ' + !!(navigator.standalone || (matchMedia && matchMedia('(display-mode: standalone)').matches)) + ' · fenêtre ' + innerWidth + '×' + innerHeight + ' · visible : ' + document.visibilityState + ' · focus : ' + document.hasFocus());
+document.addEventListener('visibilitychange', function(){ log('  [page ' + document.visibilityState + ']'); });
+window.addEventListener('blur', function(){ log('  [la page perd le focus]'); });
+window.addEventListener('focus', function(){ log('  [la page reprend le focus]'); });
+function lum(){ try { var c=document.createElement('canvas'); c.width=32; c.height=24; var x=c.getContext('2d'); x.drawImage(v,0,0,32,24); var d=x.getImageData(0,0,32,24).data, s=0; for (var i=0;i<d.length;i+=4) s+=d[i]+d[i+1]+d[i+2]; return Math.round(s/(d.length/4)/3); } catch(e){ return 'err'; } }
+function stop(){ clearInterval(timer); if (st) st.getTracks().forEach(function(t){ t.stop(); }); st = null; v.srcObject = null; }
+function go(mode){
+  stop(); log('');
+  var c = mode === 2 ? { video: true, audio: false } : { video: { facingMode: 'environment' }, audio: false };
+  log('Essai ' + mode + ' : ' + JSON.stringify(c));
+  if (mode === 3) v.style.display = 'none';
+  t0 = Date.now();
+  navigator.mediaDevices.getUserMedia(c).then(function(s){
+    st = s; var tr = s.getVideoTracks()[0];
+    log('  flux obtenu en ' + (Date.now()-t0) + ' ms · ' + (tr ? tr.label + ' · ' + tr.readyState + (tr.muted ? ' · MUETTE' : ' · non muette') : 'pas de piste'));
+    if (tr) {
+      tr.onmute = function(){ log('  → piste devenue MUETTE à ' + (Date.now()-t0) + ' ms'); };
+      tr.onunmute = function(){ log('  → piste RÉACTIVÉE à ' + (Date.now()-t0) + ' ms'); };
+      tr.onended = function(){ log('  → piste TERMINÉE à ' + (Date.now()-t0) + ' ms'); };
+    }
+    v.srcObject = s;
+    var p = v.play(); if (p && p.then) p.then(function(){ log('  play() ok'); }, function(e){ log('  play() : ' + e.name); });
+    if (mode === 3) setTimeout(function(){ v.style.display = 'block'; log('  vidéo affichée'); }, 600);
+    var n = 0;
+    timer = setInterval(function(){
+      n++;
+      log('  ' + (n/2).toFixed(1) + ' s : vidéo ' + v.videoWidth + '×' + v.videoHeight + ' · readyState ' + v.readyState + ' · ' + (v.paused ? 'en pause' : 'lecture') + ' · piste ' + (tr ? tr.readyState + (tr.muted ? ' muette' : ' ok') : '-') + ' · luminosité ' + lum());
+      if (n >= 12) { clearInterval(timer); log('Fin de l’essai ' + mode + ' (la caméra reste ouverte : touche Arrêter).'); }
+    }, 500);
+  }, function(e){ log('  ERREUR ' + e.name + ' — ' + e.message); });
+}
+function copy(){
+  var t = L.join('\n');
+  (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t) : Promise.reject()).then(function(){ alertMsg('Résultat copié'); }, function(){
+    var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); alertMsg('Résultat copié'); } catch(e){} ta.remove();
+  });
+}
+function alertMsg(m){ log('— ' + m + ' —'); }
+</script>
+</body>
+</html>

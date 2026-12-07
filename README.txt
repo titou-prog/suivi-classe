@@ -1,5 +1,10 @@
 © 2026 Tristan Zanchi — tous droits réservés (voir LICENCE.txt).
 
+Classline — PWA iPad V57
+
+V57 : camtest.html — test caméra minimal (aucun autre script), accessible depuis l'écran d'échec de la caméra
+(Correction de copies › Scan) ou directement à l'adresse …/camtest.html (dans Safari ou depuis l'icône).
+
 Classline — PWA iPad V56
 
 V56 : caméra « muette » (image noire) dans Correction de copies et QCM en direct.

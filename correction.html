@@ -705,7 +705,7 @@ function camFail(msg) {
     <div class="text-sm text-slate-300">Utilise l’appareil photo de l’iPad : une photo par page (recto, verso…), l’appli range les pages dans les copies et la suite est identique.</div>
     <button class="btn ok mt-2 w-full text-lg" style="min-height:54px" onclick="nativeMode(true)">📸 Scanner avec l’appareil photo de l’iPad</button></div>
    <div class="flex gap-2 justify-center flex-wrap mt-3"><button class="btn pri" onclick="reloadForCam()">🔄 Recharger la page et réessayer</button><button class="btn" onclick="startCam()">🔁 Réessayer</button>
-    <button class="btn" onclick="copyCamLog()">📋 Copier le diagnostic</button></div>
+    <button class="btn" onclick="copyCamLog()">📋 Copier le diagnostic</button><button class="btn" onclick="location.href='camtest.html'">🧪 Test caméra minimal</button></div>
    <details class="max-w-lg mx-auto mt-3 text-left"><summary class="text-sm text-slate-400">Détails techniques (à m’envoyer si besoin)</summary><pre class="text-xs whitespace-pre-wrap text-slate-300 mt-2">${esc(CAMLOG.join('\n'))}</pre></details>
    <div class="text-xs text-slate-400 mt-3 max-w-lg mx-auto">À vérifier : Classline en plein écran (pas d’écran partagé), fenêtre flottante du Sonomètre fermée, Réglages › Temps d’écran › Restrictions › Appareil photo autorisé. Essaie aussi d’ouvrir Classline dans Safari plutôt que depuis l’icône.</div></div>`;
 }
