@@ -1,5 +1,12 @@
 © 2026 Tristan Zanchi — tous droits réservés (voir LICENCE.txt).
 
+Classline — PWA iPad V59
+
+V59 : Correction de copies — la caméra essaie automatiquement 3 méthodes et retient celle qui marche :
+A. son activé juste avant la caméra (comme le QCM en direct) ; B. caméra + micro demandés ensemble, micro aussitôt
+coupé (rien n'est capté) ; C. caméra seule. Écran de scan simplifié (le passage par Safari n'est proposé qu'en cas
+d'échec). camtest.html : essais 4 et 5 correspondants.
+
 Classline — PWA iPad V58
 
 V58 : Correction de copies — scan dans Safari (contournement d'un bug d'iOS 16).

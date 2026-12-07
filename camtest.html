@@ -23,6 +23,8 @@
 <button onclick="go(1)">1 · Caméra arrière</button>
 <button onclick="go(2)">2 · Caméra par défaut</button>
 <button onclick="go(3)">3 · Arrière, vidéo cachée puis affichée</button>
+<button onclick="go(4)">4 · Son activé avant (comme le QCM)</button>
+<button onclick="go(5)">5 · Caméra + micro coupé</button>
 <button class="g" onclick="stop()">■ Arrêter</button>
 <button class="g" onclick="copy()">📋 Copier le résultat</button>
 <video id="v" playsinline muted autoplay></video>
@@ -41,14 +43,16 @@ window.addEventListener('blur', function(){ log('  [la page perd le focus]'); })
 window.addEventListener('focus', function(){ log('  [la page reprend le focus]'); });
 function lum(){ try { var c=document.createElement('canvas'); c.width=32; c.height=24; var x=c.getContext('2d'); x.drawImage(v,0,0,32,24); var d=x.getImageData(0,0,32,24).data, s=0; for (var i=0;i<d.length;i+=4) s+=d[i]+d[i+1]+d[i+2]; return Math.round(s/(d.length/4)/3); } catch(e){ return 'err'; } }
 function stop(){ clearInterval(timer); if (st) st.getTracks().forEach(function(t){ t.stop(); }); st = null; v.srcObject = null; }
+var actx = null;
 function go(mode){
   stop(); log('');
-  var c = mode === 2 ? { video: true, audio: false } : { video: { facingMode: 'environment' }, audio: false };
+  if (mode >= 4) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); var o = actx.createOscillator(), g = actx.createGain(); g.gain.value = 0.0001; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.05); log('  son : ' + actx.state); } catch (e) { log('  son : ' + e.name); } }
+  var c = mode === 2 ? { video: true, audio: false } : { video: { facingMode: 'environment' }, audio: mode === 5 };
   log('Essai ' + mode + ' : ' + JSON.stringify(c));
   if (mode === 3) v.style.display = 'none';
   t0 = Date.now();
   navigator.mediaDevices.getUserMedia(c).then(function(s){
-    st = s; var tr = s.getVideoTracks()[0];
+    st = s; s.getAudioTracks().forEach(function(t){ t.enabled = false; }); var tr = s.getVideoTracks()[0];
     log('  flux obtenu en ' + (Date.now()-t0) + ' ms · ' + (tr ? tr.label + ' · ' + tr.readyState + (tr.muted ? ' · MUETTE' : ' · non muette') : 'pas de piste'));
     if (tr) {
       tr.onmute = function(){ log('  → piste devenue MUETTE à ' + (Date.now()-t0) + ' ms'); };
