@@ -13,6 +13,7 @@
   {id:'alarm',icon:'⏰',name:'Alarmes de cours',desc:'Sonnerie 25 min après le début du cours (changement d’activité) et 5 min avant la fin (devoirs, clôture), plus tes alarmes ponctuelles ou régulières.',ai:'',needs:['edt']},
   {id:'trace',icon:'✍️',name:'Trace écrite',desc:'Photos du tableau → fiche de cours, synthèse Word, flash test.',ai:'nécessaire'},
   {id:'qcm',icon:'📷',name:'QCM en direct',desc:'QCM projetés, scan des cartes des élèves avec l’iPad, résultats.',ai:'option : créer un QCM à partir d’une séance, d’une fiche ou d’une séquence'},
+  {id:'correc',icon:'📝',name:'Correction de copies',desc:'Fiche élève + corrigé → barème ; scan des copies recto/verso avec la caméra ; correction par l’IA (zone du nom masquée), rapport des problèmes, notes « Prénom N. ».',ai:'nécessaire'},
   {id:'sono',icon:'🔊',name:'Sonomètre',desc:'Niveau sonore de la classe avec le micro de l’iPad : thermomètre et émojis, seuil d’alarme, grand affichage pour projeter.',ai:''}
  ];
  function read(){try{var v=JSON.parse(localStorage.getItem(KEY)||'null');return v&&typeof v==='object'?v:null;}catch(e){return null;}}
@@ -37,11 +38,11 @@
   r.onsuccess=function(){var d=r.result;if(!d.objectStoreNames.contains(store)){d.close();return res(0);}try{var q=d.transaction(store,'readonly').objectStore(store).count();q.onsuccess=function(){d.close();res(q.result||0);};q.onerror=function(){d.close();res(0);};}catch(e){d.close();res(0);}};
   r.onerror=function(){res(0);};});}
  async function init(){
-  if(known())return state();
+  if(known()){var k=read();if(k.correc===undefined){k.correc=true;write(k);}return state();} /* V53 : outil demandé, activé une fois chez les utilisateurs existants */
   var prog=await idbHas('progression-classe-db','kv',function(x){return !!(x&&Array.isArray(x.sessions)&&x.sessions.length);});
   var progCfg=await idbHas('progression-classe-db','kv',function(x){return !!(x&&x.config&&x.config.ics&&Object.keys(x.config.ics).length);});
   var qcm=(await idbCount('qcmscan','kv'))>0;var trace=false;try{trace=JSON.parse(localStorage.getItem('trace_sessions')||'[]').length>0;}catch(e){}
-  var s={bm:true,edt:prog||progCfg,cdt:prog,report:prog,trace:trace,qcm:qcm||prog,sono:false};
+  var s={bm:true,edt:prog||progCfg,cdt:prog,report:prog,trace:trace,qcm:qcm||prog,correc:false,sono:false};
   api.fresh=!(prog||progCfg||trace||qcm);
   write(s);return state();
  }

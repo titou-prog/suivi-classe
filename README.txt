@@ -1,5 +1,22 @@
 © 2026 Tristan Zanchi — tous droits réservés (voir LICENCE.txt).
 
+Classline — PWA iPad V53
+
+V53 : nouvel outil « 📝 Correction de copies » (correction.html), menu ☰ › Outils (activable dans Réglages › Outils).
+1. Fiches : fiche élève vierge + version corrigée (PDF, photo ou Word .docx), classe, pages par copie, note sur, arrondi.
+2. Barème : l'IA (Gemini ou Claude, clé de Classline) lit la fiche et le corrigé et propose un barème question par question, modifiable.
+3. Scan : les copies passent devant la caméra de l'iPad en une seule fois, recto puis verso ; la photo se prend toute seule
+   quand la feuille est immobile (bip). Bouton rouge pour la prise manuelle, « Annuler la dernière », « Copie suivante ».
+   Import possible de photos déjà prises.
+4. RGPD : on encadre une fois la zone du nom ; elle est noircie sur chaque copie avant l'envoi à l'IA. L'IA ne reçoit
+   jamais la liste des élèves. L'association copie ↔ élève se fait sur l'iPad (pré-remplissage par ordre alphabétique).
+5. Correction automatique de toutes les copies (enregistrée copie par copie, reprise possible après une coupure).
+6. Rapport : moyenne, réussite par question, copies à vérifier (IA peu sûre, écriture illisible, page manquante, élève
+   non associé, doublon…). Correction en direct : points + / −, reprise d'une page à la caméra, IA relancée sur une copie.
+7. Notes « Prénom N. » (classées comme Pronote, « Abs » pour les absents) : copier la colonne pour Pronote, copier le
+   tableau, CSV (simple ou détaillé par question), impression. Bouton pour supprimer les photos des copies ensuite.
+Données uniquement sur l'iPad (base « correction-db »). Nouveau fichier à déposer : correction.html.
+
 Classline — PWA iPad V51
 
 V51 : Tableau récap › « 📥 Toutes les classes (Excel) » affiche maintenant le détail des malus.

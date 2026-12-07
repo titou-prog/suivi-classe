@@ -748,6 +748,7 @@ classView=function(){
 };
 function goEndOfLesson(){if(edt&&edtFocus){const pc=edtClass(edtFocus.slot.classId);if(pc)return goProgression('progression.html?classe='+encodeURIComponent(pc.id)+'&date='+edtFocus.date+'&saisir=1')}goProgression('progression.html')}
 function goQcmLive(){const c=currentClass();Verrou.requireAdmin(()=>{flushSave();location.href='qcm.html'+(c?'?tab=session&classe='+encodeURIComponent(c.id):'')},'QCM en direct')}
+function goCorrection(){const c=currentClass();Verrou.requireAdmin(()=>{flushSave();location.href='correction.html'+(c?'?classe='+encodeURIComponent(c.id):'')},'Correction de copies')}
 function goSono(){flushSave();location.href='sonometre.html'}
 function goTrace(){const c=currentClass();Verrou.requireAdmin(()=>{flushSave();location.href='trace.html'+(c?'?classe='+encodeURIComponent(c.name):'')},'Trace écrite')}
 function openLockSettings(){Verrou.requireAdmin(()=>lockSettings(),'Mot de passe')}
@@ -764,7 +765,8 @@ function menuHTML(){
   T.report?mi('📤','Reporter dans Pronote / l’ENT',"goProgression('progression.html#reportPanel')",L):'',
   T.trace?mi('✍️','Trace écrite <span class="small">🤖 IA</span>','goTrace()',L):'',
   T.qcm?mi('📷','QCM en direct','goQcmLive()',L):'',
-  T.qcm?mi('🎯','Créer un QCM <span class="small">🤖 IA</span>',"goProgression('progression.html?tab=qcm')",L):''
+  T.qcm?mi('🎯','Créer un QCM <span class="small">🤖 IA</span>',"goProgression('progression.html?tab=qcm')",L):'',
+  T.correc?mi('📝','Correction de copies <span class="small">🤖 IA</span>','goCorrection()',L):''
  ].join('');
  return `<div class="msec">En classe</div>
  ${T.bm?mi('👥','Bonus/malus à toute la classe','giveAll()'):''}
@@ -818,7 +820,7 @@ const _render=render;render=function(){_render();updateLockUI()};
 const _edtBanner=edtBanner;edtBanner=function(){return SCTools.on('edt')?_edtBanner():''};
 const _classView=classView;classView=function(){if(SCTools.on('bm'))return _classView();return launcherView()};
 function launcherView(){const T=SCTools.state();
- const tiles=[T.cdt&&['🎤','Fin de cours : saisir la séance','goEndOfLesson()'],T.edt&&['🗓️','Emploi du temps',"goProgression('progression.html?tab=week')"],T.alarm&&['⏰','Alarmes de cours',"setTab('alarms')"],T.cdt&&['📒','Cahier de textes & progressions',"goProgression('progression.html?tab=classes')"],T.report&&['📤','Reporter dans Pronote / l’ENT',"goProgression('progression.html#reportPanel')"],T.trace&&['✍️','Trace écrite 🤖','goTrace()'],T.qcm&&['📷','QCM en direct','goQcmLive()'],T.qcm&&['🎯','Créer un QCM 🤖',"goProgression('progression.html?tab=qcm')"],T.sono&&['🔊','Sonomètre','goSono()'],['🎲','Élève au hasard','randomStudent()']].filter(Boolean);
+ const tiles=[T.cdt&&['🎤','Fin de cours : saisir la séance','goEndOfLesson()'],T.edt&&['🗓️','Emploi du temps',"goProgression('progression.html?tab=week')"],T.alarm&&['⏰','Alarmes de cours',"setTab('alarms')"],T.cdt&&['📒','Cahier de textes & progressions',"goProgression('progression.html?tab=classes')"],T.report&&['📤','Reporter dans Pronote / l’ENT',"goProgression('progression.html#reportPanel')"],T.trace&&['✍️','Trace écrite 🤖','goTrace()'],T.qcm&&['📷','QCM en direct','goQcmLive()'],T.qcm&&['🎯','Créer un QCM 🤖',"goProgression('progression.html?tab=qcm')"],T.correc&&['📝','Correction de copies 🤖','goCorrection()'],T.sono&&['🔊','Sonomètre','goSono()'],['🎲','Élève au hasard','randomStudent()']].filter(Boolean);
  return `${edtBanner()}<div class="panel"><div class="section-title">Mes outils</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:8px">${tiles.map(t=>`<button style="min-height:84px;font-size:17px;font-weight:700;text-align:left;display:flex;gap:12px;align-items:center" onclick="${t[2]}"><span style="font-size:30px">${t[0]}</span><span>${t[1]}</span></button>`).join('')}</div>
  <button style="margin-top:12px" onclick="setTab('settings')">🧰 Choisir mes outils</button></div>`}
 // fin d'accès complet (inactivité) : retour automatique en mode classe
@@ -858,7 +860,7 @@ async function removeLock(){if(!confirm('Supprimer le mot de passe ? L’appli s
 // conserve le mot de passe de l'iPad lors d'un import de sauvegarde ou d'un effacement
 const _normImp=normalizeImportedData;normalizeImportedData=function(x){const out=_normImp(x);if(data&&data.lock&&data.lock.hash&&blockSave===false&&data.classes)out.lock=data.lock;return out};
 // ===== V24 : détection des mises à jour =====
-const APP_VERSION='V52';
+const APP_VERSION='V53';
 async function checkUpdate(manual){
  try{
   const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;

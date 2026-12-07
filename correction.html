@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta name="copyright" content="© 2026 Tristan Zanchi — tous droits réservés">
+<!-- © 2026 Tristan Zanchi. Tous droits réservés. Voir LICENCE.txt -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Classline">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#4f46e5">
+<title>Correction de copies — Classline</title>
+<style>/* Tailwind CSS v3 compilé (fonctionne hors ligne) */
+*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.19 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.visible{visibility:visible}.fixed{position:fixed}.relative{position:relative}.sticky{position:sticky}.-bottom-4{bottom:-1rem}.-top-4{top:-1rem}.top-0{top:0}.z-10{z-index:10}.z-30{z-index:30}.mx-auto{margin-left:auto;margin-right:auto}.mb-1{margin-bottom:.25rem}.mb-2{margin-bottom:.5rem}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-1\.5{margin-top:.375rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-4{margin-top:1rem}.mt-5{margin-top:1.25rem}.mt-6{margin-top:1.5rem}.block{display:block}.flex{display:flex}.table{display:table}.grid{display:grid}.contents{display:contents}.hidden{display:none}.h-16{height:4rem}.h-3{height:.75rem}.h-5{height:1.25rem}.h-6{height:1.5rem}.h-\[90px\]{height:90px}.min-h-screen{min-height:100vh}.w-12{width:3rem}.w-16{width:4rem}.w-20{width:5rem}.w-24{width:6rem}.w-5{width:1.25rem}.w-6{width:1.5rem}.w-7{width:1.75rem}.w-full{width:100%}.min-w-0{min-width:0}.min-w-\[160px\]{min-width:160px}.min-w-\[180px\]{min-width:180px}.min-w-\[200px\]{min-width:200px}.min-w-\[220px\]{min-width:220px}.max-w-6xl{max-width:72rem}.max-w-md{max-width:28rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.select-none{-webkit-user-select:none;-moz-user-select:none;user-select:none}.resize{resize:both}.list-decimal{list-style-type:decimal}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.flex-wrap{flex-wrap:wrap}.place-items-center{place-items:center}.content-start{align-content:flex-start}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.items-baseline{align-items:baseline}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.gap-0\.5{gap:.125rem}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.space-y-0\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.125rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.125rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rounded{border-radius:.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138/var(--tw-border-opacity,1))}.border-amber-300{--tw-border-opacity:1;border-color:rgb(252 211 77/var(--tw-border-opacity,1))}.border-indigo-200{--tw-border-opacity:1;border-color:rgb(199 210 254/var(--tw-border-opacity,1))}.border-red-200{--tw-border-opacity:1;border-color:rgb(254 202 202/var(--tw-border-opacity,1))}.border-red-300{--tw-border-opacity:1;border-color:rgb(252 165 165/var(--tw-border-opacity,1))}.border-red-400{--tw-border-opacity:1;border-color:rgb(248 113 113/var(--tw-border-opacity,1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249/var(--tw-border-opacity,1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240/var(--tw-border-opacity,1))}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199/var(--tw-bg-opacity,1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235/var(--tw-bg-opacity,1))}.bg-green-100{--tw-bg-opacity:1;background-color:rgb(220 252 231/var(--tw-bg-opacity,1))}.bg-indigo-100{--tw-bg-opacity:1;background-color:rgb(224 231 255/var(--tw-bg-opacity,1))}.bg-indigo-50{--tw-bg-opacity:1;background-color:rgb(238 242 255/var(--tw-bg-opacity,1))}.bg-indigo-600{--tw-bg-opacity:1;background-color:rgb(79 70 229/var(--tw-bg-opacity,1))}.bg-red-100{--tw-bg-opacity:1;background-color:rgb(254 226 226/var(--tw-bg-opacity,1))}.bg-red-50{--tw-bg-opacity:1;background-color:rgb(254 242 242/var(--tw-bg-opacity,1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249/var(--tw-bg-opacity,1))}.bg-slate-100\/95{background-color:rgba(241,245,249,.95)}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240/var(--tw-bg-opacity,1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252/var(--tw-bg-opacity,1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.bg-slate-950\/80{background-color:rgba(2,6,23,.8)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.bg-white\/25{background-color:hsla(0,0%,100%,.25)}.bg-gradient-to-br{background-image:linear-gradient(to bottom right,var(--tw-gradient-stops))}.from-indigo-50{--tw-gradient-from:#eef2ff var(--tw-gradient-from-position);--tw-gradient-to:rgba(238,242,255,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.to-white{--tw-gradient-to:#fff var(--tw-gradient-to-position)}.object-cover{-o-object-fit:cover;object-fit:cover}.p-2{padding:.5rem}.p-3{padding:.75rem}.p-4{padding:1rem}.px-3{padding-left:.75rem;padding-right:.75rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-10{padding-top:2.5rem;padding-bottom:2.5rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-8{padding-top:2rem;padding-bottom:2rem}.pb-1{padding-bottom:.25rem}.pb-16{padding-bottom:4rem}.pb-2{padding-bottom:.5rem}.pl-5{padding-left:1.25rem}.pt-3{padding-top:.75rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.text-2xl{font-size:1.5rem;line-height:2rem}.text-5xl{font-size:3rem;line-height:1}.text-\[15px\]{font-size:15px}.text-\[16px\]{font-size:16px}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-5{line-height:1.25rem}.tracking-wide{letter-spacing:.025em}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14/var(--tw-text-opacity,1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15/var(--tw-text-opacity,1))}.text-green-700{--tw-text-opacity:1;color:rgb(21 128 61/var(--tw-text-opacity,1))}.text-green-800{--tw-text-opacity:1;color:rgb(22 101 52/var(--tw-text-opacity,1))}.text-indigo-700{--tw-text-opacity:1;color:rgb(67 56 202/var(--tw-text-opacity,1))}.text-indigo-800{--tw-text-opacity:1;color:rgb(55 48 163/var(--tw-text-opacity,1))}.text-indigo-900{--tw-text-opacity:1;color:rgb(49 46 129/var(--tw-text-opacity,1))}.text-red-600{--tw-text-opacity:1;color:rgb(220 38 38/var(--tw-text-opacity,1))}.text-red-700{--tw-text-opacity:1;color:rgb(185 28 28/var(--tw-text-opacity,1))}.text-red-800{--tw-text-opacity:1;color:rgb(153 27 27/var(--tw-text-opacity,1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105/var(--tw-text-opacity,1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85/var(--tw-text-opacity,1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.underline{text-decoration-line:underline}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur{--tw-backdrop-blur:blur(8px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}@media (min-width:640px){.sm\:col-span-2{grid-column:span 2/span 2}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem}}@media (min-width:768px){.md\:col-span-2{grid-column:span 2/span 2}.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\:grid-cols-\[minmax\(0\2c 5fr\)_minmax\(0\2c 7fr\)\]{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}</style>
+<style>
+ html,body{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
+ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+ input,select,textarea,button{font:inherit}
+ input,select,textarea{font-size:16px}
+ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+ button:active{transform:scale(.98)}
+ .inp{width:100%;border:1px solid #cbd5e1;border-radius:.75rem;padding:.6rem .75rem;background:#fff;color:#0f172a;outline:none}
+ .inp:focus{border-color:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.18)}
+ .btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:46px;padding:.5rem 1rem;border-radius:.85rem;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:650;cursor:pointer}
+ .btn.pri{background:#4f46e5;border-color:#4f46e5;color:#fff}
+ .btn.ok{background:#15803d;border-color:#15803d;color:#fff}
+ .btn.warn{background:#fff7ed;border-color:#fdba74;color:#9a3412}
+ .btn.dang{color:#b91c1c;border-color:#fecaca;background:#fff}
+ .btn:disabled{opacity:.45;pointer-events:none}
+ .card{background:#fff;border:1px solid #e2e8f0;border-radius:1.1rem;padding:1rem;box-shadow:0 2px 12px rgba(15,23,42,.04)}
+ .step{white-space:nowrap}
+ #camWrap{position:relative;width:100%;background:#020617;border-radius:1rem;overflow:hidden;margin:0 auto}
+ #camWrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+ #camWrap canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+ #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+ #flash.on{opacity:.85;transition:none}
+ .shutter{width:84px;height:84px;border-radius:50%;border:6px solid #fff;background:#ef4444;box-shadow:0 0 0 3px #ef4444}
+ .thumb{width:62px;height:88px;object-fit:cover;border-radius:.4rem;border:2px solid #334155;background:#1e293b}
+ .modal{position:fixed;inset:0;z-index:70;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center}
+ @media(min-width:760px){.modal{align-items:center;padding:16px}}
+ .sheet{background:#f8fafc;width:100%;max-width:1180px;max-height:96vh;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:1.4rem 1.4rem 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+ @media(min-width:760px){.sheet{border-radius:1.4rem}}
+ .badge{display:inline-flex;align-items:center;gap:.25rem;font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap}
+ .stepper button{width:44px;height:44px;border-radius:.7rem;border:1px solid #cbd5e1;background:#fff;font-size:22px;font-weight:800}
+ .stepper input{width:70px;text-align:center;font-weight:800;font-size:18px}
+ #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9000;max-width:92vw;padding:.7rem 1.1rem;border-radius:999px;color:#fff;font-weight:650;display:none;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+ .maskbox{position:absolute;border:3px solid #f59e0b;background:rgba(245,158,11,.28);touch-action:none}
+ .maskbox .hd{position:absolute;right:-16px;bottom:-16px;width:34px;height:34px;border-radius:50%;background:#f59e0b;border:3px solid #fff;touch-action:none}
+ .zoomv{position:fixed;inset:0;z-index:95;background:#020617;overflow:auto;-webkit-overflow-scrolling:touch}
+ .zoomv img{display:block;margin:0 auto;max-width:none}
+ .pagefig{position:relative}
+ .pagefig img{width:100%;border-radius:.6rem;border:1px solid #cbd5e1;background:#fff;display:block}
+ table.notes td,table.notes th{padding:.55rem .6rem;border-bottom:1px solid #e2e8f0;text-align:left}
+ table.notes tbody tr:nth-child(even){background:#f8fafc}
+ .spin{display:inline-block;width:18px;height:18px;border:3px solid #c7d2fe;border-top-color:#4f46e5;border-radius:50%;animation:sp 0.8s linear infinite}
+ @keyframes sp{to{transform:rotate(360deg)}}
+ @media print{.noprint{display:none!important}body{background:#fff}.card{box-shadow:none;border:0;padding:0}}
+</style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+<script src="verrou.js"></script>
+<script src="outils.js"></script>
+<script src="alarmes.js"></script>
+<script>window.addEventListener("DOMContentLoaded",function(){window.SCTools&&SCTools.guard("correc")});</script>
+<div id="app" class="max-w-6xl mx-auto px-3 sm:px-5 pb-16"></div>
+<div id="modalRoot"></div>
+<div id="toast"></div>
+<script>
+/* =====================================================================
+   CORRECTION DE COPIES — module de Classline
+   1. Fiche élève vierge + corrigé professeur (PDF, photo ou Word)
+   2. L'IA en tire un barème (modifiable)
+   3. Scan continu des copies avec la caméra de l'iPad (recto puis verso, prise automatique)
+   4. La zone du nom est noircie avant tout envoi à l'IA : aucun nom d'élève ne quitte l'iPad
+   5. Association copie ↔ élève sur l'iPad, correction automatique par l'IA
+   6. Rapport des problèmes avec correction en direct, puis notes « Prénom N. »
+   Données : IndexedDB « correction-db » (uniquement sur cet iPad).
+   ===================================================================== */
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>'"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const num = (v, d = 0) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : d; };
+const fmtN = v => { if (v === null || v === undefined || v === '') return ''; const r = Math.round(v * 100) / 100; return String(r).replace('.', ','); };
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+function toast(msg, kind = 'info', ms = 2800) {
+  const t = $('#toast'); t.textContent = msg;
+  t.style.background = kind === 'err' ? '#b91c1c' : kind === 'ok' ? '#15803d' : kind === 'warn' ? '#b45309' : '#0f172a';
+  t.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = 'none', ms);
+}
+
+/* ---------------- Réglages du module ---------------- */
+const SKEY = 'correc_settings';
+const DEF_SET = { claudeModel: '', geminiModel: '', attachCorrige: true, seuil: 0.7, sens: 3, sound: true, levels: true, stepPts: 0.5, parallel: 2, pages: 2, noteSur: 20, arrondi: 0.5, nameOrder: 'prenom-nom', order: 'alpha' };
+let SET = (() => { try { return Object.assign({}, DEF_SET, JSON.parse(localStorage.getItem(SKEY) || '{}')); } catch (e) { return Object.assign({}, DEF_SET); } })();
+function saveSet() { try { localStorage.setItem(SKEY, JSON.stringify(SET)); } catch (e) {} }
+
+/* ---------------- Stockage IndexedDB ---------------- */
+const IDB = {
+  db: null,
+  open() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('correction-db', 1);
+      r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('evals')) d.createObjectStore('evals', { keyPath: 'id' }); if (!d.objectStoreNames.contains('imgs')) d.createObjectStore('imgs', { keyPath: 'id' }); };
+      r.onsuccess = () => { IDB.db = r.result; res(); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  tx(store, mode, fn) {
+    return new Promise((res, rej) => {
+      const t = IDB.db.transaction(store, mode), st = t.objectStore(store); let out;
+      const q = fn(st); if (q) q.onsuccess = () => out = q.result;
+      t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('Stockage plein ?'));
+    });
+  },
+  all: s => IDB.tx(s, 'readonly', st => st.getAll()),
+  get: (s, id) => IDB.tx(s, 'readonly', st => st.get(id)),
+  put: (s, v) => IDB.tx(s, 'readwrite', st => st.put(v)),
+  del: (s, id) => IDB.tx(s, 'readwrite', st => st.delete(id))
+};
+const IMG = new Map();
+async function putImg(data) { const id = 'i' + uid(); await IDB.put('imgs', { id, data }); IMG.set(id, data); return id; }
+async function getImg(id) { if (!id) return ''; if (IMG.has(id)) return IMG.get(id); const r = await IDB.get('imgs', id); const d = r ? r.data : ''; if (d) IMG.set(id, d); return d; }
+async function delImg(id) { if (!id) return; IMG.delete(id); try { await IDB.del('imgs', id); } catch (e) {} }
+
+/* ---------------- Classes de Classline (lecture seule) ---------------- */
+let CLASSES = [], SUIVI_LOCK = null;
+function readKV(name) {
+  return new Promise(res => {
+    let r; try { r = indexedDB.open(name); } catch (e) { return res(null); }
+    r.onupgradeneeded = () => { try { r.transaction.abort(); } catch (_) {} res(null); };
+    r.onsuccess = () => {
+      const db = r.result;
+      if (!db.objectStoreNames.contains('kv')) { db.close(); return res(null); }
+      try { const q = db.transaction('kv', 'readonly').objectStore('kv').get('data'); q.onsuccess = () => { db.close(); res(q.result || null); }; q.onerror = () => { db.close(); res(null); }; }
+      catch (e) { db.close(); res(null); }
+    };
+    r.onerror = () => res(null);
+  });
+}
+async function loadClasses() {
+  const suivi = await readKV('suivi-classe-db');
+  SUIVI_LOCK = suivi && suivi.lock && suivi.lock.hash ? suivi.lock : null;
+  CLASSES = (suivi && Array.isArray(suivi.classes) ? suivi.classes : []).map(c => ({ id: c.id, name: c.name || 'Classe', students: (c.students || []).filter(s => s && s.id).map(s => ({ id: s.id, name: String(s.name || '').trim() })) }));
+}
+
+/* ---------------- Noms : « Prénom N. » (RGPD) ---------------- */
+function splitName(full) {
+  const t = String(full || '').trim().split(/\s+/).filter(Boolean);
+  if (!t.length) return { prenom: '', nom: '' };
+  const isUp = w => /[A-ZÀ-Ý]/.test(w) && w === w.toUpperCase() && w.replace(/[^A-Za-zÀ-ÿ]/g, '').length >= 2;
+  const up = t.filter(isUp), low = t.filter(w => !isUp(w));
+  if (up.length && low.length) return { prenom: low.join(' '), nom: up.join(' ') };
+  if (t.length === 1) return { prenom: t[0], nom: '' };
+  return SET.nameOrder === 'nom-prenom' ? { nom: t[0], prenom: t.slice(1).join(' ') } : { prenom: t.slice(0, -1).join(' '), nom: t[t.length - 1] };
+}
+const cap = w => w.split(/([-\s])/).map(p => p.length > 1 || /[a-zà-ÿ]/i.test(p) ? p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() : p).join('');
+/* Prénom + 1re lettre du nom ; si deux élèves ont le même résultat, on ajoute une lettre */
+function shortNames(students) {
+  const parts = students.map(s => { const p = splitName(s.name); return { id: s.id, prenom: cap(p.prenom), nom: p.nom.replace(/[^A-Za-zÀ-ÿ]/g, '') }; });
+  const out = {};
+  parts.forEach(p => {
+    let n = 1, lab;
+    for (;;) {
+      lab = p.prenom + (p.nom ? ' ' + cap(p.nom.slice(0, n)) + '.' : '');
+      const clash = parts.some(o => o.id !== p.id && o.prenom === p.prenom && o.nom && p.nom && cap(o.nom.slice(0, n)) === cap(p.nom.slice(0, n)));
+      if (!clash || n >= p.nom.length) break; n++;
+    }
+    out[p.id] = lab;
+  });
+  return out;
+}
+function sortAlpha(students) {
+  return students.slice().sort((a, b) => { const A = splitName(a.name), B = splitName(b.name); return norm(A.nom).localeCompare(norm(B.nom), 'fr') || norm(A.prenom).localeCompare(norm(B.prenom), 'fr'); });
+}
+
+/* ---------------- État ---------------- */
+let EVALS = [], CUR = null, VIEW = 'home', DEF_CLASS = null;
+const UI = { busy: '', filter: 'pb', running: false, pause: false, runLog: [], editCopy: null, retake: null };
+function students() {
+  if (!CUR) return [];
+  if (CUR.classId === '_custom') return CUR.customStudents || [];
+  const c = CLASSES.find(x => x.id === CUR.classId);
+  return c ? c.students : (CUR.studentsSnapshot || []);
+}
+const studentById = id => students().find(s => s.id === id);
+let saveT = null;
+function saveCur(now) {
+  if (!CUR) return; CUR.updatedAt = Date.now();
+  const s = students(); if (s.length && CUR.classId !== '_custom') CUR.studentsSnapshot = s;
+  clearTimeout(saveT);
+  const doit = () => IDB.put('evals', CUR).catch(e => toast('Enregistrement impossible : ' + e.message, 'err', 6000));
+  if (now) return doit(); saveT = setTimeout(doit, 350);
+}
+function newEval() {
+  return { id: uid(), title: '', classId: CLASSES[0] ? CLASSES[0].id : '_custom', customStudents: [], createdAt: Date.now(), updatedAt: Date.now(),
+    settings: { pages: SET.pages, noteSur: SET.noteSur, arrondi: SET.arrondi, mask: { x: 0.02, y: 0.01, w: 0.62, h: 0.11 }, maskAll: false, order: SET.order },
+    fiche: [], corrige: [], bareme: null, copies: [], photosDeleted: false };
+}
+
+/* ---------------- Fichiers : PDF, image, Word ---------------- */
+const readDataURL = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
+function loadImage(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('image illisible')); im.src = src; }); }
+async function normImage(fileOrSrc, maxSide = 2000, q = 0.86) {
+  let url = typeof fileOrSrc === 'string' ? fileOrSrc : URL.createObjectURL(fileOrSrc);
+  try {
+    const im = await loadImage(url);
+    const k = Math.min(1, maxSide / Math.max(im.naturalWidth, im.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', q);
+  } finally { if (typeof fileOrSrc !== 'string') URL.revokeObjectURL(url); }
+}
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('chargement impossible (Internet ?)')); document.head.appendChild(s); }); }
+async function docxText(file) {
+  if (!window.JSZip) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+  const zip = await JSZip.loadAsync(file);
+  const xml = await zip.file('word/document.xml').async('string');
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const out = [];
+  const ps = doc.getElementsByTagNameNS(W, 'p');
+  for (let i = 0; i < ps.length; i++) {
+    let line = ''; const walk = n => { for (const ch of n.childNodes) { if (ch.namespaceURI === W && ch.localName === 't') line += ch.textContent; else if (ch.namespaceURI === W && (ch.localName === 'tab')) line += '\t'; else if (ch.namespaceURI === W && (ch.localName === 'br')) line += '\n'; else if (ch.nodeType === 1 && !(ch.namespaceURI === W && ch.localName === 'p')) walk(ch); } };
+    walk(ps[i]);
+    const inCell = ps[i].parentNode && ps[i].parentNode.localName === 'tc';
+    out.push((inCell ? '| ' : '') + line);
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+async function fileToEntry(f) {
+  const name = f.name || 'fichier', type = f.type || '';
+  if (/pdf/i.test(type) || /\.pdf$/i.test(name)) {
+    if (f.size > 18e6) throw new Error(name + ' : PDF trop lourd (18 Mo max)');
+    return { kind: 'pdf', name, id: await putImg(await readDataURL(f)) };
+  }
+  if (/wordprocessingml/i.test(type) || /\.docx$/i.test(name)) return { kind: 'text', name, text: await docxText(f) };
+  if (/^text\//.test(type) || /\.(txt|md)$/i.test(name)) return { kind: 'text', name, text: await f.text() };
+  if (/^image\//.test(type) || /\.(jpe?g|png|heic|heif|webp|gif)$/i.test(name)) return { kind: 'image', name, id: await putImg(await normImage(f, 2000)) };
+  if (/\.doc$/i.test(name)) throw new Error(name + ' : ancien format Word (.doc). Enregistre-le en .docx ou en PDF.');
+  throw new Error(name + ' : format non pris en charge (PDF, photo ou Word .docx)');
+}
+const b64of = dataURL => String(dataURL).split(',')[1] || '';
+async function entriesToParts(list, label) {
+  const parts = [];
+  for (let i = 0; i < list.length; i++) {
+    const e = list[i];
+    if (e.kind === 'text') parts.push({ type: 'text', text: `${label} — ${e.name} (texte extrait du fichier Word) :\n"""\n${e.text}\n"""` });
+    else {
+      parts.push({ type: 'text', text: `${label} — ${e.name}${list.length > 1 ? ' (fichier ' + (i + 1) + '/' + list.length + ')' : ''} :` });
+      const d = await getImg(e.id);
+      if (!d) continue;
+      parts.push(e.kind === 'pdf' ? { type: 'pdf', data: b64of(d) } : { type: 'image', mime: 'image/jpeg', data: b64of(d) });
+    }
+  }
+  return parts;
+}
+
+/* ---------------- IA (clé partagée avec Classline) ---------------- */
+function aiCfg() {
+  const a = window.SCTools ? SCTools.ai() : { provider: 'gemini' };
+  return { provider: a.provider || 'gemini', gKey: (a.geminiKey || '').trim(), cKey: (a.claudeKey || '').trim(), gModel: (SET.geminiModel || a.geminiModel || 'gemini-flash-latest').trim(), cModel: (SET.claudeModel || a.claudeModel || 'claude-haiku-5-5').trim() };
+}
+const aiReady = () => { const c = aiCfg(); return c.provider === 'claude' ? !!c.cKey : !!c.gKey; };
+const aiName = () => aiCfg().provider === 'claude' ? 'Claude' : 'Gemini';
+function parseJSON(txt) {
+  let s = String(txt || '').replace(/```(?:json)?/gi, '').trim();
+  const a = s.indexOf('{'), b = s.lastIndexOf('}');
+  if (a < 0 || b < a) throw new Error('réponse de l’IA inattendue (pas de JSON)');
+  s = s.slice(a, b + 1);
+  try { return JSON.parse(s); } catch (e) { return JSON.parse(s.replace(/,\s*([}\]])/g, '$1')); }
+}
+const GEM_API = 'https://generativelanguage.googleapis.com/v1beta/';
+const GEM_FALLBACK = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+async function callGemini(system, parts, maxTokens) {
+  const c = aiCfg(); if (!c.gKey) throw new Error('clé Gemini manquante (Classline › Réglages › Clé IA)');
+  const gp = parts.map(p => p.type === 'text' ? { text: p.text } : { inline_data: { mime_type: p.type === 'pdf' ? 'application/pdf' : (p.mime || 'image/jpeg'), data: p.data } });
+  const body = json => JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: gp }], generationConfig: Object.assign({ temperature: 0.1, maxOutputTokens: maxTokens || 8192 }, json ? { responseMimeType: 'application/json' } : {}) });
+  const queue = [c.gModel, ...GEM_FALLBACK.filter(m => m !== c.gModel)]; let last = '';
+  for (const model of queue) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      let res, j;
+      try { res = await fetch(GEM_API + 'models/' + encodeURIComponent(model) + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': c.gKey }, body: body(true) }); }
+      catch (e) { throw new Error('pas de connexion à Google (Internet coupé, ou réseau qui bloque generativelanguage.googleapis.com)'); }
+      j = await res.json().catch(() => ({}));
+      const msg = (j.error && (j.error.message || j.error.status)) || ('HTTP ' + res.status);
+      if (res.ok) {
+        const cand = (j.candidates || [])[0];
+        const txt = ((cand && cand.content && cand.content.parts) || []).filter(p => !p.thought).map(p => p.text || '').join('');
+        if (txt) return txt;
+        last = 'réponse vide (' + ((cand && cand.finishReason) || (j.promptFeedback && j.promptFeedback.blockReason) || '?') + ')'; break;
+      }
+      last = msg + ' [' + model + ']';
+      if (/api key not valid|API_KEY_INVALID/i.test(msg)) throw new Error('clé Gemini refusée par Google : vérifie-la dans Classline › Réglages › Clé IA');
+      if (res.status === 429) {
+        const m = msg.match(/retry in ([\d.]+)s/i) || JSON.stringify(j).match(/"retryDelay":\s*"(\d+)s"/);
+        const wait = m ? clamp(num(m[1]) + 1, 3, 65) : 15 * (attempt + 1);
+        if (/per day|PerDay|daily/i.test(msg)) break; // quota du jour : modèle suivant
+        logRun(`⏳ Limite Google atteinte, pause ${Math.round(wait)} s…`); await sleep(wait * 1000); continue;
+      }
+      if ([500, 502, 503, 504].includes(res.status) || /overloaded|high demand|UNAVAILABLE/i.test(msg)) { await sleep(2500 * (attempt + 1)); continue; }
+      if (res.status === 404 || res.status === 400 && /not found|not supported/i.test(msg)) break;
+      throw new Error(msg);
+    }
+  }
+  throw new Error('Gemini n’a pas répondu. ' + last);
+}
+async function callClaude(system, parts, maxTokens) {
+  const c = aiCfg(); if (!c.cKey) throw new Error('clé Claude manquante (Classline › Réglages › Clé IA)');
+  const content = parts.map(p => p.type === 'text' ? { type: 'text', text: p.text } : p.type === 'pdf' ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: p.data } } : { type: 'image', source: { type: 'base64', media_type: p.mime || 'image/jpeg', data: p.data } });
+  let last = '';
+  for (let attempt = 0; attempt < 4; attempt++) {
+    let res;
+    try { res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': c.cKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: c.cModel, max_tokens: maxTokens || 8000, temperature: 0.1, system, messages: [{ role: 'user', content }] }) }); }
+    catch (e) { throw new Error('pas de connexion Internet ?'); }
+    const j = await res.json().catch(() => ({}));
+    if (res.ok) return (j.content || []).map(b => b.text || '').join('');
+    last = (j.error && j.error.message) || ('HTTP ' + res.status);
+    if (res.status === 401) throw new Error('clé Claude refusée : vérifie-la dans Classline › Réglages › Clé IA');
+    if (res.status === 404) throw new Error('modèle introuvable (' + c.cModel + ') : change-le dans les réglages de la correction');
+    if (res.status === 429 || res.status === 529 || res.status >= 500) { const w = num(res.headers.get('retry-after'), 0) || 6 * (attempt + 1); logRun(`⏳ Claude occupé, pause ${w} s…`); await sleep(w * 1000); continue; }
+    throw new Error(last);
+  }
+  throw new Error('Claude n’a pas répondu. ' + last);
+}
+const callAI = (system, parts, maxTokens) => aiCfg().provider === 'claude' ? callClaude(system, parts, maxTokens) : callGemini(system, parts, maxTokens);
+
+/* ---------------- Prompts ---------------- */
+const SYS_BAREME = `Tu es professeur de collège en France et tu prépares la correction d'une évaluation.
+On te fournit la fiche d'évaluation vierge distribuée aux élèves et sa version corrigée par le professeur.
+Construis le barème de correction question par question.
+Règles :
+- Une entrée par question notée (ou sous-question si elle est notée à part : 1a, 1b…). Garde l'ordre et la numérotation de la fiche.
+- Si le corrigé ou la fiche indique les points, reprends-les exactement. Sinon, propose une répartition cohérente dont le total vaut la note demandée.
+- "attendu" : la réponse attendue, précise et complète (éléments, mots-clés, valeurs). "criteres" : comment attribuer les points, y compris les points partiels et les réponses acceptables.
+- "ou" : où se trouve la question sur la fiche (ex. « recto, en haut », « verso, tableau »).
+- N'invente pas de questions absentes de la fiche.
+Réponds uniquement avec un JSON valide, sans texte autour :
+{"titre":"titre de l'évaluation","total":20,"questions":[{"id":"1","intitule":"énoncé court","points":2,"attendu":"…","criteres":"…","ou":"…"}],"remarques":"ce qui est ambigu ou à vérifier par le professeur, sinon chaîne vide"}`;
+
+function sysCopie(ev) {
+  return `Tu es professeur de collège en France. Tu corriges UNE copie d'élève manuscrite, scannée page par page (recto puis verso), en appliquant strictement le barème fourni.
+Règles :
+- La zone du nom de l'élève a été volontairement masquée (rectangle noir). N'essaie jamais d'identifier l'élève et ne recopie aucun nom.
+- Pour chaque question du barème, trouve la réponse de l'élève sur les pages, transcris-la brièvement ("reponse") puis attribue les points selon "attendu" et "criteres" (points partiels autorisés, par pas de ${ev.settings.arrondi <= 0.25 ? '0,25' : '0,5'}). Ne dépasse jamais le maximum de la question.
+- Orthographe : ne pénalise que si le barème le demande. Accepte les formulations équivalentes correctes.
+- "confiance" (0 à 1) : ta certitude sur les points attribués. Mets moins de 0,7 si l'écriture est difficile à lire, la réponse ambiguë, partiellement hors du cadre, raturée, ou si tu n'es pas sûr de l'avoir trouvée.
+- "alerte" : chaîne vide si tout va bien ; sinon une raison courte pour le professeur (ex. « écriture illisible », « réponse coupée en bas de page », « question introuvable », « réponse barrée », « page floue »).
+- Si une question n'a pas de réponse : 0 point, reponse "(pas de réponse)", confiance élevée si la zone est bien visible et vide.
+- "lisibilite" : "bonne", "moyenne" ou "faible" pour l'ensemble de la copie. "pages_problemes" : liste courte des problèmes de prise de vue (page floue, coupée, à l'envers, page qui n'appartient pas à cette évaluation…), sinon liste vide.
+Réponds uniquement avec un JSON valide, sans texte autour :
+{"questions":[{"id":"1","points":1.5,"reponse":"…","commentaire":"justification courte","confiance":0.9,"alerte":""}],"lisibilite":"bonne","pages_problemes":[],"remarques":"remarque générale courte ou chaîne vide"}`;
+}
+function baremeText(ev) {
+  const b = ev.bareme;
+  return JSON.stringify({ titre: b.titre || ev.title, total: baremeTotal(ev), questions: b.questions.map(q => ({ id: q.id, intitule: q.intitule, points: q.points, attendu: q.attendu, criteres: q.criteres, ou: q.ou || '' })) }, null, 1);
+}
+const baremeTotal = ev => ev.bareme ? Math.round(ev.bareme.questions.reduce((a, q) => a + num(q.points), 0) * 100) / 100 : 0;
+
+/* ---------------- Notes et problèmes ---------------- */
+function qPts(copy, q) {
+  if (copy.manual && copy.manual[q.id] !== undefined) return copy.manual[q.id];
+  const r = copy.result && copy.result.byId ? copy.result.byId[q.id] : null;
+  return r ? r.points : null;
+}
+function copyTotal(copy) {
+  if (!CUR.bareme || copy.status !== 'done') return null;
+  let s = 0; for (const q of CUR.bareme.questions) s += num(qPts(copy, q), 0);
+  return Math.round(s * 100) / 100;
+}
+function roundTo(v, step) { if (!step) return Math.round(v * 100) / 100; return Math.round(v / step) * step; }
+function copyNote(copy) {
+  const t = copyTotal(copy); if (t === null) return null;
+  const tot = baremeTotal(CUR) || 1, sur = num(CUR.settings.noteSur, 20);
+  return Math.round(clamp(roundTo(t / tot * sur, num(CUR.settings.arrondi, 0)), 0, sur) * 100) / 100;
+}
+function copyIssues(copy) {
+  const out = [], ev = CUR;
+  if (!copy.studentId) out.push({ t: 'eleve', ic: '👤', msg: 'Élève non associé à cette copie', blocking: true });
+  else if (ev.copies.some(o => o !== copy && o.studentId === copy.studentId)) out.push({ t: 'doublon', ic: '👥', msg: 'Le même élève est associé à plusieurs copies', blocking: true });
+  if (copy.pages.length < num(ev.settings.pages, 2)) out.push({ t: 'pages', ic: '📄', msg: `${copy.pages.length} page(s) au lieu de ${ev.settings.pages} (verso oublié ?)` });
+  if (copy.status === 'error') out.push({ t: 'err', ic: '⚠️', msg: 'Correction impossible : ' + (copy.error || 'erreur inconnue'), blocking: true });
+  else if (copy.status !== 'done') out.push({ t: 'todo', ic: '⏳', msg: 'Pas encore corrigée', blocking: true });
+  if (copy.status === 'done' && copy.result) {
+    const r = copy.result;
+    if (r.lisibilite === 'faible') out.push({ t: 'lisible', ic: '🔍', msg: 'Copie difficile à lire' });
+    (r.pages_problemes || []).forEach(p => out.push({ t: 'photo', ic: '📷', msg: p }));
+    for (const q of ev.bareme.questions) {
+      const a = r.byId[q.id];
+      if (copy.manual && copy.manual[q.id] !== undefined) continue;
+      if (!a) out.push({ t: 'q', ic: '❓', q: q.id, msg: `Q${q.id} : non évaluée par l’IA` });
+      else if (a.alerte || a.confiance < num(SET.seuil, 0.7)) out.push({ t: 'q', ic: '🤔', q: q.id, msg: `Q${q.id} : ${a.alerte || 'IA peu sûre'} (${Math.round(a.confiance * 100)} %)` });
+      if (a && a.clamped) out.push({ t: 'q', ic: '✂️', q: q.id, msg: `Q${q.id} : l’IA dépassait le maximum, ramené à ${fmtN(q.points)}` });
+    }
+    if (copyTotal(copy) === 0) out.push({ t: 'zero', ic: '0️⃣', msg: 'Note nulle : copie blanche ou mauvaise évaluation ?' });
+  }
+  return out;
+}
+const needsReview = c => { const is = copyIssues(c); return is.some(i => i.blocking) || (!c.checked && is.length > 0); };
+
+/* =====================================================================
+   RENDU
+   ===================================================================== */
+const STEPS = [['fiches', '1', 'Fiches'], ['bareme', '2', 'Barème'], ['scan', '3', 'Scan'], ['assoc', '4', 'Élèves'], ['run', '5', 'Correction'], ['report', '6', 'Rapport'], ['notes', '7', 'Notes']];
+function header() {
+  const back = VIEW === 'home' ? `<a href="index.html" class="btn">← Classline</a>` : `<button class="btn" onclick="go('home')">← Mes corrections</button>`;
+  return `<div class="noprint sticky top-0 z-30 bg-slate-100/95 backdrop-blur pt-3 pb-2">
+   <div class="flex items-center gap-2 flex-wrap">${back}
+    <div class="flex-1 min-w-0"><div class="text-xl font-extrabold truncate">📝 Correction de copies${CUR && VIEW !== 'home' ? ' · <span class="text-indigo-700">' + esc(CUR.title || 'Sans titre') + '</span>' : ''}</div>
+    <div class="text-xs text-slate-500">${CUR && VIEW !== 'home' ? esc(className(CUR)) + ' · ' : ''}IA : ${aiName()}${aiReady() ? '' : ' <b class="text-red-700">(clé non réglée)</b>'}</div></div>
+    <button class="btn" onclick="go('settings')" title="Réglages">⚙️</button></div>
+   ${CUR && VIEW !== 'home' && VIEW !== 'settings' ? `<div class="flex gap-1.5 overflow-x-auto mt-2 pb-1">${STEPS.map(([v, n, l]) => {
+     const on = v === VIEW, ok = stepDone(v);
+     return `<button class="step btn ${on ? 'pri' : ''}" style="min-height:40px;padding:.3rem .8rem" onclick="go('${v}')"><span class="badge ${on ? 'bg-white/25 text-white' : ok ? 'bg-green-100 text-green-800' : 'bg-slate-200 text-slate-600'}">${ok && !on ? '✓' : n}</span>${l}</button>`;
+   }).join('')}</div>` : ''}</div>`;
+}
+function className(ev) { if (ev.classId === '_custom') return 'Liste personnalisée'; const c = CLASSES.find(x => x.id === ev.classId); return c ? c.name : (ev.className || 'Classe'); }
+function stepDone(v) {
+  if (!CUR) return false; const C = CUR.copies;
+  return { fiches: CUR.corrige.length > 0, bareme: !!(CUR.bareme && CUR.bareme.validated), scan: C.length > 0, assoc: C.length > 0 && C.every(c => c.studentId), run: C.length > 0 && C.every(c => c.status === 'done'), report: C.length > 0 && !C.some(needsReview), notes: !!CUR.exported }[v];
+}
+function render() {
+  if (VIEW !== 'scan') stopCam();
+  const V = { home: vHome, fiches: vFiches, bareme: vBareme, scan: vScan, assoc: vAssoc, run: vRun, report: vReport, notes: vNotes, settings: vSettings }[VIEW] || vHome;
+  $('#app').innerHTML = header() + V();
+  hydrate();
+  if (VIEW === 'scan') afterScanRender();
+}
+function go(v) { if ($('#modalRoot').firstChild) closeModal(); if (v !== 'home' && v !== 'settings' && !CUR) v = 'home'; if (VIEW === 'scan' && v !== 'scan') UI.retake = null; VIEW = v; window.scrollTo(0, 0); render(); }
+async function hydrate() {
+  for (const el of document.querySelectorAll('img[data-img]')) { const id = el.dataset.img; el.removeAttribute('data-img'); getImg(id).then(d => { if (d) el.src = d; }); }
+  for (const el of document.querySelectorAll('img[data-crop]')) { const id = el.dataset.crop; el.removeAttribute('data-crop'); const c = CUR && CUR.copies.find(x => x.id === id); if (c) nameCrop(c).then(d => { if (d) el.src = d; }); }
+}
+
+/* ---------------- Accueil ---------------- */
+function vHome() {
+  const list = EVALS.slice().sort((a, b) => b.updatedAt - a.updatedAt);
+  const rows = list.map(e => {
+    const C = e.copies || [], done = C.filter(c => c.status === 'done').length;
+    const st = !e.bareme ? ['Fiches', 'bg-slate-200 text-slate-700'] : !C.length ? ['À scanner', 'bg-amber-100 text-amber-800'] : done < C.length ? [`Correction ${done}/${C.length}`, 'bg-indigo-100 text-indigo-800'] : ['Corrigée', 'bg-green-100 text-green-800'];
+    return `<div class="card flex items-center gap-3 flex-wrap"><button class="flex-1 min-w-0 text-left" onclick="openEval('${e.id}')">
+      <div class="font-extrabold text-lg truncate">${esc(e.title || 'Sans titre')}</div>
+      <div class="text-sm text-slate-500">${esc(className(e))} · ${C.length} copie(s) · ${new Date(e.updatedAt).toLocaleDateString('fr-FR')}</div></button>
+      <span class="badge ${st[1]}">${st[0]}</span>
+      <button class="btn pri" onclick="openEval('${e.id}')">Ouvrir</button>
+      <button class="btn dang" onclick="deleteEval('${e.id}')" title="Supprimer">🗑</button></div>`;
+  }).join('');
+  return `<div class="card mt-2 bg-gradient-to-br from-indigo-50 to-white">
+   <div class="text-lg font-extrabold">Comment ça marche</div>
+   <ol class="text-[15px] text-slate-700 mt-1 space-y-0.5 list-decimal pl-5">
+    <li>Ajoute la <b>fiche élève</b> et sa <b>version corrigée</b> (PDF, photo ou Word) : l’IA prépare le barème, que tu ajustes.</li>
+    <li>Passe chaque copie devant la caméra, <b>recto puis verso</b>, sans toucher l’écran : la photo se prend toute seule quand la feuille est immobile.</li>
+    <li>L’IA corrige toutes les copies. Le <b>rapport</b> liste les points douteux, que tu corriges en direct.</li>
+    <li>Récupère les notes au format <b>Prénom N.</b></li></ol>
+   <div class="mt-3 text-sm bg-white border border-indigo-200 rounded-xl p-3">🔒 <b>RGPD</b> : avant tout envoi à l’IA, la <b>zone du nom est noircie</b> sur chaque copie, et l’association copie ↔ élève se fait uniquement sur cet iPad. Photos et notes restent sur l’iPad ; tu peux supprimer les photos dès les notes récupérées.</div>
+   ${aiReady() ? '' : `<div class="mt-3 text-sm bg-red-50 border border-red-200 rounded-xl p-3">🤖 Aucune clé IA n’est réglée. Va dans <b>Classline › Réglages › Clé IA</b> (Gemini ou Claude), puis reviens ici.</div>`}
+   <button class="btn pri mt-3 text-lg" style="min-height:54px" onclick="createEval()">＋ Nouvelle correction</button></div>
+   <div class="text-sm font-extrabold text-slate-500 uppercase tracking-wide mt-5 mb-2">Mes corrections</div>
+   <div class="space-y-2">${rows || '<div class="card text-center text-slate-500 py-8">Aucune correction pour l’instant.</div>'}</div>
+   <div id="storeInfo" class="text-xs text-slate-500 mt-4"></div>`;
+}
+async function createEval() { CUR = newEval(); EVALS.push(CUR); await saveCur(true); go('fiches'); }
+function openEval(id) {
+  CUR = EVALS.find(e => e.id === id); if (!CUR) return;
+  const C = CUR.copies;
+  go(!CUR.bareme || !CUR.bareme.validated ? (CUR.corrige.length ? 'bareme' : 'fiches') : !C.length ? 'scan' : !C.every(c => c.studentId) ? 'assoc' : !C.every(c => c.status === 'done') ? 'run' : C.some(needsReview) ? 'report' : 'notes');
+}
+async function deleteEval(id) {
+  const e = EVALS.find(x => x.id === id); if (!e) return;
+  if (!confirm(`Supprimer « ${e.title || 'Sans titre'} » ? Les photos des copies, le barème et les notes seront effacés de l’iPad.`)) return;
+  const ids = [...e.fiche, ...e.corrige].map(f => f.id).filter(Boolean).concat(...e.copies.map(c => c.pages));
+  for (const i of ids) await delImg(i);
+  await IDB.del('evals', id); EVALS = EVALS.filter(x => x !== e); if (CUR === e) CUR = null; render(); toast('Correction supprimée', 'ok');
+}
+
+/* ---------------- 1. Fiches ---------------- */
+function fileList(which) {
+  const L = CUR[which];
+  return L.map((f, i) => `<div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2 mt-2">
+    ${f.kind === 'image' ? `<img data-img="${f.id}" class="w-12 h-16 object-cover rounded border">` : `<div class="w-12 h-16 rounded border bg-white grid place-items-center text-2xl">${f.kind === 'pdf' ? '📕' : '📘'}</div>`}
+    <div class="flex-1 min-w-0"><div class="font-semibold truncate">${esc(f.name)}</div><div class="text-xs text-slate-500">${f.kind === 'pdf' ? 'PDF' : f.kind === 'image' ? 'Photo' : 'Word (texte extrait : ' + f.text.length + ' caractères)'}</div></div>
+    <button class="btn dang" style="min-height:40px" onclick="removeFile('${which}',${i})">✕</button></div>`).join('');
+}
+function vFiches() {
+  const ev = CUR, S = ev.settings;
+  const opts = CLASSES.map(c => `<option value="${c.id}" ${c.id === ev.classId ? 'selected' : ''}>${esc(c.name)} (${c.students.length} élèves)</option>`).join('') + `<option value="_custom" ${ev.classId === '_custom' ? 'selected' : ''}>Autre : saisir une liste d’élèves</option>`;
+  const slot = (which, title, sub, req) => `<div class="card"><div class="font-extrabold text-lg">${title} ${req ? '<span class="text-red-600">*</span>' : '<span class="text-xs text-slate-500 font-semibold">(recommandé)</span>'}</div><div class="text-sm text-slate-500">${sub}</div>
+    ${fileList(which)}
+    <div class="flex gap-2 flex-wrap mt-3">
+     <label class="btn pri">📁 Choisir un fichier<input type="file" class="hidden" multiple accept=".pdf,.docx,.txt,image/*,application/pdf" onchange="addFiles('${which}',this)"></label>
+     <label class="btn">📷 Photographier<input type="file" class="hidden" accept="image/*" capture="environment" onchange="addFiles('${which}',this)"></label></div></div>`;
+  return `<div class="grid gap-3 mt-2">
+   <div class="card grid gap-3 sm:grid-cols-2">
+    <label class="block sm:col-span-2"><span class="text-sm font-bold">Titre de l’évaluation</span><input class="inp mt-1" value="${esc(ev.title)}" placeholder="ex. Évaluation séquence 2 — le Boléro" oninput="CUR.title=this.value;saveCur()"></label>
+    <label class="block"><span class="text-sm font-bold">Classe</span><select class="inp mt-1" onchange="CUR.classId=this.value;saveCur();render()">${opts}</select></label>
+    <div class="grid grid-cols-3 gap-2">
+     <label class="block"><span class="text-sm font-bold">Pages / copie</span><select class="inp mt-1" onchange="CUR.settings.pages=+this.value;SET.pages=+this.value;saveSet();saveCur()">${[1, 2, 3, 4].map(n => `<option ${n === +S.pages ? 'selected' : ''} value="${n}">${n}${n === 2 ? ' (R/V)' : ''}</option>`).join('')}</select></label>
+     <label class="block"><span class="text-sm font-bold">Note sur</span><input class="inp mt-1" type="number" inputmode="decimal" min="1" value="${S.noteSur}" onchange="CUR.settings.noteSur=Math.max(1,num(this.value,20));SET.noteSur=CUR.settings.noteSur;saveSet();saveCur()"></label>
+     <label class="block"><span class="text-sm font-bold">Arrondi</span><select class="inp mt-1" onchange="CUR.settings.arrondi=num(this.value);SET.arrondi=CUR.settings.arrondi;saveSet();saveCur()">${[[0, 'aucun'], [0.1, '0,1'], [0.25, '0,25'], [0.5, '0,5'], [1, '1']].map(([v, l]) => `<option value="${v}" ${v === num(S.arrondi) ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+    ${ev.classId === '_custom' ? `<label class="block sm:col-span-2"><span class="text-sm font-bold">Élèves (un par ligne, « Prénom NOM »)</span><textarea class="inp mt-1" rows="6" onchange="setCustom(this.value)">${esc((ev.customStudents || []).map(s => s.name).join('\n'))}</textarea></label>` : ''}
+   </div>
+   <div class="grid gap-3 md:grid-cols-2">
+    ${slot('fiche', '📄 Fiche élève (vierge)', 'La fiche telle que distribuée aux élèves : elle aide l’IA à repérer les questions.', false)}
+    ${slot('corrige', '✅ Version corrigée (professeur)', 'Avec les réponses attendues et, si possible, les points de chaque question.', true)}
+   </div>
+   <div class="text-xs text-slate-500">Formats : PDF (le mieux), photos, Word .docx (seul le texte est lu, pas les images). Ces fichiers ne contiennent aucune donnée d’élève.</div>
+   <div class="flex gap-2 flex-wrap">
+    <button class="btn pri text-lg" style="min-height:54px" ${CUR.corrige.length && !UI.busy ? '' : 'disabled'} onclick="analyseBareme()">${UI.busy === 'bareme' ? '<span class="spin"></span> Analyse en cours…' : '🤖 Analyser et créer le barème'}</button>
+    <button class="btn" onclick="manualBareme()">✍️ Barème à la main</button></div></div>`;
+}
+function setCustom(v) {
+  const old = CUR.customStudents || [];
+  CUR.customStudents = v.split(/\n|;/).map(x => x.trim()).filter(Boolean).map(name => (old.find(o => o.name === name) || { id: 'c' + uid(), name }));
+  saveCur(); toast(CUR.customStudents.length + ' élève(s)');
+}
+async function addFiles(which, input) {
+  const files = Array.from(input.files || []); input.value = ''; if (!files.length) return;
+  toast('Lecture du fichier…', 'info', 20000);
+  for (const f of files) { try { CUR[which].push(await fileToEntry(f)); } catch (e) { toast(e.message, 'err', 6000); } }
+  saveCur(); render(); toast('Fichier ajouté ✅', 'ok');
+}
+async function removeFile(which, i) { const f = CUR[which][i]; if (!f) return; if (f.id) await delImg(f.id); CUR[which].splice(i, 1); saveCur(); render(); }
+async function analyseBareme() {
+  if (!aiReady()) return toast('Règle d’abord la clé IA dans Classline › Réglages', 'err', 5000);
+  UI.busy = 'bareme'; render();
+  try {
+    const parts = [...await entriesToParts(CUR.fiche, 'FICHE ÉLÈVE VIERGE'), ...await entriesToParts(CUR.corrige, 'CORRIGÉ DU PROFESSEUR'),
+      { type: 'text', text: `Note finale sur ${CUR.settings.noteSur}. Titre indiqué par le professeur : « ${CUR.title || '(aucun)'} ». Construis le barème JSON.` }];
+    const o = parseJSON(await callAI(SYS_BAREME, parts, 8000));
+    const qs = (o.questions || []).map((q, i) => ({ id: String(q.id || i + 1).trim(), intitule: String(q.intitule || '').trim(), points: Math.max(0, num(q.points, 1)), attendu: String(q.attendu || '').trim(), criteres: String(q.criteres || '').trim(), ou: String(q.ou || '').trim() }));
+    if (!qs.length) throw new Error('l’IA n’a trouvé aucune question');
+    const seen = {}; qs.forEach(q => { if (seen[q.id]) q.id = q.id + '-' + (++seen[q.id]); else seen[q.id] = 1; });
+    CUR.bareme = { titre: String(o.titre || ''), questions: qs, remarques: String(o.remarques || ''), validated: false };
+    if (!CUR.title && o.titre) CUR.title = String(o.titre);
+    saveCur(); UI.busy = ''; go('bareme'); toast(`Barème créé : ${qs.length} questions ✅`, 'ok');
+  } catch (e) { UI.busy = ''; render(); toast('Analyse impossible : ' + e.message, 'err', 8000); }
+}
+function manualBareme() { if (!CUR.bareme) CUR.bareme = { titre: CUR.title, questions: [{ id: '1', intitule: '', points: 1, attendu: '', criteres: '', ou: '' }], remarques: '', validated: false }; saveCur(); go('bareme'); }
+
+/* ---------------- 2. Barème ---------------- */
+function vBareme() {
+  if (!CUR.bareme) return `<div class="card mt-2 text-center py-8"><div class="text-lg font-bold">Pas encore de barème</div><p class="text-slate-500">Ajoute la fiche et le corrigé, puis lance l’analyse.</p><button class="btn pri mt-2" onclick="go('fiches')">← Fiches</button> <button class="btn mt-2" onclick="manualBareme()">✍️ Barème à la main</button></div>`;
+  const B = CUR.bareme, tot = baremeTotal(CUR), sur = num(CUR.settings.noteSur, 20);
+  const rows = B.questions.map((q, i) => `<div class="card">
+    <div class="flex gap-2 items-end flex-wrap">
+     <label class="w-20"><span class="text-xs font-bold">N°</span><input class="inp" value="${esc(q.id)}" onchange="bq(${i},'id',this.value)"></label>
+     <label class="flex-1 min-w-[180px]"><span class="text-xs font-bold">Question</span><input class="inp" value="${esc(q.intitule)}" onchange="bq(${i},'intitule',this.value)"></label>
+     <label class="w-24"><span class="text-xs font-bold">Points</span><input class="inp font-extrabold text-center" type="number" inputmode="decimal" step="0.25" min="0" value="${q.points}" onchange="bq(${i},'points',Math.max(0,num(this.value)));render()"></label>
+     <div class="flex gap-1"><button class="btn" style="min-height:44px;padding:.3rem .6rem" ${i ? '' : 'disabled'} onclick="bmove(${i},-1)">↑</button><button class="btn" style="min-height:44px;padding:.3rem .6rem" ${i < B.questions.length - 1 ? '' : 'disabled'} onclick="bmove(${i},1)">↓</button><button class="btn dang" style="min-height:44px;padding:.3rem .6rem" onclick="bdel(${i})">✕</button></div></div>
+    <div class="grid md:grid-cols-2 gap-2 mt-2">
+     <label><span class="text-xs font-bold">Réponse attendue</span><textarea class="inp" rows="2" onchange="bq(${i},'attendu',this.value)">${esc(q.attendu)}</textarea></label>
+     <label><span class="text-xs font-bold">Critères / points partiels</span><textarea class="inp" rows="2" onchange="bq(${i},'criteres',this.value)">${esc(q.criteres)}</textarea></label></div>
+    ${q.ou ? `<div class="text-xs text-slate-500 mt-1">📍 ${esc(q.ou)}</div>` : ''}</div>`).join('');
+  return `<div class="grid gap-2 mt-2">
+   <div class="card flex items-center gap-3 flex-wrap ${Math.abs(tot - sur) < 0.01 ? '' : 'border-amber-300'}">
+    <div class="flex-1"><div class="text-lg font-extrabold">Total du barème : ${fmtN(tot)} pt${tot > 1 ? 's' : ''}</div>
+    <div class="text-sm text-slate-600">${Math.abs(tot - sur) < 0.01 ? 'Égal à la note finale.' : `La note finale sera ramenée sur ${fmtN(sur)} (produit en croix).`} Vérifie surtout les réponses attendues : c’est ce que l’IA appliquera à chaque copie.</div></div>
+    ${B.validated ? '<span class="badge bg-green-100 text-green-800">✓ validé</span>' : ''}</div>
+   ${B.remarques ? `<div class="card bg-amber-50 border-amber-200 text-sm">🤖 <b>Remarques de l’IA</b> : ${esc(B.remarques)}</div>` : ''}
+   ${rows}
+   <div class="flex gap-2 flex-wrap mt-1"><button class="btn" onclick="badd()">＋ Ajouter une question</button>
+    <button class="btn" onclick="go('fiches')">🤖 Refaire l’analyse</button>
+    <button class="btn pri text-lg flex-1" style="min-height:54px" onclick="validateBareme()">✔ Valider le barème et scanner les copies</button></div></div>`;
+}
+function bq(i, k, v) { const q = CUR.bareme.questions[i]; if (!q) return; q[k] = k === 'id' ? String(v).trim() || String(i + 1) : v; CUR.bareme.validated = false; markDirtyResults(); saveCur(); }
+function bmove(i, d) { const Q = CUR.bareme.questions, j = i + d; [Q[i], Q[j]] = [Q[j], Q[i]]; saveCur(); render(); }
+function bdel(i) { if (!confirm('Supprimer cette question du barème ?')) return; CUR.bareme.questions.splice(i, 1); CUR.bareme.validated = false; saveCur(); render(); }
+function badd() { const Q = CUR.bareme.questions; Q.push({ id: String(Q.length + 1), intitule: '', points: 1, attendu: '', criteres: '', ou: '' }); saveCur(); render(); }
+function markDirtyResults() { if (CUR.copies.some(c => c.status === 'done')) CUR.baremeChanged = true; }
+function validateBareme() {
+  const Q = CUR.bareme.questions;
+  if (!Q.length) return toast('Le barème est vide', 'err');
+  const ids = Q.map(q => q.id); if (new Set(ids).size !== ids.length) return toast('Deux questions ont le même numéro', 'err');
+  CUR.bareme.validated = true; saveCur(); go(CUR.copies.length ? (CUR.baremeChanged ? 'run' : 'assoc') : 'scan');
+}
+
+/* ---------------- 3. Scan continu ---------------- */
+const CAM = { stream: null, video: null, raf: 0, timer: 0, prev: null, lastCap: null, armed: true, still: 0, busy: false, ctx: null, vw: 0, vh: 0, audio: null, motion: 0, bright: 0 };
+function curCopyInfo() {
+  const C = CUR.copies, P = num(CUR.settings.pages, 2), last = C[C.length - 1];
+  const open = last && !last.closed && last.pages.length < P;
+  const copyN = open ? C.length : C.length + 1, pageN = open ? last.pages.length + 1 : 1;
+  const lab = P === 2 ? (pageN === 1 ? 'recto' : 'verso') : 'page ' + pageN + '/' + P;
+  return { copyN, pageN, lab };
+}
+function vScan() {
+  if (!CUR.bareme || !CUR.bareme.validated) return `<div class="card mt-2 text-center py-8"><div class="text-lg font-bold">Valide d’abord le barème</div><button class="btn pri mt-2" onclick="go('bareme')">← Barème</button></div>`;
+  const R = UI.retake, info = curCopyInfo(), nb = CUR.copies.length, np = CUR.copies.reduce((a, c) => a + c.pages.length, 0);
+  const title = R ? `🔁 Reprise : copie ${CUR.copies.findIndex(c => c.id === R.copyId) + 1}, page ${R.page + 1}` : `Copie ${info.copyN} · <span class="text-amber-300">${info.lab}</span>`;
+  return `<div class="mt-2 rounded-2xl bg-slate-900 text-white p-3">
+   <div class="flex items-center gap-2 flex-wrap">
+    <div class="flex-1 min-w-0"><div id="scanTitle" class="text-2xl font-extrabold">${title}</div>
+    <div class="text-sm text-slate-300" id="scanSub">${R ? 'Présente la page dans le cadre.' : `${nb} copie(s) · ${np} photo(s) · ${CUR.settings.pages} page(s) par copie`}</div></div>
+    <button class="btn" style="background:#1e293b;color:#fff;border-color:#334155" onclick="toggleAuto()">${SET.autoOff ? '✋ Manuel' : '🤖 Auto'}</button>
+   </div>
+   <div id="camHolder" class="mt-3">
+    <div id="camStart" class="text-center py-10"><div class="text-5xl">📷</div>
+     <div class="text-lg font-bold mt-2">Prêt à scanner</div>
+     <div class="text-slate-300 text-sm max-w-md mx-auto mt-1">Tiens l’iPad au-dessus des copies (ou pose-le sur un support), feuille bien éclairée et entière dans le cadre. Présente le <b>recto</b>, attends le bip, retourne la feuille pour le <b>verso</b>, bip, copie suivante…</div>
+     <button class="btn pri mt-4 text-lg" style="min-height:56px" onclick="startCam()">▶ Démarrer la caméra</button>
+     <div class="mt-3"><label class="btn" style="background:#1e293b;color:#fff;border-color:#334155">🖼️ Importer des photos déjà prises<input type="file" class="hidden" accept="image/*" multiple onchange="importPhotos(this)"></label></div></div>
+   </div>
+   <div id="camCtrl" class="hidden">
+    <div class="flex items-center justify-center gap-4 mt-3">
+     <button class="btn" style="background:#1e293b;color:#fff;border-color:#334155" onclick="undoCapture()" ${R ? 'disabled' : ''}>↩️ Annuler la dernière</button>
+     <button class="shutter" onclick="capture(true)" aria-label="Prendre la photo"></button>
+     <button class="btn" style="background:#1e293b;color:#fff;border-color:#334155" onclick="nextCopy()" ${R ? 'disabled' : ''}>⏭️ Copie suivante</button>
+    </div>
+    <div class="flex gap-2 overflow-x-auto mt-3 pb-1" id="thumbs"></div>
+   </div>
+   <div class="flex gap-2 flex-wrap mt-3 justify-end">
+    ${R ? `<button class="btn" onclick="UI.retake=null;go('report')">Annuler la reprise</button>` : `<button class="btn" ${nb ? '' : 'disabled'} onclick="clearScan()">🗑 Tout effacer</button><button class="btn ok text-lg" ${nb ? '' : 'disabled'} onclick="finishScan()">✅ Terminer le scan (${nb} copie${nb > 1 ? 's' : ''})</button>`}
+   </div></div>
+   <div class="text-xs text-slate-500 mt-2">Astuce : si une prise automatique se déclenche trop tôt ou pas assez, règle la sensibilité dans ⚙️. Le bouton rouge prend la photo à la main. « Copie suivante » sert si une copie a moins de pages que prévu.</div>`;
+}
+function afterScanRender() { if (CAM.stream) mountCam(); renderThumbs(); }
+async function startCam() {
+  try {
+    if (!CAM.audio) { CAM.audio = new (window.AudioContext || window.webkitAudioContext)(); }
+    CAM.audio.resume && CAM.audio.resume();
+    const o = CAM.audio.createOscillator(), g = CAM.audio.createGain(); g.gain.value = 0.0001; o.connect(g).connect(CAM.audio.destination); o.start(); o.stop(CAM.audio.currentTime + 0.02);
+  } catch (e) {}
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast('Caméra indisponible : ouvre Classline depuis l’écran d’accueil ou Safari (https)', 'err', 6000);
+  try {
+    CAM.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 2592 }, height: { ideal: 1944 } } });
+  } catch (e) {
+    try { CAM.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment' } }); }
+    catch (e2) { return toast('Accès à la caméra refusé : Réglages de l’iPad › Safari › Appareil photo › Autoriser', 'err', 7000); }
+  }
+  mountCam();
+}
+function mountCam() {
+  const holder = $('#camHolder'); if (!holder) return;
+  holder.innerHTML = `<div id="camWrap"><video id="vid" playsinline muted autoplay></video><canvas id="ov"></canvas><div id="flash"></div></div>`;
+  $('#camCtrl').classList.remove('hidden');
+  const v = $('#vid'); CAM.video = v; v.srcObject = CAM.stream;
+  v.onloadedmetadata = () => { v.play().catch(() => {}); layoutCam(); };
+  if (v.readyState >= 1) layoutCam();
+  CAM.prev = null; CAM.still = 0; CAM.armed = true;
+  clearInterval(CAM.timer); CAM.timer = setInterval(tickCam, 120);
+  try { if ('wakeLock' in navigator) navigator.wakeLock.request('screen').then(w => CAM.wake = w).catch(() => {}); } catch (e) {}
+}
+function layoutCam() {
+  const v = CAM.video; if (!v || !v.videoWidth) return;
+  CAM.vw = v.videoWidth; CAM.vh = v.videoHeight;
+  const wrap = $('#camWrap'); const maxH = Math.max(260, window.innerHeight * 0.62);
+  let w = wrap.parentNode.clientWidth, h = w * CAM.vh / CAM.vw;
+  if (h > maxH) { h = maxH; w = h * CAM.vw / CAM.vh; }
+  wrap.style.width = w + 'px'; wrap.style.height = h + 'px';
+  const c = $('#ov'), dpr = window.devicePixelRatio || 1; c.width = w * dpr; c.height = h * dpr;
+}
+window.addEventListener('resize', () => { if (CAM.stream) setTimeout(layoutCam, 200); });
+function stopCam() {
+  clearInterval(CAM.timer); CAM.timer = 0;
+  if (CAM.stream) { CAM.stream.getTracks().forEach(t => t.stop()); CAM.stream = null; }
+  if (CAM.wake) { try { CAM.wake.release(); } catch (e) {} CAM.wake = null; }
+}
+function guideRect(vw, vh) { const r = 1 / Math.SQRT2; let h = vh * 0.95, w = h * r; if (w > vw * 0.95) { w = vw * 0.95; h = w / r; } return { x: (vw - w) / 2, y: (vh - h) / 2, w, h }; }
+const SENS = [null, { still: 1.6, n: 8, depart: 24 }, { still: 2.2, n: 6, depart: 21 }, { still: 3, n: 5, depart: 18 }, { still: 4, n: 4, depart: 15 }, { still: 5.5, n: 3, depart: 12 }];
+function tickCam() {
+  const v = CAM.video; if (!v || !v.videoWidth || CAM.busy) return;
+  if ($('#modalRoot').firstChild) { CAM.still = 0; return; }
+  if (v.videoWidth !== CAM.vw) layoutCam();
+  const g = guideRect(v.videoWidth, v.videoHeight), W = 36, H = 51;
+  if (!CAM.ctx) { const c = document.createElement('canvas'); c.width = W; c.height = H; CAM.ctx = c.getContext('2d', { willReadFrequently: true }); }
+  CAM.ctx.drawImage(v, g.x, g.y, g.w, g.h, 0, 0, W, H);
+  const d = CAM.ctx.getImageData(0, 0, W, H).data, gray = new Float32Array(W * H);
+  let sum = 0; for (let i = 0; i < gray.length; i++) { const y = d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114; gray[i] = y; sum += y; }
+  const bright = sum / gray.length;
+  let vr = 0; for (let i = 0; i < gray.length; i++) vr += (gray[i] - bright) ** 2; const texture = Math.sqrt(vr / gray.length); CAM.texture = texture;
+  const diff = (a, b) => { if (!a || !b) return 255; let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; };
+  const motion = diff(gray, CAM.prev); CAM.prev = gray; CAM.motion = motion; CAM.bright = bright;
+  const P = SENS[clamp(SET.sens | 0, 1, 5)];
+  /* Réarmement : la feuille photographiée a quitté le cadre ou a été retournée (image très différente de la dernière photo).
+     Un simple tremblement de la main ne suffit pas, donc pas de double photo de la même page. */
+  if (!CAM.lastCap || diff(gray, CAM.lastCap) > P.depart) CAM.armed = true;
+  CAM.still = motion < P.still ? CAM.still + 1 : 0;
+  /* Feuille présente : image claire ET avec du contenu (lignes, écriture) — une table vide ne déclenche pas de photo */
+  const ready = CAM.armed && bright > 85 && texture > 5;
+  drawOverlay(g, ready ? Math.min(1, CAM.still / P.n) : 0);
+  if (!SET.autoOff && ready && CAM.still >= P.n) capture(false);
+}
+function drawOverlay(g, prog) {
+  const c = $('#ov'); if (!c) return; const x = c.getContext('2d'), k = c.width / CAM.vw;
+  x.clearRect(0, 0, c.width, c.height);
+  x.fillStyle = 'rgba(2,6,23,.55)'; x.fillRect(0, 0, c.width, c.height);
+  x.clearRect(g.x * k, g.y * k, g.w * k, g.h * k);
+  x.lineWidth = 5 * (window.devicePixelRatio || 1); x.strokeStyle = prog > 0 ? `rgba(34,197,94,${0.5 + prog / 2})` : 'rgba(255,255,255,.85)';
+  x.strokeRect(g.x * k, g.y * k, g.w * k, g.h * k);
+  if (prog > 0) { x.strokeStyle = '#22c55e'; x.lineWidth = 9 * (window.devicePixelRatio || 1); x.beginPath(); x.moveTo(g.x * k, (g.y + g.h) * k); x.lineTo((g.x + g.w * prog) * k, (g.y + g.h) * k); x.stroke(); }
+  const msg = SET.autoOff ? 'Mode manuel : touche le bouton rouge' : CAM.bright <= 85 ? 'Pas de feuille (ou trop sombre)' : CAM.texture <= 5 ? 'Page vide ? Touche le bouton rouge' : !CAM.armed ? 'Retourne la feuille ou passe à la suivante' : prog > 0 ? 'Ne bouge plus…' : 'Présente la feuille dans le cadre';
+  const fs = 20 * (window.devicePixelRatio || 1); x.font = `700 ${fs}px -apple-system,system-ui,sans-serif`; x.textAlign = 'center';
+  const tw = x.measureText(msg).width + fs; x.fillStyle = 'rgba(15,23,42,.8)'; x.fillRect(c.width / 2 - tw / 2, fs * 0.5, tw, fs * 1.7);
+  x.fillStyle = '#fff'; x.fillText(msg, c.width / 2, fs * 1.75);
+}
+function beep() { if (!SET.sound || !CAM.audio) return; try { const a = CAM.audio, o = a.createOscillator(), g = a.createGain(); o.frequency.value = 1180; g.gain.setValueAtTime(0.25, a.currentTime); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.15); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + 0.16); } catch (e) {} }
+function autoLevels(ctx, w, h) {
+  const im = ctx.getImageData(0, 0, w, h), d = im.data, hist = new Uint32Array(256), step = 4 * 7;
+  let n = 0; for (let i = 0; i < d.length; i += step) { hist[(d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) | 0]++; n++; }
+  let lo = 0, hi = 255, acc = 0; for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc > n * 0.01) { lo = i; break; } }
+  acc = 0; for (let i = 255; i >= 0; i--) { acc += hist[i]; if (acc > n * 0.04) { hi = i; break; } }
+  if (hi - lo < 40) return; const k = 255 / (hi - lo);
+  for (let i = 0; i < d.length; i += 4) { d[i] = clamp((d[i] - lo) * k, 0, 255); d[i + 1] = clamp((d[i + 1] - lo) * k, 0, 255); d[i + 2] = clamp((d[i + 2] - lo) * k, 0, 255); }
+  ctx.putImageData(im, 0, 0);
+}
+async function capture(manual) {
+  const v = CAM.video; if (!v || !v.videoWidth || CAM.busy) return; CAM.busy = true;
+  try {
+    const g = guideRect(v.videoWidth, v.videoHeight), k = Math.min(1, 1800 / g.h);
+    const c = document.createElement('canvas'); c.width = Math.round(g.w * k); c.height = Math.round(g.h * k);
+    const x = c.getContext('2d'); x.drawImage(v, g.x, g.y, g.w, g.h, 0, 0, c.width, c.height);
+    if (SET.levels) autoLevels(x, c.width, c.height);
+    const data = c.toDataURL('image/jpeg', 0.85);
+    const f = $('#flash'); if (f) { f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 60); }
+    beep();
+    CAM.lastCap = CAM.prev; CAM.armed = false; CAM.still = 0;
+    await addPage(data);
+  } catch (e) { toast('Photo impossible : ' + e.message, 'err'); }
+  finally { CAM.busy = false; }
+}
+async function addPage(data) {
+  const id = await putImg(data);
+  if (UI.retake) {
+    const R = UI.retake, cp = CUR.copies.find(c => c.id === R.copyId);
+    if (cp) { if (R.page < cp.pages.length) { await delImg(cp.pages[R.page]); cp.pages[R.page] = id; } else cp.pages.push(id); cp.crop = null; cp.status = 'pending'; cp.result = null; cp.checked = false; }
+    UI.retake = null; await saveCur(true); toast('Page remplacée ✅ La copie sera recorrigée.', 'ok', 3500);
+    VIEW = 'report'; render(); if (cp) setTimeout(() => runQueue([cp.id]).then(() => openCopy(cp.id)), 50); return;
+  }
+  const C = CUR.copies, P = num(CUR.settings.pages, 2); let last = C[C.length - 1];
+  if (!last || last.closed || last.pages.length >= P) { last = { id: uid(), pages: [], studentId: null, status: 'pending' }; C.push(last); }
+  last.pages.push(id);
+  saveCur();
+  const first = C.length === 1 && last.pages.length === 1 && !CUR.maskSet;
+  updateScanHead(); renderThumbs();
+  if (first) { setTimeout(() => editMask(null, true), 250); }
+}
+function updateScanHead() {
+  const i = curCopyInfo(), t = $('#scanTitle'), s = $('#scanSub'); if (!t) return;
+  if (!UI.retake) t.innerHTML = `Copie ${i.copyN} · <span class="text-amber-300">${i.lab}</span>`;
+  const np = CUR.copies.reduce((a, c) => a + c.pages.length, 0);
+  if (s && !UI.retake) s.textContent = `${CUR.copies.length} copie(s) · ${np} photo(s) · ${CUR.settings.pages} page(s) par copie`;
+  const fin = document.querySelector('button.ok'); if (fin && !UI.retake) { fin.disabled = !CUR.copies.length; fin.textContent = `✅ Terminer le scan (${CUR.copies.length} copie${CUR.copies.length > 1 ? 's' : ''})`; }
+}
+function renderThumbs() {
+  const el = $('#thumbs'); if (!el || UI.retake) return;
+  const items = []; CUR.copies.forEach((c, ci) => c.pages.forEach((p, pi) => items.push({ p, lab: `${ci + 1}${CUR.settings.pages == 2 ? (pi ? 'V' : 'R') : '·' + (pi + 1)}` })));
+  el.innerHTML = items.slice(-14).reverse().map(t => `<div class="text-center shrink-0"><img data-img="${t.p}" class="thumb"><div class="text-xs font-bold text-slate-300">${t.lab}</div></div>`).join('');
+  hydrate();
+}
+async function undoCapture() {
+  const C = CUR.copies, last = C[C.length - 1]; if (!last) return;
+  if (last.closed && last.pages.length) { last.closed = false; updateScanHead(); return toast('« Copie suivante » annulé'); }
+  const id = last.pages.pop(); await delImg(id); if (!last.pages.length) C.pop();
+  CAM.lastCap = null; CAM.armed = true; saveCur(); updateScanHead(); renderThumbs(); toast('Dernière photo supprimée');
+}
+function nextCopy() { const last = CUR.copies[CUR.copies.length - 1]; if (!last || !last.pages.length) return toast('Aucune copie en cours'); last.closed = true; CAM.armed = true; CAM.lastCap = null; saveCur(); updateScanHead(); toast('Copie suivante : présente le recto'); }
+function toggleAuto() { SET.autoOff = !SET.autoOff; saveSet(); const b = event && event.target; if (b) b.textContent = SET.autoOff ? '✋ Manuel' : '🤖 Auto'; toast(SET.autoOff ? 'Prise manuelle (bouton rouge)' : 'Prise automatique'); }
+async function importPhotos(input) {
+  const files = Array.from(input.files || []); input.value = ''; if (!files.length) return;
+  files.sort((a, b) => (a.lastModified - b.lastModified) || a.name.localeCompare(b.name));
+  toast(`Import de ${files.length} photo(s)…`, 'info', 30000);
+  for (const f of files) { try { await addPage(await normImage(f, 1800, 0.85)); } catch (e) { toast(f.name + ' : ' + e.message, 'err'); } }
+  render(); toast('Photos importées ✅ (dans l’ordre de prise de vue)', 'ok');
+}
+async function clearScan() {
+  if (!confirm('Effacer toutes les photos de copies de cette évaluation ?')) return;
+  for (const c of CUR.copies) for (const p of c.pages) await delImg(p);
+  CUR.copies = []; CUR.maskSet = false; saveCur(); render();
+}
+function finishScan() {
+  stopCam();
+  if (!CUR.maskSet) return editMask(null, true, () => go('assoc'));
+  go('assoc');
+}
+
+/* ---------------- Zone du nom (masquée avant l'IA) ---------------- */
+function maskOf(copy) { return (copy && copy.mask) || CUR.settings.mask; }
+async function editMask(copyId, first, after) {
+  const cp = copyId ? CUR.copies.find(c => c.id === copyId) : CUR.copies[0];
+  if (!cp || !cp.pages[0]) return after && after();
+  const src = await getImg(cp.pages[0]); const m = Object.assign({}, maskOf(copyId ? cp : null) || { x: 0.02, y: 0.01, w: 0.62, h: 0.11 });
+  openModal(`<div class="flex items-center gap-2 flex-wrap"><div class="flex-1"><div class="text-xl font-extrabold">🔒 Où les élèves écrivent-ils leur nom ?</div>
+   <div class="text-sm text-slate-600">Déplace le cadre orange sur la zone « Nom / Prénom » (fais-le large) ; tire le rond pour l’agrandir. Cette zone sera <b>noircie</b> sur ${copyId ? 'cette copie' : 'toutes les copies'} avant l’envoi à l’IA, et servira à reconnaître l’élève sur l’iPad.</div></div></div>
+   <div class="mt-3 mx-auto" style="max-width:min(560px,100%)"><div id="mkWrap" class="relative select-none"><img id="mkImg" src="${src}" class="w-full rounded-lg border" draggable="false"><div id="mkBox" class="maskbox"><div class="hd"></div></div></div></div>
+   ${copyId ? '' : `<label class="flex items-center gap-2 mt-3 text-sm"><input type="checkbox" id="mkAll" class="w-5 h-5" ${CUR.settings.maskAll ? 'checked' : ''}> Masquer aussi cette zone sur les autres pages (verso…)</label>`}
+   <div class="flex gap-2 flex-wrap mt-3 justify-end">
+    ${copyId ? '' : `<button class="btn" onclick="saveMask(null,null)">Pas de nom sur la copie</button>`}
+    <button class="btn pri text-lg" id="mkOk">✔ Valider la zone</button></div>`);
+  const box = $('#mkBox'), wrap = $('#mkWrap');
+  const place = () => { box.style.left = m.x * 100 + '%'; box.style.top = m.y * 100 + '%'; box.style.width = m.w * 100 + '%'; box.style.height = m.h * 100 + '%'; };
+  place();
+  let drag = null;
+  const pt = e => { const r = wrap.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; };
+  box.addEventListener('pointerdown', e => { e.preventDefault(); box.setPointerCapture(e.pointerId); const p = pt(e); drag = { mode: e.target.classList.contains('hd') ? 'size' : 'move', p, m0: Object.assign({}, m) }; });
+  box.addEventListener('pointermove', e => {
+    if (!drag) return; const p = pt(e), dx = p.x - drag.p.x, dy = p.y - drag.p.y, o = drag.m0;
+    if (drag.mode === 'move') { m.x = clamp(o.x + dx, 0, 1 - o.w); m.y = clamp(o.y + dy, 0, 1 - o.h); }
+    else { m.w = clamp(o.w + dx, 0.06, 1 - o.x); m.h = clamp(o.h + dy, 0.03, 1 - o.y); }
+    place();
+  });
+  const end = () => drag = null; box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+  $('#mkOk').onclick = () => saveMask(copyId, m);
+  editMask._after = after || null;
+}
+function saveMask(copyId, m) {
+  if (copyId) { const cp = CUR.copies.find(c => c.id === copyId); if (cp) { cp.mask = m; cp.crop = null; } }
+  else { CUR.settings.mask = m; CUR.maskSet = true; const a = $('#mkAll'); if (a) CUR.settings.maskAll = a.checked; CUR.copies.forEach(c => c.crop = null); }
+  saveCur(); closeModal(); toast(m ? 'Zone du nom enregistrée 🔒' : 'Aucune zone masquée', 'ok');
+  const af = editMask._after; editMask._after = null; if (af) af(); else if (VIEW !== 'scan') render();
+}
+async function nameCrop(copy) {
+  if (copy.crop) return copy.crop;
+  const m = maskOf(copy); if (!m || !copy.pages[0]) return '';
+  const im = await loadImage(await getImg(copy.pages[0]));
+  const W = im.naturalWidth, H = im.naturalHeight, pad = 0.015;
+  const x = clamp(m.x - pad, 0, 1) * W, y = clamp(m.y - pad, 0, 1) * H, w = Math.min(W - x, (m.w + 2 * pad) * W), h = Math.min(H - y, (m.h + 2 * pad) * H);
+  const k = Math.min(1, 520 / w), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, c.width, c.height);
+  copy.crop = c.toDataURL('image/jpeg', 0.8); return copy.crop;
+}
+async function maskedPage(copy, pageIdx) {
+  const src = await getImg(copy.pages[pageIdx]); const m = maskOf(copy);
+  if (!m || (pageIdx > 0 && !CUR.settings.maskAll)) return src;
+  const im = await loadImage(src), W = im.naturalWidth, H = im.naturalHeight, pad = 0.02;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  x.drawImage(im, 0, 0); x.fillStyle = '#000';
+  x.fillRect(clamp(m.x - pad, 0, 1) * W, clamp(m.y - pad, 0, 1) * H, (m.w + 2 * pad) * W, (m.h + 2 * pad) * H);
+  return c.toDataURL('image/jpeg', 0.85);
+}
+
+/* ---------------- 4. Association copie ↔ élève (sur l'iPad) ---------------- */
+function vAssoc() {
+  const C = CUR.copies, S = students();
+  if (!C.length) return `<div class="card mt-2 text-center py-8"><div class="text-lg font-bold">Aucune copie scannée</div><button class="btn pri mt-2" onclick="go('scan')">📷 Scanner les copies</button></div>`;
+  const used = {}; C.forEach(c => { if (c.studentId) used[c.studentId] = (used[c.studentId] || 0) + 1; });
+  const sorted = sortAlpha(S), missing = sorted.filter(s => !used[s.id]);
+  const opt = c => `<option value="">— choisir l’élève —</option>` + sorted.map(s => `<option value="${s.id}" ${s.id === c.studentId ? 'selected' : ''}>${esc(s.name)}${used[s.id] && s.id !== c.studentId ? ' (déjà pris)' : ''}</option>`).join('');
+  const cards = C.map((c, i) => {
+    const dup = c.studentId && used[c.studentId] > 1;
+    return `<div class="card ${!c.studentId ? 'border-amber-300' : dup ? 'border-red-400' : ''}" style="padding:.7rem">
+     <div class="flex items-center gap-2"><span class="badge bg-slate-800 text-white">Copie ${i + 1}</span><span class="text-xs text-slate-500">${c.pages.length} p.</span><div class="flex-1"></div>
+     <button class="text-sm underline text-slate-500" onclick="editMask('${c.id}')">zone</button>
+     <button class="text-sm underline text-slate-500" onclick="viewPages('${c.id}')">voir</button></div>
+     <img data-crop="${c.id}" class="w-full mt-2 rounded-lg border bg-white" style="min-height:44px;object-fit:contain">
+     <select class="inp mt-2 ${dup ? 'border-red-400' : ''}" onchange="assign('${c.id}',this.value)">${opt(c)}</select>
+     ${dup ? '<div class="text-xs text-red-700 font-bold mt-1">Élève associé à plusieurs copies</div>' : ''}</div>`;
+  }).join('');
+  const nOk = C.filter(c => c.studentId).length;
+  return `<div class="grid gap-2 mt-2">
+   <div class="card"><div class="flex items-center gap-2 flex-wrap"><div class="flex-1 min-w-[220px]"><div class="text-lg font-extrabold">Qui a rendu quelle copie ?</div>
+    <div class="text-sm text-slate-600">L’image du nom reste sur l’iPad. Si tu as scanné les copies <b>dans l’ordre alphabétique</b>, le pré-remplissage fait tout : vérifie d’un coup d’œil.</div></div>
+    <span class="badge ${nOk === C.length ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}">${nOk}/${C.length} associées</span></div>
+    <div class="flex gap-2 flex-wrap mt-2">
+     <button class="btn" onclick="prefill('alpha')">🔤 Pré-remplir : ordre alphabétique (nom)</button>
+     <button class="btn" onclick="prefill('list')">📋 Ordre de la liste Classline</button>
+     <button class="btn" onclick="prefill('none')">✕ Tout vider</button>
+     <button class="btn" onclick="editMask(null)">🔒 Zone du nom</button></div>
+    ${!S.length ? '<div class="text-sm text-red-700 mt-2">Cette classe n’a pas d’élèves. Ajoute-les dans Classline, ou choisis « Autre » dans Fiches.</div>' : ''}</div>
+   <div class="grid gap-2" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${cards}</div>
+   ${missing.length ? `<div class="card text-sm"><b>Sans copie (${missing.length})</b> — noté « Abs » à l’export : ${missing.map(s => esc(s.name)).join(', ')}</div>` : ''}
+   <button class="btn pri text-lg" style="min-height:56px" onclick="go('run')">🤖 Passer à la correction →</button></div>`;
+}
+function assign(copyId, sid) { const c = CUR.copies.find(x => x.id === copyId); if (!c) return; c.studentId = sid || null; saveCur(); if (VIEW === 'assoc') render(); }
+function prefill(mode) {
+  const S = mode === 'list' ? students().slice() : sortAlpha(students());
+  if (mode !== 'none' && CUR.copies.some(c => c.studentId) && !confirm('Remplacer les associations déjà faites ?')) return;
+  CUR.copies.forEach((c, i) => c.studentId = mode === 'none' ? null : (S[i] ? S[i].id : null));
+  CUR.settings.order = mode; saveCur(); render();
+  if (mode !== 'none' && S.length !== CUR.copies.length) toast(`${CUR.copies.length} copies pour ${S.length} élèves : vérifie les absents`, 'warn', 5000);
+}
+
+/* ---------------- 5. Correction par l'IA ---------------- */
+function logRun(m) { UI.runLog.unshift(new Date().toLocaleTimeString('fr-FR') + ' · ' + m); UI.runLog = UI.runLog.slice(0, 60); const el = $('#runLog'); if (el) el.innerHTML = UI.runLog.map(esc).join('<br>'); }
+function vRun() {
+  const C = CUR.copies, sn = shortNames(students());
+  if (!C.length) return `<div class="card mt-2 text-center py-8"><div class="text-lg font-bold">Aucune copie</div><button class="btn pri mt-2" onclick="go('scan')">📷 Scanner</button></div>`;
+  const done = C.filter(c => c.status === 'done').length, err = C.filter(c => c.status === 'error').length, pct = Math.round(done / C.length * 100);
+  const rows = C.map((c, i) => { const n = copyNote(c); const ic = c.status === 'done' ? '✅' : c.status === 'error' ? '⚠️' : c.status === 'running' ? '<span class="spin"></span>' : '⏳';
+    return `<div class="flex items-center gap-2 py-1.5 border-b border-slate-100 text-[15px]"><span class="w-7 text-center">${ic}</span><span class="w-16 text-slate-500">Copie ${i + 1}</span><span class="flex-1 truncate font-semibold">${esc(sn[c.studentId] || '—')}</span><span class="font-extrabold">${n === null ? '' : fmtN(n) + '/' + fmtN(CUR.settings.noteSur)}</span></div>`; }).join('');
+  return `<div class="grid gap-2 mt-2">
+   <div class="card">
+    ${CUR.baremeChanged ? `<div class="text-sm bg-amber-50 border border-amber-200 rounded-xl p-2 mb-2">Le barème a changé depuis la dernière correction : utilise « Recorriger toutes les copies » pour l’appliquer.</div>` : ''}
+    <div class="flex items-center gap-3 flex-wrap"><div class="flex-1 min-w-[200px]"><div class="text-lg font-extrabold">${UI.running ? 'Correction en cours…' : done === C.length ? 'Toutes les copies sont corrigées ✅' : 'Prêt à corriger'}</div>
+     <div class="text-sm text-slate-600">${done}/${C.length} corrigées${err ? ` · <b class="text-red-700">${err} en erreur</b>` : ''} · IA : ${aiName()} · zone du nom noircie avant envoi 🔒</div></div>
+     ${UI.running ? `<button class="btn warn" onclick="UI.pause=true;this.disabled=true;this.textContent='Pause après les copies en cours…'">⏸ Pause</button>`
+       : `<button class="btn pri text-lg" ${aiReady() ? '' : 'disabled'} onclick="runQueue()">▶ ${done ? 'Corriger les copies restantes' : 'Lancer la correction'}</button>
+          ${done ? '<button class="btn" onclick="recorrectAll()">🔁 Recorriger toutes les copies</button>' : ''}`}</div>
+    <div class="h-3 bg-slate-200 rounded-full mt-3 overflow-hidden"><div class="h-3 bg-indigo-600 rounded-full transition-all" style="width:${pct}%"></div></div>
+    ${!aiReady() ? '<div class="text-sm text-red-700 mt-2">Clé IA manquante : Classline › Réglages › Clé IA.</div>' : ''}
+    ${C.some(c => !c.studentId) ? `<div class="text-sm text-amber-800 mt-2">${C.filter(c => !c.studentId).length} copie(s) sans élève : la correction fonctionne quand même, tu pourras les associer dans le rapport.</div>` : ''}
+    <div class="text-xs text-slate-500 mt-2">Garde Classline ouverte à l’écran pendant la correction (l’iPad ne travaille pas en arrière-plan). Chaque copie corrigée est enregistrée : en cas de coupure, relance simplement.</div></div>
+   <div class="grid md:grid-cols-2 gap-2"><div class="card">${rows}</div><div class="card"><div class="font-bold text-sm mb-1">Journal</div><div id="runLog" class="text-xs text-slate-600 leading-5">${UI.runLog.map(esc).join('<br>') || '—'}</div></div></div>
+   ${done === C.length && !UI.running ? `<button class="btn pri text-lg" style="min-height:56px" onclick="go('report')">📋 Voir le rapport →</button>` : ''}</div>`;
+}
+function recorrectAll() {
+  if (!confirm('Recorriger toutes les copies ? Les points modifiés à la main seront conservés.')) return;
+  CUR.copies.forEach(c => { c.status = 'pending'; }); CUR.baremeChanged = false; saveCur(); runQueue();
+}
+async function correctCopy(copy) {
+  const ev = CUR, parts = [];
+  if (SET.attachCorrige && ev.corrige.length) parts.push(...await entriesToParts(ev.corrige, 'CORRIGÉ DU PROFESSEUR (référence)'));
+  parts.push({ type: 'text', text: 'BARÈME À APPLIQUER (JSON) :\n' + baremeText(ev) });
+  for (let p = 0; p < copy.pages.length; p++) {
+    const lab = ev.settings.pages == 2 ? (p === 0 ? 'recto' : p === 1 ? 'verso' : 'page ' + (p + 1)) : 'page ' + (p + 1);
+    parts.push({ type: 'text', text: `COPIE DE L’ÉLÈVE — ${lab} :` });
+    parts.push({ type: 'image', mime: 'image/jpeg', data: b64of(await maskedPage(copy, p)) });
+  }
+  parts.push({ type: 'text', text: `Corrige cette copie. Les identifiants de questions à utiliser sont : ${ev.bareme.questions.map(q => '"' + q.id + '"').join(', ')}. Réponds avec le JSON demandé.` });
+  const o = parseJSON(await callAI(sysCopie(ev), parts, 8000));
+  const byId = {}, list = Array.isArray(o.questions) ? o.questions : [];
+  const find = id => list.find(x => String(x.id).trim() === id) || list.find(x => norm(String(x.id)).replace(/^q/, '') === norm(id).replace(/^q/, ''));
+  for (const q of ev.bareme.questions) {
+    const r = find(q.id); if (!r) continue;
+    let pts = num(r.points, 0), clamped = false; const max = num(q.points);
+    if (pts > max + 1e-6) { pts = max; clamped = true; } if (pts < 0) pts = 0;
+    byId[q.id] = { points: Math.round(pts * 100) / 100, reponse: String(r.reponse || '').trim(), commentaire: String(r.commentaire || '').trim(), confiance: clamp(num(r.confiance, 0.5), 0, 1), alerte: String(r.alerte || '').trim(), clamped };
+  }
+  copy.result = { byId, lisibilite: String(o.lisibilite || '').toLowerCase(), pages_problemes: (Array.isArray(o.pages_problemes) ? o.pages_problemes : []).map(String).filter(Boolean).slice(0, 4), remarques: String(o.remarques || '').trim(), at: Date.now(), model: aiName() };
+}
+async function runQueue(onlyIds) {
+  if (UI.running) return; if (!aiReady()) return toast('Clé IA manquante', 'err');
+  UI.running = true; UI.pause = false;
+  const queue = CUR.copies.filter(c => onlyIds ? onlyIds.includes(c.id) : c.status !== 'done');
+  if (!onlyIds) render();
+  let wake = null; try { if ('wakeLock' in navigator) wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+  const par = clamp(SET.parallel | 0, 1, 4);
+  logRun(`Début : ${queue.length} copie(s), ${par} en parallèle`);
+  const worker = async () => {
+    while (queue.length && !UI.pause) {
+      const c = queue.shift(); const n = CUR.copies.indexOf(c) + 1; c.status = 'running'; if (VIEW === 'run') render();
+      try { await correctCopy(c); c.status = 'done'; c.error = ''; c.checked = false; logRun(`Copie ${n} corrigée : ${fmtN(copyNote(c))}/${fmtN(CUR.settings.noteSur)}`); }
+      catch (e) { c.status = 'error'; c.error = e.message; logRun(`Copie ${n} : erreur — ${e.message}`); }
+      await saveCur(true); if (VIEW === 'run') render();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(par, Math.max(1, queue.length)) }, worker));
+  CUR.copies.forEach(c => { if (c.status === 'running') c.status = 'pending'; });
+  if (!onlyIds && !UI.pause) CUR.baremeChanged = false;
+  UI.running = false; await saveCur(true); try { wake && wake.release(); } catch (e) {}
+  const err = CUR.copies.filter(c => c.status === 'error').length;
+  if (UI.pause) { toast('Correction en pause', 'warn'); logRun('Pause'); }
+  else if (!onlyIds) { toast(err ? `Terminé, ${err} copie(s) en erreur` : 'Toutes les copies sont corrigées ✅', err ? 'warn' : 'ok', 4000); logRun('Terminé'); }
+  UI.pause = false;
+  if (!onlyIds && VIEW === 'run' && CUR.copies.every(c => c.status === 'done')) go('report'); else render();
+}
+
+/* ---------------- 6. Rapport ---------------- */
+function stats() {
+  const notes = CUR.copies.map(copyNote).filter(n => n !== null);
+  if (!notes.length) return null;
+  const avg = notes.reduce((a, b) => a + b, 0) / notes.length;
+  return { n: notes.length, avg, min: Math.min(...notes), max: Math.max(...notes) };
+}
+function vReport() {
+  const C = CUR.copies, sn = shortNames(students());
+  if (!C.length) return `<div class="card mt-2 text-center py-8">Aucune copie.</div>`;
+  const st = stats(), pb = C.filter(needsReview);
+  const shown = UI.filter === 'pb' ? pb : C;
+  const qStats = CUR.bareme.questions.map(q => { const v = C.filter(c => c.status === 'done').map(c => num(qPts(c, q), 0)); return { q, avg: v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0 }; });
+  const cards = shown.map(c => {
+    const i = C.indexOf(c), is = copyIssues(c), n = copyNote(c);
+    return `<div class="card flex gap-3 items-start" style="padding:.75rem">
+      <img data-img="${c.pages[0]}" class="w-16 h-[90px] object-cover rounded border bg-white shrink-0" onclick="openCopy('${c.id}')">
+      <div class="flex-1 min-w-0"><div class="flex items-center gap-2 flex-wrap"><span class="badge bg-slate-800 text-white">Copie ${i + 1}</span><b class="truncate">${esc(sn[c.studentId] || 'Élève ?')}</b>
+       ${n !== null ? `<span class="badge bg-indigo-100 text-indigo-800 text-sm">${fmtN(n)}/${fmtN(CUR.settings.noteSur)}</span>` : ''}${c.checked ? '<span class="badge bg-green-100 text-green-800">✓ vérifiée</span>' : ''}</div>
+       <div class="mt-1 space-y-0.5 text-sm">${is.length ? is.slice(0, 5).map(x => `<div class="${x.blocking ? 'text-red-700 font-semibold' : 'text-amber-800'}">${x.ic} ${esc(x.msg)}</div>`).join('') + (is.length > 5 ? `<div class="text-slate-500">… et ${is.length - 5} autre(s)</div>` : '') : '<div class="text-green-700">Aucun problème détecté</div>'}</div></div>
+      <button class="btn pri shrink-0" onclick="openCopy('${c.id}')">${is.length && !c.checked ? 'Corriger' : 'Ouvrir'}</button></div>`;
+  }).join('');
+  return `<div class="grid gap-2 mt-2">
+   <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+    ${[['Copies', C.length], ['Moyenne', st ? fmtN(Math.round(st.avg * 100) / 100) : '—'], ['Min / Max', st ? fmtN(st.min) + ' / ' + fmtN(st.max) : '—'], ['À vérifier', pb.length]].map(([l, v], k) => `<div class="card text-center ${k === 3 && v ? 'border-amber-300 bg-amber-50' : ''}"><div class="text-2xl font-extrabold">${v}</div><div class="text-xs text-slate-500 font-bold uppercase">${l}</div></div>`).join('')}</div>
+   <div class="card"><div class="font-bold text-sm mb-1">Réussite par question (moyenne des points)</div><div class="flex flex-wrap gap-1.5">${qStats.map(x => { const r = num(x.q.points) ? x.avg / num(x.q.points) : 0; return `<span class="badge ${r >= .7 ? 'bg-green-100 text-green-800' : r >= .4 ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800'}" title="${esc(x.q.intitule)}">Q${esc(x.q.id)} : ${fmtN(Math.round(x.avg * 100) / 100)}/${fmtN(x.q.points)}</span>`; }).join('')}</div></div>
+   <div class="flex gap-2 flex-wrap items-center">
+    <button class="btn ${UI.filter === 'pb' ? 'pri' : ''}" onclick="UI.filter='pb';render()">⚠️ À vérifier (${pb.length})</button>
+    <button class="btn ${UI.filter === 'all' ? 'pri' : ''}" onclick="UI.filter='all';render()">Toutes les copies (${C.length})</button>
+    <div class="flex-1"></div>
+    ${pb.length ? `<button class="btn" onclick="openCopy('${pb[0].id}')">▶ Vérifier une à une</button>` : ''}
+    <button class="btn pri" onclick="go('notes')">📊 Notes →</button></div>
+   ${shown.length ? cards : '<div class="card text-center py-8 text-green-700 font-bold text-lg">🎉 Aucun problème à traiter : les notes sont prêtes.</div>'}</div>`;
+}
+
+/* Fenêtre d'une copie : correction en direct */
+function openCopy(id) {
+  const c = CUR.copies.find(x => x.id === id); if (!c) return; UI.editCopy = id;
+  const i = CUR.copies.indexOf(c), S = sortAlpha(students()), sn = shortNames(students()), is = copyIssues(c), step = num(SET.stepPts, 0.5);
+  const pb = CUR.copies.filter(needsReview), pi = pb.indexOf(c), next = pb[pi + 1] || pb.find(x => x !== c);
+  const qrows = c.status === 'done' ? CUR.bareme.questions.map(q => {
+    const a = c.result.byId[q.id], man = c.manual && c.manual[q.id] !== undefined, v = qPts(c, q), low = a && (a.alerte || a.clamped || a.confiance < num(SET.seuil, 0.7)) && !man;
+    return `<div class="bg-white border ${low || !a ? 'border-amber-300' : 'border-slate-200'} rounded-xl p-3">
+      <div class="flex items-start gap-2 flex-wrap"><div class="flex-1 min-w-[160px]"><b>Q${esc(q.id)}</b> ${esc(q.intitule)} <span class="text-slate-500 text-sm">/ ${fmtN(q.points)}</span></div>
+       <div class="stepper flex items-center gap-1"><button onclick="setPts('${c.id}','${esc(q.id)}',-${step})">−</button><input class="inp" inputmode="decimal" value="${fmtN(v ?? 0)}" onchange="setPts('${c.id}','${esc(q.id)}',null,this.value)"><button onclick="setPts('${c.id}','${esc(q.id)}',${step})">+</button></div></div>
+      <div class="text-sm mt-1.5 grid gap-0.5">
+       <div><span class="text-slate-500">Élève :</span> ${a ? esc(a.reponse || '—') : '<i>non trouvée par l’IA</i>'}</div>
+       <div><span class="text-slate-500">Attendu :</span> ${esc(q.attendu || '—')}</div>
+       ${a && a.commentaire ? `<div class="text-indigo-800">🤖 ${esc(a.commentaire)}</div>` : ''}
+       <div class="flex items-center gap-2 flex-wrap mt-0.5">${a ? `<span class="badge ${a.confiance >= num(SET.seuil, 0.7) ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}">confiance ${Math.round(a.confiance * 100)} %</span>` : ''}
+        ${a && a.alerte ? `<span class="badge bg-amber-100 text-amber-900">⚠️ ${esc(a.alerte)}</span>` : ''}${a && a.clamped ? `<span class="badge bg-amber-100 text-amber-900">✂️ l’IA dépassait le maximum</span>` : ''}
+        ${man ? `<span class="badge bg-indigo-100 text-indigo-800">✍️ modifié (IA : ${a ? fmtN(a.points) : '—'})</span><button class="text-xs underline text-slate-500" onclick="resetPts('${c.id}','${esc(q.id)}')">remettre la note de l’IA</button>` : low || !a ? `<button class="btn ok" style="min-height:36px;padding:.2rem .7rem" onclick="setPts('${c.id}','${esc(q.id)}',0)">✓ OK, je garde ${fmtN(v ?? 0)}</button>` : ''}</div></div></div>`;
+  }).join('') : `<div class="bg-white border rounded-xl p-4 text-center">${c.status === 'error' ? '⚠️ ' + esc(c.error) : '⏳ Copie pas encore corrigée'}<div class="mt-2"><button class="btn pri" onclick="recorrect('${c.id}')">🤖 Corriger cette copie</button></div></div>`;
+  const pages = c.pages.map((p, k) => `<div class="pagefig"><img data-img="${p}" onclick="zoomImg('${p}')"><div class="flex gap-2 mt-1 mb-2"><span class="text-xs text-slate-500 flex-1">${CUR.settings.pages == 2 ? (k ? 'Verso' : 'Recto') : 'Page ' + (k + 1)} — touche pour zoomer</span><button class="text-xs underline text-slate-600" onclick="retake('${c.id}',${k})">📷 reprendre</button></div></div>`).join('');
+  const n = copyNote(c);
+  openModal(`<div class="flex items-center gap-2 flex-wrap sticky -top-4 bg-slate-50 z-10 py-2">
+     <div class="flex-1 min-w-[200px]"><div class="text-xl font-extrabold">Copie ${i + 1} · ${esc(sn[c.studentId] || 'élève ?')}</div>
+     <div class="text-sm text-slate-600">Note : <b class="text-indigo-700 text-lg" id="liveNote">${n === null ? '—' : fmtN(n) + '/' + fmtN(CUR.settings.noteSur)}</b> ${c.status === 'done' ? '(' + fmtN(copyTotal(c)) + '/' + fmtN(baremeTotal(CUR)) + ' pts)' : ''}</div></div>
+     <button class="btn" onclick="closeModal();render()">Fermer</button></div>
+   ${is.filter(x => x.t !== 'q').length ? `<div class="bg-amber-50 border border-amber-200 rounded-xl p-2 text-sm mb-2">${is.filter(x => x.t !== 'q').map(x => `<div>${x.ic} ${esc(x.msg)}</div>`).join('')}</div>` : ''}
+   ${c.result && c.result.remarques ? `<div class="text-sm text-indigo-900 bg-indigo-50 border border-indigo-200 rounded-xl p-2 mb-2">🤖 ${esc(c.result.remarques)}</div>` : ''}
+   <div class="grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-3">
+    <div>
+     <div class="bg-white border rounded-xl p-2 mb-2"><div class="text-xs font-bold text-slate-500 mb-1">ÉLÈVE (zone du nom, visible seulement ici)</div><img data-crop="${c.id}" class="w-full rounded border bg-white">
+      <select class="inp mt-2" onchange="assign('${c.id}',this.value);openCopy('${c.id}')"><option value="">— choisir l’élève —</option>${S.map(s => `<option value="${s.id}" ${s.id === c.studentId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></div>
+     ${pages}
+     ${c.pages.length < num(CUR.settings.pages, 2) ? `<button class="btn w-full" onclick="retake('${c.id}',${c.pages.length})">📷 Ajouter la page manquante</button>` : ''}
+    </div>
+    <div class="grid gap-2 content-start">${qrows}</div></div>
+   <div class="flex gap-2 flex-wrap mt-3 sticky -bottom-4 bg-slate-50 py-2 border-t">
+    <button class="btn" onclick="recorrect('${c.id}')">🤖 Relancer l’IA</button>
+    <button class="btn dang" onclick="deleteCopy('${c.id}')">🗑 Supprimer la copie</button>
+    <div class="flex-1"></div>
+    ${c.status === 'done' ? `<button class="btn ok text-lg" onclick="markChecked('${c.id}','${next ? next.id : ''}')">✔ Copie vérifiée${next ? ' → suivante' : ''}</button>` : ''}</div>`);
+  hydrate();
+}
+function setPts(cid, qid, delta, val) {
+  const c = CUR.copies.find(x => x.id === cid), q = CUR.bareme.questions.find(x => x.id === qid); if (!c || !q) return;
+  const cur = num(qPts(c, q), 0); let v = val !== undefined && val !== null ? num(val, cur) : cur + delta;
+  v = clamp(Math.round(v * 100) / 100, 0, num(q.points));
+  c.manual = c.manual || {}; c.manual[qid] = v; saveCur(); openCopy(cid);
+}
+function resetPts(cid, qid) { const c = CUR.copies.find(x => x.id === cid); if (c && c.manual) { delete c.manual[qid]; saveCur(); openCopy(cid); } }
+function markChecked(cid, nextId) {
+  const c = CUR.copies.find(x => x.id === cid); if (!c) return;
+  const block = copyIssues(c).filter(x => x.blocking); if (block.length) return toast(block[0].msg, 'err', 4000);
+  c.checked = true; saveCur();
+  const nx = nextId && CUR.copies.find(x => x.id === nextId && needsReview(x));
+  if (nx) openCopy(nx.id); else { closeModal(); render(); toast(CUR.copies.some(needsReview) ? 'Copie vérifiée ✅' : 'Tout est vérifié 🎉', 'ok'); }
+}
+async function recorrect(cid) { const c = CUR.copies.find(x => x.id === cid); if (!c) return; closeModal(); toast('Correction de la copie…', 'info', 60000); await runQueue([cid]); toast(c.status === 'done' ? 'Copie recorrigée ✅' : 'Erreur : ' + c.error, c.status === 'done' ? 'ok' : 'err', 4000); openCopy(cid); }
+function retake(cid, page) { closeModal(); UI.retake = { copyId: cid, page }; VIEW = 'scan'; render(); toast('Présente la page dans le cadre', 'info', 3500); }
+async function deleteCopy(cid) {
+  if (!confirm('Supprimer cette copie (photos et correction) ?')) return;
+  const c = CUR.copies.find(x => x.id === cid); if (!c) return;
+  for (const p of c.pages) await delImg(p); CUR.copies = CUR.copies.filter(x => x !== c); saveCur(); closeModal(); render();
+}
+async function viewPages(cid) { const c = CUR.copies.find(x => x.id === cid); if (c && c.pages[0]) zoomImg(c.pages[0], c.pages); }
+async function zoomImg(id, list) {
+  const ids = list || [id];
+  const srcs = await Promise.all(ids.map(getImg));
+  const d = document.createElement('div'); d.className = 'zoomv';
+  d.innerHTML = `<div class="sticky top-0 flex gap-2 justify-end p-2 bg-slate-950/80 z-10"><button class="btn" id="zIn">🔍＋</button><button class="btn" id="zOut">🔍−</button><button class="btn pri" id="zClose">Fermer</button></div>${srcs.map(s => `<img src="${s}" style="width:100%">`).join('<div style="height:10px"></div>')}`;
+  document.body.appendChild(d); let z = 100;
+  const apply = () => d.querySelectorAll('img').forEach(im => im.style.width = z + '%');
+  d.querySelector('#zIn').onclick = () => { z = Math.min(400, z + 50); apply(); };
+  d.querySelector('#zOut').onclick = () => { z = Math.max(50, z - 50); apply(); };
+  d.querySelector('#zClose').onclick = () => d.remove();
+}
+
+/* ---------------- 7. Notes « Prénom N. » ---------------- */
+function noteRows() {
+  const S = sortAlpha(students()), sn = shortNames(students());
+  const rows = S.map(s => {
+    const cs = CUR.copies.filter(c => c.studentId === s.id), c = cs[0];
+    let note = 'Abs', state = 'abs';
+    if (c) { const n = copyNote(c); if (n === null) { note = ''; state = 'todo'; } else { note = n; state = needsReview(c) ? 'check' : 'ok'; } }
+    return { id: s.id, label: sn[s.id], note, state, copy: c };
+  });
+  const orphans = CUR.copies.filter(c => !c.studentId || !S.find(s => s.id === c.studentId));
+  return { rows, orphans };
+}
+function vNotes() {
+  const { rows, orphans } = noteRows(), sur = fmtN(CUR.settings.noteSur);
+  const nCheck = rows.filter(r => r.state === 'check' || r.state === 'todo').length;
+  const tr = rows.map(r => `<tr><td class="font-semibold">${esc(r.label)}</td><td class="font-extrabold text-right">${r.note === 'Abs' ? '<span class="text-slate-400">Abs</span>' : r.note === '' ? '<span class="text-slate-400">—</span>' : fmtN(r.note)}</td>
+    <td class="noprint">${r.state === 'check' ? `<button class="badge bg-amber-100 text-amber-800" onclick="openCopy('${r.copy.id}')">à vérifier</button>` : r.state === 'todo' ? '<span class="badge bg-slate-200">non corrigée</span>' : r.state === 'ok' ? `<button class="text-xs underline text-slate-500" onclick="openCopy('${r.copy.id}')">voir</button>` : ''}</td></tr>`).join('');
+  const st = stats();
+  return `<div class="grid gap-2 mt-2">
+   ${nCheck ? `<div class="card bg-amber-50 border-amber-300 text-sm noprint">⚠️ ${nCheck} note(s) encore à vérifier ou non corrigée(s). Tu peux exporter quand même, ou passer par le <button class="underline font-bold" onclick="go('report')">rapport</button>.</div>` : ''}
+   ${orphans.length ? `<div class="card bg-red-50 border-red-300 text-sm noprint">👤 ${orphans.length} copie(s) sans élève associé : elles ne figurent pas dans la liste. <button class="underline font-bold" onclick="go('assoc')">Associer</button></div>` : ''}
+   <div class="card noprint flex gap-2 flex-wrap">
+    <button class="btn pri" onclick="copyNotes('pronote')">📋 Copier les notes (colonne Pronote)</button>
+    <button class="btn" onclick="copyNotes('table')">📋 Copier le tableau Prénom N. + note</button>
+    <button class="btn" onclick="downloadCsv(false)">⬇️ CSV</button>
+    <button class="btn" onclick="downloadCsv(true)">⬇️ CSV détaillé (par question)</button>
+    <button class="btn" onclick="window.print()">🖨️ Imprimer</button></div>
+   <div class="card">
+    <div class="flex items-baseline gap-2 flex-wrap"><div class="text-lg font-extrabold flex-1">${esc(CUR.title || 'Évaluation')} — ${esc(className(CUR))}</div>
+     <div class="text-sm text-slate-500">${st ? `moyenne ${fmtN(Math.round(st.avg * 100) / 100)}/${sur} · ${st.n} copie(s)` : ''}</div></div>
+    <table class="notes w-full mt-2 text-[16px]"><thead><tr class="text-xs uppercase text-slate-500"><th>Élève</th><th class="text-right">Note /${sur}</th><th class="noprint"></th></tr></thead><tbody>${tr}</tbody></table>
+    <div class="text-xs text-slate-500 mt-2">Élèves classés par nom de famille (ordre de Pronote). Seuls le prénom et l’initiale du nom figurent dans les exports.</div></div>
+   <div class="card noprint">
+    <div class="font-extrabold">🔒 Après la saisie des notes</div>
+    <div class="text-sm text-slate-600">Les photos des copies ne servent plus : supprime-les pour ne garder sur l’iPad que les notes et le détail des points.</div>
+    <button class="btn dang mt-2" ${CUR.photosDeleted ? 'disabled' : ''} onclick="deletePhotos()">${CUR.photosDeleted ? '✓ Photos supprimées' : '🗑 Supprimer les photos des copies'}</button></div></div>`;
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch (e) { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (_) {} ta.remove(); return ok; }
+}
+async function copyNotes(kind) {
+  const { rows } = noteRows();
+  const t = kind === 'pronote' ? rows.map(r => r.note === 'Abs' ? 'Abs' : r.note === '' ? '' : fmtN(r.note)).join('\n') : rows.map(r => r.label + '\t' + (r.note === '' ? '' : r.note === 'Abs' ? 'Abs' : fmtN(r.note))).join('\n');
+  const ok = await copyText(t); CUR.exported = true; saveCur();
+  toast(ok ? (kind === 'pronote' ? `${rows.length} notes copiées dans l’ordre alphabétique : colle-les dans la colonne Pronote` : 'Tableau copié ✅') : 'Copie impossible', ok ? 'ok' : 'err', 5000);
+}
+function downloadCsv(detail) {
+  const { rows } = noteRows(), Q = CUR.bareme.questions, sep = ';', q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const head = ['Élève', 'Note /' + fmtN(CUR.settings.noteSur)].concat(detail ? Q.map(x => 'Q' + x.id + ' /' + fmtN(x.points)) : []);
+  const lines = [head.map(q).join(sep)].concat(rows.map(r => [r.label, r.note === 'Abs' ? 'Abs' : fmtN(r.note)].concat(detail ? Q.map(x => r.copy && r.copy.status === 'done' ? fmtN(num(qPts(r.copy, x), 0)) : '') : []).map(q).join(sep)));
+  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = ((CUR.title || 'notes').replace(/[^\p{L}\p{N} _.-]/gu, '').trim() || 'notes') + ' - ' + className(CUR).replace(/[^\p{L}\p{N} _.-]/gu, '') + (detail ? ' - detail' : '') + '.csv';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  CUR.exported = true; saveCur();
+}
+async function deletePhotos() {
+  if (!confirm('Supprimer définitivement les photos de toutes les copies ? Les notes et le détail des points sont conservés, mais tu ne pourras plus relancer l’IA ni revoir les copies.')) return;
+  for (const c of CUR.copies) { for (const p of c.pages) await delImg(p); c.pages = []; c.crop = null; c.photosGone = true; }
+  CUR.photosDeleted = true; await saveCur(true); render(); toast('Photos supprimées 🔒', 'ok');
+}
+
+/* ---------------- Réglages ---------------- */
+function vSettings() {
+  const a = aiCfg();
+  const sel = (k, items) => `<select class="inp mt-1" onchange="SET.${k}=(this.value===''||isNaN(this.value))?this.value:+this.value;saveSet();render()">${items.map(([v, l]) => `<option value="${v}" ${String(SET[k]) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const chk = (k, l) => `<label class="flex items-center gap-3 py-1.5"><input type="checkbox" class="w-6 h-6" ${SET[k] ? 'checked' : ''} onchange="SET.${k}=this.checked;saveSet()"> <span>${l}</span></label>`;
+  return `<div class="grid gap-3 mt-2 md:grid-cols-2">
+   <div class="card"><div class="text-lg font-extrabold">🤖 Intelligence artificielle</div>
+    <div class="text-sm text-slate-600 mt-1">Service utilisé : <b>${aiName()}</b> ${aiReady() ? '✅' : '<b class="text-red-700">— clé non réglée</b>'}. La clé et le choix du service se règlent dans <b>Classline › Réglages › Clé IA</b>.</div>
+    ${a.provider === 'claude' ? `<label class="block mt-3"><span class="text-sm font-bold">Modèle Claude pour la correction</span>${sel('claudeModel', [['', 'Comme Classline (' + esc((SCTools.ai() || {}).claudeModel || 'claude-haiku-5-5') + ')'], ['claude-haiku-5-5', 'Claude Haiku 5.5 (rapide, économique)'], ['claude-sonnet-5-5', 'Claude Sonnet 5.5 (meilleure lecture de l’écriture)'], ['claude-opus-5-5', 'Claude Opus 5.5 (le plus précis, plus cher)']])}</label>`
+      : `<label class="block mt-3"><span class="text-sm font-bold">Modèle Gemini pour la correction</span>${sel('geminiModel', [['', 'Comme Classline'], ['gemini-flash-latest', 'Gemini Flash (gratuit)'], ['gemini-2.5-flash', 'Gemini 2.5 Flash'], ['gemini-pro-latest', 'Gemini Pro (plus précis, quota gratuit réduit)']])}</label>`}
+    ${chk('attachCorrige', 'Joindre le corrigé à chaque copie (plus précis, un peu plus lent)')}
+    <label class="block mt-1"><span class="text-sm font-bold">Copies corrigées en même temps</span>${sel('parallel', [[1, '1 (quota gratuit Gemini serré)'], [2, '2'], [3, '3'], [4, '4']])}</label>
+    <label class="block mt-2"><span class="text-sm font-bold">Signaler une question quand l’IA est sûre à moins de</span>${sel('seuil', [[0.5, '50 %'], [0.6, '60 %'], [0.7, '70 % (conseillé)'], [0.8, '80 %'], [0.9, '90 % (beaucoup de vérifications)']])}</label>
+    <button class="btn mt-3" onclick="testAI(this)">Tester la connexion</button></div>
+   <div class="card"><div class="text-lg font-extrabold">📷 Scan</div>
+    <label class="block mt-1"><span class="text-sm font-bold">Prise automatique</span>${sel('sens', [[1, 'Très patiente (feuille parfaitement immobile)'], [2, 'Patiente'], [3, 'Normale'], [4, 'Rapide'], [5, 'Très rapide (support fixe conseillé)']])}</label>
+    ${chk('sound', 'Bip à chaque photo')}
+    ${chk('levels', 'Améliorer le contraste des photos (écriture plus lisible)')}
+    <div class="text-lg font-extrabold mt-4">✍️ Correction et notes</div>
+    <label class="block mt-1"><span class="text-sm font-bold">Pas des boutons + / − dans le rapport</span>${sel('stepPts', [[0.25, '0,25 point'], [0.5, '0,5 point'], [1, '1 point']])}</label>
+    <label class="block mt-2"><span class="text-sm font-bold">Noms écrits sans majuscules : ordre</span>${sel('nameOrder', [['prenom-nom', 'Prénom Nom'], ['nom-prenom', 'Nom Prénom']])}</label>
+    <div class="text-xs text-slate-500 mt-1">Un nom écrit en MAJUSCULES (ex. « Léa MARTIN » ou « MARTIN Léa ») est toujours reconnu comme nom de famille.</div></div>
+   <div class="card md:col-span-2 text-sm text-slate-600"><b>Confidentialité</b> : les photos, les noms et les notes restent dans cet iPad (base « correction-db »). L’IA reçoit le corrigé, le barème et les pages des copies avec la zone du nom noircie — jamais la liste des élèves. L’écriture manuscrite et le contenu d’une copie peuvent toutefois rester personnels : supprime les photos une fois les notes récupérées (étape 7).</div></div>`;
+}
+async function testAI(btn) {
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Test…';
+  try { const t = await callAI('Réponds uniquement avec le JSON {"ok":true}.', [{ type: 'text', text: 'Test de connexion.' }], 200); parseJSON(t); toast(aiName() + ' répond ✅', 'ok'); }
+  catch (e) { toast('❌ ' + e.message, 'err', 7000); }
+  btn.disabled = false; btn.textContent = 'Tester la connexion';
+}
+
+/* ---------------- Fenêtre ---------------- */
+function openModal(html) { $('#modalRoot').innerHTML = `<div class="modal" onclick="if(event.target===this){closeModal();if(UI.editCopy)render()}"><div class="sheet">${html}</div></div>`; document.body.style.overflow = 'hidden'; }
+function closeModal() { $('#modalRoot').innerHTML = ''; document.body.style.overflow = ''; UI.editCopy = null; }
+
+/* ---------------- Démarrage ---------------- */
+(async function init() {
+  try { await IDB.open(); } catch (e) { $('#app').innerHTML = '<div class="card mt-6">Stockage indisponible sur ce navigateur : ' + esc(e.message) + '</div>'; return; }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  await loadClasses();
+  EVALS = (await IDB.all('evals')) || [];
+  EVALS.forEach(e => (e.copies || []).forEach(c => { if (c.status === 'running') c.status = 'pending'; }));
+  if (typeof Verrou !== 'undefined') {
+    const needAdmin = () => { if (Verrou.protectOn() && !Verrou.isAdmin()) Verrou.requireAdmin(() => {}, 'Correction de copies', () => { location.href = 'index.html'; }); };
+    try { Verrou.boot(SUIVI_LOCK, { afterUnlock: needAdmin }); } catch (e) { console.error(e); }
+  }
+  const P = new URLSearchParams(location.search), pc = P.get('classe');
+  if (pc) DEF_CLASS = pc;
+  if (location.search) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+  render();
+  try { if (navigator.storage && navigator.storage.estimate) { const s = await navigator.storage.estimate(); const el = $('#storeInfo'); if (el) el.textContent = `Espace utilisé par Classline sur cet iPad : ${(s.usage / 1048576).toFixed(0)} Mo.`; } } catch (e) {}
+})();
+const _newEval = newEval;
+newEval = function () { const e = _newEval(); if (DEF_CLASS && CLASSES.find(c => c.id === DEF_CLASS)) e.classId = DEF_CLASS; return e; };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { saveCur(true); } });
+</script>
+</body>
+</html>
