@@ -1,5 +1,15 @@
 © 2026 Tristan Zanchi — tous droits réservés (voir LICENCE.txt).
 
+Classline — PWA iPad V60
+
+V60 : Correction de copies — import d'un scan PDF fait avec le scanner intégré de l'iPad.
+- Constat (07/12) : sur cet iPad, iOS coupe la caméra en direct dans l'appli de l'écran d'accueil, quelle que soit la
+  méthode (même dans une page vide).
+- Solution : appli Fichiers › Parcourir › ⋯ › « Scanner des documents » (prise automatique, recadrage), recto puis
+  verso pour chaque copie → PDF enregistré sur l'iPad → Scan › « 📥 Importer le scan (PDF) ». Chaque page du PDF
+  devient une page de copie (groupées selon « pages par copie »). Fonctionne aussi avec un PDF de Notes ou des photos.
+- pdf.js intégré (pdf.min.js + pdf.worker.min.js, Apache 2.0) : lecture hors ligne, rien ne quitte l'iPad.
+
 Classline — PWA iPad V59
 
 V59 : Correction de copies — la caméra essaie automatiquement 3 méthodes et retient celle qui marche :
