@@ -1,5 +1,14 @@
 © 2026 Tristan Zanchi — tous droits réservés (voir LICENCE.txt).
 
+Classline — PWA iPad V54
+
+V54 : Correction de copies — la caméra se lance maintenant sur iPad.
+- Cause : le cadre vidéo n'avait pas de taille avant la première image ; Safari sur iPad ne démarre pas une vidéo invisible.
+- La caméra s'ouvre comme dans le QCM en direct : vidéo visible dès le départ, lecture forcée, vérification qu'une image
+  arrive, puis nouveaux essais en 1920×1080 et avec les réglages par défaut si besoin.
+- En cas d'échec : message clair (accès refusé, caméra déjà utilisée par le Sonomètre ou le QCM…), bouton « Réessayer »
+  et solution de secours « Prendre / importer des photos ».
+
 Classline — PWA iPad V53
 
 V53 : nouvel outil « 📝 Correction de copies » (correction.html), menu ☰ › Outils (activable dans Réglages › Outils).
