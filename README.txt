@@ -1,5 +1,17 @@
 © 2026 Tristan Zanchi — tous droits réservés (voir LICENCE.txt).
 
+Classline — PWA iPad V58
+
+V58 : Correction de copies — scan dans Safari (contournement d'un bug d'iOS 16).
+- Test du 07/12 (camtest.html) : depuis l'icône de l'écran d'accueil, iOS 16 coupe la caméra en moins d'une seconde,
+  même dans une page vide ; dans Safari, elle marche. Ça touche aussi le QCM en direct.
+- Scan › « 📋 Copier l'adresse du scan » → à coller dans Safari (correction.html?mode=safari) : page de scan seule,
+  sans mot de passe, sans liste d'élèves ni clé IA. Passage continu recto/verso, puis « 📤 Terminer et envoyer à Classline » :
+  Safari enregistre un .zip dans Fichiers › Téléchargements.
+- Dans Classline : Scan › « 📥 Importer le scan fait dans Safari (.zip) ». Tout reste sur l'iPad (aucun serveur).
+  Supprimer ensuite le .zip de Téléchargements et effacer le scan de Safari (bouton prévu).
+- JSZip est désormais intégré à Classline (jszip.min.js, MIT) : création/lecture du .zip et des fichiers Word hors ligne.
+
 Classline — PWA iPad V57
 
 V57 : camtest.html — test caméra minimal (aucun autre script), accessible depuis l'écran d'échec de la caméra
