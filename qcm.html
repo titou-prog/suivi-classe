@@ -1296,7 +1296,7 @@ function stopScan() {
   cancelAnimationFrame(Cam.raf);
   if (Cam.stream) Cam.stream.getTracks().forEach(t => t.stop());
   Cam.stream = null;
-  Cam.video.srcObject = null;
+  try { Cam.video.pause(); Cam.video.srcObject = null; } catch (e) {}
   const ctx = Cam.overlay.getContext('2d'); ctx.clearRect(0, 0, Cam.overlay.width, Cam.overlay.height);
   const idle = $('#cam-idle', Cam.box); if (idle) idle.style.display = 'grid';
   const b = $('#scan-btn'); if (b) { b.textContent = '📷 Scanner'; b.classList.remove('btn-red'); b.classList.add('btn-blue'); }
@@ -1382,7 +1382,11 @@ function changeQuestion(delta) {
   if (Cam.running) stopScan();
   A.qIndex = ni; save(); render();
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden && Cam.running) stopScan(); });
+/* Caméra libérée dès que la page est cachée ou quittée (sinon iOS 16 la bloque en image noire jusqu'au redémarrage) */
+function releaseCamQ() { try { if (Cam.running || Cam.stream) stopScan(); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (document.hidden) releaseCamQ(); });
+window.addEventListener('pagehide', releaseCamQ);
+window.addEventListener('beforeunload', releaseCamQ);
 
 // ======================================================================
 //  Actions (délégation d'événements)
