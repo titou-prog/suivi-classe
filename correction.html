@@ -638,10 +638,13 @@ function afterScanRender() { if (NATIVE.on) { nativeMode(true); renderThumbs(); 
    C. caméra seule, réglages simples. */
 let CAMLOG = [];
 const clog = t => { CAMLOG.push(t); };
+const CAM_VIDEO = { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 }, aspectRatio: { ideal: 4 / 3 } };
 const CAM_METHODS = {
-  A: { lab: 'A · son activé avant (comme le QCM)', audioCtx: true, c: { audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } } },
-  B: { lab: 'B · caméra + micro coupé', audioCtx: true, c: { audio: true, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } } },
-  C: { lab: 'C · caméra seule', audioCtx: false, c: { audio: false, video: { facingMode: 'environment' } } }
+  /* Même format pour toutes les méthodes : 4:3, l'image entière du capteur. (Avant, A/B demandaient du 16:9 — l'iPad
+     recadre alors l'image, d'où l'impression de zoom — et C le format par défaut : le format changeait d'une fois à l'autre.) */
+  A: { lab: 'A · son activé avant (comme le QCM)', audioCtx: true, c: { audio: false, video: CAM_VIDEO } },
+  B: { lab: 'B · caméra + micro coupé', audioCtx: true, c: { audio: true, video: CAM_VIDEO } },
+  C: { lab: 'C · caméra seule', audioCtx: false, c: { audio: false, video: { facingMode: 'environment', aspectRatio: { ideal: 4 / 3 } } } }
 };
 function startCam() {
   /* Le son doit être activé pendant le toucher lui-même (exigence d'iOS) : on le fait avant toute attente. */
@@ -798,7 +801,7 @@ function stopCam() {
   if (CAM.wake) { try { CAM.wake.release(); } catch (e) {} CAM.wake = null; }
 }
 function guideRect(vw, vh) { const r = 1 / Math.SQRT2; let h = vh * 0.95, w = h * r; if (w > vw * 0.95) { w = vw * 0.95; h = w / r; } return { x: (vw - w) / 2, y: (vh - h) / 2, w, h }; }
-const SENS = [null, { still: 1.6, n: 8, depart: 24 }, { still: 2.2, n: 6, depart: 21 }, { still: 3, n: 5, depart: 18 }, { still: 4, n: 4, depart: 15 }, { still: 5.5, n: 3, depart: 12 }];
+const SENS = [null, { still: 2.2, n: 8, depart: 24 }, { still: 3.2, n: 6, depart: 21 }, { still: 4.5, n: 5, depart: 18 }, { still: 6, n: 4, depart: 15 }, { still: 8, n: 3, depart: 12 }];
 /* Prise automatique :
    - feuille présente = image assez claire avec un peu de contenu (traits, écriture : énergie des contours) ;
    - photo quand l'image reste immobile quelques instants ;
@@ -810,34 +813,40 @@ function tickCam() {
   const v = CAM.video; if (!v || !v.videoWidth || CAM.busy) return;
   if ($('#modalRoot').firstChild) { CAM.still = 0; return; }
   if (v.videoWidth !== CAM.vw || !$('#ov') || !$('#ov').width) layoutCam();
-  const g = guideRect(v.videoWidth, v.videoHeight), W = 36, H = 51;
-  if (!CAM.ctx) { const c = document.createElement('canvas'); c.width = W; c.height = H; CAM.ctx = c.getContext('2d', { willReadFrequently: true }); }
-  if (!CAM.ctx2) { const c = document.createElement('canvas'); c.width = 96; c.height = 136; CAM.ctx2 = c.getContext('2d', { willReadFrequently: true }); }
-  CAM.ctx.drawImage(v, g.x, g.y, g.w, g.h, 0, 0, W, H);
-  const d = CAM.ctx.getImageData(0, 0, W, H).data, gray = new Float32Array(W * H);
-  let sum = 0; for (let i = 0; i < gray.length; i++) { const y = d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114; gray[i] = y; sum += y; }
+  /* Image réduite à 192×272 (lissée), puis moyennée par blocs de 12×12 → 16×22 pour mesurer le mouvement. Réduire la vidéo
+     d'un coup en 36×51 (comme avant) prend des points isolés : le moindre tremblement faisait « bouger » toute l'image
+     et la photo automatique ne se déclenchait jamais. */
+  const g = guideRect(v.videoWidth, v.videoHeight), BW = 192, BH = 272, B = 12, W = BW / B, H = Math.floor(BH / B);
+  if (!CAM.ctx2) { const c = document.createElement('canvas'); c.width = BW; c.height = BH; CAM.ctx2 = c.getContext('2d', { willReadFrequently: true }); try { CAM.ctx2.imageSmoothingEnabled = true; CAM.ctx2.imageSmoothingQuality = 'high'; } catch (e) {} }
+  CAM.ctx2.drawImage(v, g.x, g.y, g.w, g.h, 0, 0, BW, BH);
+  const e = CAM.ctx2.getImageData(0, 0, BW, BH).data, L = new Float32Array(BW * BH);
+  for (let i = 0; i < L.length; i++) L[i] = e[i * 4] * 0.299 + e[i * 4 + 1] * 0.587 + e[i * 4 + 2] * 0.114;
+  const gray = new Float32Array(W * H);
+  for (let by = 0; by < H; by++) for (let bx = 0; bx < W; bx++) { let a = 0; for (let y = by * B; y < by * B + B; y++) { const r = y * BW + bx * B; for (let x = 0; x < B; x++) a += L[r + x]; } gray[by * W + bx] = a / (B * B); }
+  let sum = 0; for (let i = 0; i < gray.length; i++) sum += gray[i];
   const bright = sum / gray.length;
-  /* contenu : contours sur une image un peu plus fine (l'écriture disparaît presque à 36×51) */
-  let edge = 0;
+  let vr = 0; for (let i = 0; i < gray.length; i++) vr += (gray[i] - bright) ** 2; const sd = Math.sqrt(vr / gray.length);
+  /* Une page très contrastée (grilles, tableaux) bouge davantage en chiffres au moindre tremblement : seuils adaptés au contraste */
+  const kC = Math.max(1, sd / 28); CAM.kC = kC;
+  /* contenu : % de pixels sur un trait (écriture, lignes), sur l'image 192×272 */
   CAM.n = (CAM.n || 0) + 1;
   if (CAM.n % 2 === 0 || CAM.edge == null) {
-    const X = CAM.ctx2, w2 = 96, h2 = 136; X.drawImage(v, g.x, g.y, g.w, g.h, 0, 0, w2, h2);
-    const e = X.getImageData(0, 0, w2, h2).data, L = new Float32Array(w2 * h2);
-    for (let i = 0; i < L.length; i++) L[i] = e[i * 4] * 0.299 + e[i * 4 + 1] * 0.587 + e[i * 4 + 2] * 0.114;
-    let es = 0, en = 0; for (let y = 2; y < h2 - 2; y++) for (let x = 2; x < w2 - 2; x++) { const i = y * w2 + x, gx = Math.abs(L[i + 1] - L[i - 1]), gy = Math.abs(L[i + w2] - L[i - w2]), m = gx + gy; if (m > 18) { es++; } en++; }
-    CAM.edge = es / en * 100; // % de pixels sur un trait
+    let es = 0, en = 0; for (let y = 2; y < BH - 2; y++) for (let x = 2; x < BW - 2; x++) { const i = y * BW + x, m = Math.abs(L[i + 1] - L[i - 1]) + Math.abs(L[i + BW] - L[i - BW]); if (m > 18) es++; en++; }
+    CAM.edge = es / en * 100;
   }
-  edge = CAM.edge;
+  const edge = CAM.edge;
   const diff = (a, b) => { if (!a || !b) return 255; let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; };
   const motion = diff(gray, CAM.prev); CAM.prev = gray; CAM.motion = motion; CAM.bright = bright; CAM.texture = edge;
   const P = SENS[clamp(SET.sens | 0, 1, 5)];
   const fromLast = CAM.lastCap ? diff(gray, CAM.lastCap) : 255; CAM.fromLast = fromLast;
   if (!CAM.armed) {
-    if (motion > P.depart || fromLast > P.depart * 0.7) CAM.disturbed = true;
-    /* réarmé : il y a eu un grand mouvement (ou un net changement) et l'image n'est plus celle de la dernière photo */
-    if (CAM.disturbed && fromLast > P.depart * 0.2) { CAM.armed = true; CAM.still = 0; }
+    if (motion > P.depart * kC || fromLast > P.depart * 0.7 * kC) CAM.disturbed = true;
+    /* réarmé : il y a eu un grand mouvement (ou un net changement), l'image s'est stabilisée et ce n'est plus la page de la dernière photo */
+    if (CAM.disturbed && motion < P.still * kC && fromLast > P.depart * 0.25 * kC) { CAM.armed = true; CAM.still = 0; }
   }
-  CAM.still = motion < P.still ? CAM.still + 1 : 0;
+  /* immobile : mouvement faible, mesuré sur la moyenne de 2 images (le bruit et la mise au point font sautiller les chiffres) */
+  const m2 = CAM.lastMotion == null ? motion : (motion + CAM.lastMotion) / 2; CAM.lastMotion = motion;
+  CAM.still = m2 < P.still * kC ? CAM.still + 1 : 0;
   /* Feuille présente : image claire ET avec un peu d'écriture/traits — une table vide ne déclenche pas de photo */
   const sheet = bright > 60 && edge > 0.35;
   const ready = CAM.armed && sheet;
@@ -852,11 +861,11 @@ function drawOverlay(g, prog) {
   x.lineWidth = 5 * (window.devicePixelRatio || 1); x.strokeStyle = prog > 0 ? `rgba(34,197,94,${0.5 + prog / 2})` : 'rgba(255,255,255,.85)';
   x.strokeRect(g.x * k, g.y * k, g.w * k, g.h * k);
   if (prog > 0) { x.strokeStyle = '#22c55e'; x.lineWidth = 9 * (window.devicePixelRatio || 1); x.beginPath(); x.moveTo(g.x * k, (g.y + g.h) * k); x.lineTo((g.x + g.w * prog) * k, (g.y + g.h) * k); x.stroke(); }
-  const msg = SET.autoOff ? 'Mode manuel : touche le bouton rouge' : !CAM.armed ? 'Retourne la feuille ou passe à la suivante' : CAM.bright <= 60 ? 'Pas de feuille (ou trop sombre)' : CAM.texture <= 0.35 ? 'Page vide ? Touche le bouton rouge' : prog > 0 ? 'Ne bouge plus…' : 'Présente la feuille dans le cadre';
+  const msg = SET.autoOff ? 'Mode manuel : touche le bouton rouge' : !CAM.armed ? 'Retourne la feuille ou passe à la suivante' : CAM.bright <= 60 ? 'Pas de feuille (ou trop sombre)' : CAM.texture <= 0.35 ? 'Page vide ? Touche le bouton rouge' : prog > 0 ? 'Ne bouge plus…' : (CAM.motion || 0) > SENS[clamp(SET.sens | 0, 1, 5)].still * (CAM.kC || 1) * 2 ? 'Tiens l’iPad immobile' : 'Présente la feuille dans le cadre';
   const fs = 20 * (window.devicePixelRatio || 1); x.font = `700 ${fs}px -apple-system,system-ui,sans-serif`; x.textAlign = 'center';
   const tw = x.measureText(msg).width + fs; x.fillStyle = 'rgba(15,23,42,.8)'; x.fillRect(c.width / 2 - tw / 2, fs * 0.5, tw, fs * 1.7);
   x.fillStyle = '#fff'; x.fillText(msg, c.width / 2, fs * 1.75);
-  if (SET.camDebug) { const f2 = 12 * (window.devicePixelRatio || 1); x.font = `600 ${f2}px ui-monospace,monospace`; x.fillStyle = 'rgba(255,255,255,.8)'; x.fillText(`lum ${Math.round(CAM.bright)} · traits ${(CAM.texture || 0).toFixed(2)} · mvt ${(CAM.motion || 0).toFixed(1)} · écart ${CAM.fromLast > 200 ? '–' : (CAM.fromLast || 0).toFixed(1)} · ${CAM.armed ? 'armé' : 'attente'}`, c.width / 2, c.height - f2); }
+  if (SET.camDebug) { const f2 = 12 * (window.devicePixelRatio || 1); x.font = `600 ${f2}px ui-monospace,monospace`; x.fillStyle = 'rgba(255,255,255,.8)'; x.fillText(`lum ${Math.round(CAM.bright)} · traits ${(CAM.texture || 0).toFixed(2)} · mvt ${(CAM.motion || 0).toFixed(1)}/${(SENS[clamp(SET.sens | 0, 1, 5)].still * (CAM.kC || 1)).toFixed(1)} · ${CAM.vw}×${CAM.vh} · écart ${CAM.fromLast > 200 ? '–' : (CAM.fromLast || 0).toFixed(1)} · ${CAM.armed ? 'armé' : 'attente'}`, c.width / 2, c.height - f2); }
 }
 function beep() { if (!SET.sound || !CAM.audio) return; CAM.beeped = true; try { const a = CAM.audio, o = a.createOscillator(), g = a.createGain(); o.frequency.value = 1180; g.gain.setValueAtTime(0.25, a.currentTime); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.15); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + 0.16); } catch (e) {} }
 function autoLevels(ctx, w, h) {
