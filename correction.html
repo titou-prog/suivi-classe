@@ -351,7 +351,7 @@ Réponds uniquement avec un JSON valide, sans texte autour :
 function sysCopie(ev) {
   return `Tu es professeur de collège en France. Tu corriges UNE copie d'élève manuscrite, scannée page par page (recto puis verso), en appliquant strictement le barème fourni.
 Règles :
-- La zone du nom de l'élève a été volontairement masquée (rectangle noir). N'essaie jamais d'identifier l'élève et ne recopie aucun nom.
+- La zone du nom de l'élève a été volontairement masquée (rectangle noir). N'essaie jamais d'identifier l'élève et ne recopie aucun nom. Si ce rectangle cache aussi une partie d'une réponse, corrige ce qui reste visible, mets l'alerte « réponse en partie sous le rectangle noir » à cette question et ajoute « rectangle noir sur une réponse » dans pages_problemes.
 - Pour chaque question du barème, trouve la réponse de l'élève sur les pages, transcris-la brièvement ("reponse") puis attribue les points selon "attendu" et "criteres" (points partiels autorisés, par pas de ${ev.settings.arrondi <= 0.25 ? '0,25' : '0,5'}). Ne dépasse jamais le maximum de la question.
 - Orthographe : ne pénalise que si le barème le demande. Accepte les formulations équivalentes correctes.
 - "confiance" (0 à 1) : ta certitude sur les points attribués. Mets moins de 0,7 si l'écriture est difficile à lire, la réponse ambiguë, partiellement hors du cadre, raturée, ou si tu n'es pas sûr de l'avoir trouvée.
@@ -394,7 +394,7 @@ function copyIssues(copy) {
   if (copy.status === 'done' && copy.result) {
     const r = copy.result;
     if (r.lisibilite === 'faible') out.push({ t: 'lisible', ic: '🔍', msg: 'Copie difficile à lire' });
-    (r.pages_problemes || []).forEach(p => out.push({ t: 'photo', ic: '📷', msg: p }));
+    (r.pages_problemes || []).forEach(p => /rectangle|masqu|cach|noir/i.test(p) ? out.push({ t: 'mask', ic: '🔒', msg: 'La zone du nom noircie cache une partie de la copie : réduis-la (bouton ci-dessous), la copie sera recorrigée' }) : out.push({ t: 'photo', ic: '📷', msg: p }));
     for (const q of ev.bareme.questions) {
       const a = r.byId[q.id];
       if (copy.manual && copy.manual[q.id] !== undefined) continue;
@@ -1094,9 +1094,9 @@ async function editMask(copyId, first, after) {
   if (!cp || !cp.pages[0]) return after && after();
   const src = await getImg(cp.pages[0]); const m = Object.assign({}, maskOf(copyId ? cp : null) || { x: 0.02, y: 0.01, w: 0.62, h: 0.11 });
   openModal(`<div class="flex items-center gap-2 flex-wrap"><div class="flex-1"><div class="text-xl font-extrabold">🔒 Où les élèves écrivent-ils leur nom ?</div>
-   <div class="text-sm text-slate-600">Déplace le cadre orange sur la zone « Nom / Prénom » (fais-le large) ; tire le rond pour l’agrandir. Cette zone sera <b>noircie</b> sur ${copyId ? 'cette copie' : 'toutes les copies'} avant l’envoi à l’IA, et servira à reconnaître l’élève sur l’iPad.</div></div></div>
+   <div class="text-sm text-slate-600">Déplace le cadre orange sur la zone « Nom / Prénom » ; tire le rond pour l’ajuster. Couvre le nom en entier, mais <b>sans toucher la première question</b>. Cette zone sera <b>noircie</b> sur ${copyId ? 'cette copie' : 'toutes les copies'} avant l’envoi à l’IA, et servira à reconnaître l’élève sur l’iPad.</div></div></div>
    <div class="mt-3 mx-auto" style="max-width:min(560px,100%)"><div id="mkWrap" class="relative select-none"><img id="mkImg" src="${src}" class="w-full rounded-lg border" draggable="false"><div id="mkBox" class="maskbox"><div class="hd"></div></div></div></div>
-   ${copyId ? '' : `<label class="flex items-center gap-2 mt-3 text-sm"><input type="checkbox" id="mkAll" class="w-5 h-5" ${CUR.settings.maskAll ? 'checked' : ''}> Masquer aussi cette zone sur les autres pages (verso…)</label>`}
+   ${copyId ? '' : `<label class="flex items-center gap-2 mt-3 text-sm"><input type="checkbox" id="mkAll" class="w-5 h-5" ${CUR.settings.maskAll ? 'checked' : ''}> Masquer aussi cette zone sur les autres pages <b>(seulement si le nom est aussi écrit sur le verso — sinon cela cache des réponses)</b></label>`}
    <div class="flex gap-2 flex-wrap mt-3 justify-end">
     ${copyId ? '' : `<button class="btn" onclick="saveMask(null,null)">Pas de nom sur la copie</button>`}
     <button class="btn pri text-lg" id="mkOk">✔ Valider la zone</button></div>`);
@@ -1115,6 +1115,12 @@ async function editMask(copyId, first, after) {
   const end = () => drag = null; box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
   $('#mkOk').onclick = () => saveMask(copyId, m);
   editMask._after = after || null;
+}
+/* Zone du nom trop grande ou mal placée sur une copie (cadrage différent) : on la réduit puis on recorrige */
+function maskFix(cid, all) {
+  closeModal();
+  if (all) return editMask(null, false, () => { const ids = CUR.copies.filter(c => c.status === 'done' && copyIssues(c).some(x => x.t === 'mask')).map(c => c.id); if (!ids.includes(cid)) ids.push(cid); toast(`Recorrection de ${ids.length} copie(s)…`, 'info', 60000); runQueue(ids).then(() => { toast('Copies recorrigées ✅', 'ok'); render(); openCopy(cid); }); });
+  editMask(cid, false, () => recorrect(cid));
 }
 function saveMask(copyId, m) {
   if (copyId) { const cp = CUR.copies.find(c => c.id === copyId); if (cp) { cp.mask = m; cp.crop = null; } }
@@ -1135,7 +1141,7 @@ async function nameCrop(copy) {
 async function maskedPage(copy, pageIdx) {
   const src = await getImg(copy.pages[pageIdx]); const m = maskOf(copy);
   if (!m || (pageIdx > 0 && !CUR.settings.maskAll)) return src;
-  const im = await loadImage(src), W = im.naturalWidth, H = im.naturalHeight, pad = 0.02;
+  const im = await loadImage(src), W = im.naturalWidth, H = im.naturalHeight, pad = 0.005; /* noirci = exactement le cadre choisi (avant : marge de 2 % qui débordait sur la 1re question) */
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   x.drawImage(im, 0, 0); x.fillStyle = '#000';
   x.fillRect(clamp(m.x - pad, 0, 1) * W, clamp(m.y - pad, 0, 1) * H, (m.w + 2 * pad) * W, (m.h + 2 * pad) * H);
@@ -1317,7 +1323,7 @@ function openCopy(id) {
      <div class="flex-1 min-w-[200px]"><div class="text-xl font-extrabold">Copie ${i + 1} · ${esc(sn[c.studentId] || 'élève ?')}</div>
      <div class="text-sm text-slate-600">Note : <b class="text-indigo-700 text-lg" id="liveNote">${n === null ? '—' : fmtN(n) + '/' + fmtN(CUR.settings.noteSur)}</b> ${c.status === 'done' ? '(' + fmtN(copyTotal(c)) + '/' + fmtN(baremeTotal(CUR)) + ' pts)' : ''}</div></div>
      <button class="btn" onclick="closeModal();render()">Fermer</button></div>
-   ${is.filter(x => x.t !== 'q').length ? `<div class="bg-amber-50 border border-amber-200 rounded-xl p-2 text-sm mb-2">${is.filter(x => x.t !== 'q').map(x => `<div>${x.ic} ${esc(x.msg)}</div>`).join('')}</div>` : ''}
+   ${is.filter(x => x.t !== 'q').length ? `<div class="bg-amber-50 border border-amber-200 rounded-xl p-2 text-sm mb-2">${is.filter(x => x.t !== 'q').map(x => `<div>${x.ic} ${esc(x.msg)}</div>`).join('')}${is.some(x => x.t === 'mask') ? `<div class="flex gap-2 flex-wrap mt-2"><button class="btn pri" onclick="maskFix('${c.id}',false)">🔒 Réduire la zone du nom sur cette copie</button><button class="btn" onclick="maskFix('${c.id}',true)">… sur toutes les copies</button></div>` : ''}</div>` : ''}
    ${c.result && c.result.remarques ? `<div class="text-sm text-indigo-900 bg-indigo-50 border border-indigo-200 rounded-xl p-2 mb-2">🤖 ${esc(c.result.remarques)}</div>` : ''}
    <div class="grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-3">
     <div>
