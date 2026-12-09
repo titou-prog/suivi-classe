@@ -446,6 +446,7 @@ function go(v) { if ($('#modalRoot').firstChild) closeModal(); if (v !== 'scan')
 async function hydrate() {
   for (const el of document.querySelectorAll('img[data-img]')) { const id = el.dataset.img; el.removeAttribute('data-img'); getImg(id).then(d => { if (d) el.src = d; }); }
   for (const el of document.querySelectorAll('img[data-crop]')) { const id = el.dataset.crop; el.removeAttribute('data-crop'); const c = CUR && CUR.copies.find(x => x.id === id); if (c) nameCrop(c).then(d => { if (d) el.src = d; }); }
+  for (const el of document.querySelectorAll('img[data-lab]')) { const id = el.dataset.lab; el.removeAttribute('data-lab'); const c = CUR && CUR.copies.find(x => x.id === id); if (c) (c.labCrop ? Promise.resolve(c.labCrop) : labelCrop(c).then(d => (c.labCrop = d))).then(d => { if (d) el.src = d; }); }
 }
 
 /* ---------------- Accueil ---------------- */
@@ -1227,11 +1228,11 @@ async function editMask(copyId, first, after) {
   editMask._after = after || null;
 }
 function saveMask(copyId, m, l) {
-  if (copyId) { const cp = CUR.copies.find(c => c.id === copyId); if (cp) { cp.mask = m; if (l && CUR.settings.labelOn) { cp.label = l; cp.labelTried = false; } cp.crop = null; } }
+  if (copyId) { const cp = CUR.copies.find(c => c.id === copyId); if (cp) { cp.mask = m; if (l && CUR.settings.labelOn) { cp.label = l; cp.labelTried = false; cp.labCrop = null; } cp.crop = null; } }
   else {
     CUR.settings.mask = m; CUR.maskSet = true; const a = $('#mkAll'); if (a) CUR.settings.maskAll = a.checked;
     const lb = $('#lbOn'); if (lb) { const was = CUR.settings.labelOn; CUR.settings.labelOn = lb.checked; if (l) CUR.settings.label = l; if (lb.checked) CUR.copies.forEach(c => { if (!c.studentId) c.labelTried = false; }); if (lb.checked !== was) toast(lb.checked ? 'Association automatique activée 🤖' : 'Association automatique désactivée', 'ok'); }
-    CUR.copies.forEach(c => c.crop = null);
+    CUR.copies.forEach(c => { c.crop = null; c.labCrop = null; });
   }
   saveCur(); closeModal(); toast(m ? 'Zones enregistrées 🔒' : 'Aucune zone masquée', 'ok');
   const af = editMask._after; editMask._after = null; if (af) af(); else if (VIEW !== 'scan') render();
@@ -1280,7 +1281,12 @@ Réponds uniquement avec un JSON valide : {"lectures":[{"n":1,"texte":"Léa C."}
 async function autoAssocLabels(force) {
   if (!CUR || !CUR.settings.labelOn || UI.labelBusy) return;
   if (!aiReady()) { if (!force && UI.labelWarned) return; UI.labelWarned = true; return toast('Association automatique : ajoute d’abord la clé IA (Classline › Réglages › Clé IA)', 'warn', 5000); }
-  const todo = CUR.copies.filter(c => !c.studentId && c.pages[0] && (force || !c.labelTried));
+  let todo = CUR.copies.filter(c => !c.studentId && c.pages[0] && (force || !c.labelTried));
+  /* bouton : si des copies sont déjà associées (pré-remplissage alphabétique, choix à la main…), on propose de tout relire */
+  if (force && CUR.copies.some(c => c.studentId) && confirm('Relire le cadre bleu de TOUTES les copies et remplacer les associations déjà faites ?\n(Annuler = lire seulement les copies sans élève)')) {
+    CUR.copies.forEach(c => { c.studentId = null; c.autoAssoc = false; c.labelTried = false; });
+    todo = CUR.copies.filter(c => c.pages[0]);
+  }
   if (!todo.length) { if (force) toast('Toutes les copies sont déjà associées'); return; }
   UI.labelBusy = true; if (VIEW === 'assoc') render();
   const S = students(); let ok = 0, ko = 0;
@@ -1338,8 +1344,10 @@ function vAssoc() {
      <div class="flex items-center gap-2"><span class="badge bg-slate-800 text-white">Copie ${i + 1}</span><span class="text-xs text-slate-500">${c.pages.length} p.</span><div class="flex-1"></div>
      <button class="text-sm underline text-slate-500" onclick="editMask('${c.id}')">zone</button>
      <button class="text-sm underline text-slate-500" onclick="viewPages('${c.id}')">voir</button></div>
-     <img data-crop="${c.id}" class="w-full mt-2 rounded-lg border bg-white" style="min-height:44px;object-fit:contain">
-     ${CUR.settings.labelOn && c.labelTried ? `<div class="text-xs mt-1 ${c.studentId ? 'text-indigo-700' : 'text-amber-800 font-bold'}">🤖 lu : « ${esc(c.labelRead || '…')} »${!c.studentId && c.labelWhy ? ' — ' + esc(c.labelWhy) : ''}</div>` : ''}
+     ${CUR.settings.labelOn ? `<div class="mt-2 rounded-lg border-2 border-blue-500 bg-white p-1"><div class="text-[11px] font-bold text-blue-700">CADRE BLEU — lu par l’IA</div><img data-lab="${c.id}" class="w-full" style="min-height:36px;object-fit:contain"></div>
+     <div class="text-sm mt-1 ${!c.labelTried ? 'text-slate-500' : c.studentId && c.autoAssoc ? 'text-indigo-700 font-semibold' : c.studentId ? 'text-slate-600' : 'text-amber-800 font-bold'}">${!c.labelTried ? '⏳ pas encore lu' : `🤖 lu : « ${esc(c.labelRead || '…')} »${c.studentId && c.autoAssoc ? ' → associé automatiquement' : c.studentId ? ' (choix manuel)' : c.labelWhy ? ' — ' + esc(c.labelWhy) : ''}`}</div>
+     <details class="mt-1"><summary class="text-xs text-slate-500">voir la zone du nom (cadre orange)</summary><img data-crop="${c.id}" class="w-full mt-1 rounded-lg border bg-white" style="min-height:36px;object-fit:contain"></details>`
+     : `<img data-crop="${c.id}" class="w-full mt-2 rounded-lg border bg-white" style="min-height:44px;object-fit:contain">`}
      <select class="inp mt-2 ${dup ? 'border-red-400' : ''}" onchange="assign('${c.id}',this.value)">${opt(c)}</select>
      ${dup ? '<div class="text-xs text-red-700 font-bold mt-1">Élève associé à plusieurs copies</div>' : ''}</div>`;
   }).join('');
