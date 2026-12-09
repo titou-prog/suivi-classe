@@ -844,7 +844,11 @@ function tickCam() {
   const P = SENS[clamp(SET.sens | 0, 1, 5)];
   const fromLast = CAM.lastCap ? diff(gray, CAM.lastCap) : 255; CAM.fromLast = fromLast;
   if (!CAM.armed) {
-    if (motion > P.depart * kC || fromLast > P.depart * 0.7 * kC) CAM.disturbed = true;
+    /* vrai retournement / changement de feuille : plusieurs images de suite avec un très grand mouvement, ou feuille
+       qui disparaît du cadre. (Un simple déplacement de l'iPad ne suffit plus : c'était la cause des doubles photos.) */
+    if (motion > P.depart * kC) CAM.peak = true;
+    CAM.bigMoves = motion > P.still * kC * 2 ? (CAM.bigMoves || 0) + motion : (CAM.bigMoves || 0) * 0.7;
+    if ((CAM.peak && CAM.bigMoves > P.depart * kC * 2.2) || bright < 50 || edge < 0.2) CAM.disturbed = true;
     /* réarmé : il y a eu un grand mouvement (ou un net changement), l'image s'est stabilisée et ce n'est plus la page de la dernière photo */
     if (CAM.disturbed && motion < P.still * kC && fromLast > P.depart * 0.25 * kC) { CAM.armed = true; CAM.still = 0; }
   }
@@ -865,7 +869,7 @@ function drawOverlay(g, prog) {
   x.lineWidth = 5 * (window.devicePixelRatio || 1); x.strokeStyle = prog > 0 ? `rgba(34,197,94,${0.5 + prog / 2})` : 'rgba(255,255,255,.85)';
   x.strokeRect(g.x * k, g.y * k, g.w * k, g.h * k);
   if (prog > 0) { x.strokeStyle = '#22c55e'; x.lineWidth = 9 * (window.devicePixelRatio || 1); x.beginPath(); x.moveTo(g.x * k, (g.y + g.h) * k); x.lineTo((g.x + g.w * prog) * k, (g.y + g.h) * k); x.stroke(); }
-  const msg = SET.autoOff ? 'Mode manuel : touche le bouton rouge' : !CAM.armed ? 'Retourne la feuille ou passe à la suivante' : CAM.bright <= 60 ? 'Pas de feuille (ou trop sombre)' : CAM.texture <= 0.35 ? 'Page vide ? Touche le bouton rouge' : prog > 0 ? 'Ne bouge plus…' : (CAM.motion || 0) > SENS[clamp(SET.sens | 0, 1, 5)].still * (CAM.kC || 1) * 2 ? 'Tiens l’iPad immobile' : 'Présente la feuille dans le cadre';
+  const msg = SET.autoOff ? 'Mode manuel : touche le bouton rouge' : CAM.dupHold && Date.now() - CAM.dupHold < 2500 ? 'Même page que la photo d’avant : retourne la feuille' : !CAM.armed ? 'Retourne la feuille ou passe à la suivante' : CAM.bright <= 60 ? 'Pas de feuille (ou trop sombre)' : CAM.texture <= 0.35 ? 'Page vide ? Touche le bouton rouge' : prog > 0 ? 'Ne bouge plus…' : (CAM.motion || 0) > SENS[clamp(SET.sens | 0, 1, 5)].still * (CAM.kC || 1) * 2 ? 'Tiens l’iPad immobile' : 'Présente la feuille dans le cadre';
   const fs = 20 * (window.devicePixelRatio || 1); x.font = `700 ${fs}px -apple-system,system-ui,sans-serif`; x.textAlign = 'center';
   const tw = x.measureText(msg).width + fs; x.fillStyle = 'rgba(15,23,42,.8)'; x.fillRect(c.width / 2 - tw / 2, fs * 0.5, tw, fs * 1.7);
   x.fillStyle = '#fff'; x.fillText(msg, c.width / 2, fs * 1.75);
@@ -881,17 +885,74 @@ function autoLevels(ctx, w, h) {
   for (let i = 0; i < d.length; i += 4) { d[i] = clamp((d[i] - lo) * k, 0, 255); d[i + 1] = clamp((d[i + 1] - lo) * k, 0, 255); d[i + 2] = clamp((d[i + 2] - lo) * k, 0, 255); }
   ctx.putImageData(im, 0, 0);
 }
+/* ---------- Anti-doublon : « empreinte » d'une page (64×90, contraste normalisé) comparée en tolérant un petit décalage.
+   Même page reprise (iPad un peu bougé, lumière qui change) : ressemblance ≥ 0,9. Recto puis verso, ou copie suivante
+   (même fiche imprimée mais autre écriture) : nettement moins. ---------- */
+const SIG_W = 160, SIG_H = 226, DUP_SIM = 0.5, DUP_LIVE = 0.7; /* en direct : plus strict, pour ne jamais bloquer un vrai verso */
+let SIG_CTX = null;
+function sigOf(src, sx, sy, sw, sh) {
+  if (!SIG_CTX) { const c = document.createElement('canvas'); c.width = SIG_W; c.height = SIG_H; SIG_CTX = c.getContext('2d', { willReadFrequently: true }); try { SIG_CTX.imageSmoothingQuality = 'high'; } catch (e) {} }
+  if (sw) SIG_CTX.drawImage(src, sx, sy, sw, sh, 0, 0, SIG_W, SIG_H); else SIG_CTX.drawImage(src, 0, 0, SIG_W, SIG_H);
+  const d = SIG_CTX.getImageData(0, 0, SIG_W, SIG_H).data, a = new Float32Array(SIG_W * SIG_H);
+  for (let i = 0; i < a.length; i++) a[i] = d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114;
+  /* on retire l'éclairage (moyenne locale) pour ne garder que l'écriture et les traits */
+  const b = new Float32Array(a.length), R = 10;
+  for (let y = 0; y < SIG_H; y++) for (let x = 0; x < SIG_W; x++) { let s = 0, n = 0; for (let yy = Math.max(0, y - R); yy <= Math.min(SIG_H - 1, y + R); yy += 4) for (let xx = Math.max(0, x - R); xx <= Math.min(SIG_W - 1, x + R); xx += 4) { s += a[yy * SIG_W + xx]; n++; } b[y * SIG_W + x] = a[y * SIG_W + x] - s / n; }
+  /* léger flou : un décalage d'une fraction de pixel ne compte plus */
+  const c2 = new Float32Array(b.length);
+  for (let y = 0; y < SIG_H; y++) for (let x = 0; x < SIG_W; x++) { let s = 0, n = 0; for (let yy = Math.max(0, y - 1); yy <= Math.min(SIG_H - 1, y + 1); yy++) for (let xx = Math.max(0, x - 1); xx <= Math.min(SIG_W - 1, x + 1); xx++) { s += b[yy * SIG_W + xx]; n++; } c2[y * SIG_W + x] = s / n; }
+  b.set(c2);
+  let v = 0; for (let i = 0; i < b.length; i++) v += Math.abs(b[i]); v = v / b.length || 1;
+  for (let i = 0; i < b.length; i++) b[i] /= v;
+  return b;
+}
+/* Ressemblance de deux pages : l'image est découpée en blocs ; chaque bloc cherche sa meilleure position dans l'autre
+   image (tolère un iPad un peu décalé, tourné ou plus près). Même page : tous les blocs se retrouvent → proche de 1.
+   Autre page, même fiche imprimée mais autre écriture : les blocs d'écriture ne se retrouvent pas → bien plus bas. */
+function sigSim(a, b) {
+  if (!a || !b) return 0;
+  const BS = 20, S = 5, res = [];
+  /* zoom (iPad un peu plus près ou plus loin) puis décalage global (jusqu'à ~15 % de la page) */
+  const scaled = k => { if (k === 1) return b; const o = new Float32Array(b.length), cx = SIG_W / 2, cy = SIG_H / 2; for (let y = 0; y < SIG_H; y++) for (let x = 0; x < SIG_W; x++) { const sx = cx + (x - cx) * k, sy = cy + (y - cy) * k, x0 = Math.floor(sx), y0 = Math.floor(sy); if (x0 < 0 || y0 < 0 || x0 >= SIG_W - 1 || y0 >= SIG_H - 1) continue; const fx = sx - x0, fy = sy - y0, i = y0 * SIG_W + x0; o[y * SIG_W + x] = b[i] * (1 - fx) * (1 - fy) + b[i + 1] * fx * (1 - fy) + b[i + SIG_W] * (1 - fx) * fy + b[i + SIG_W + 1] * fx * fy; } return o; };
+  let gx = 0, gy = 0, gb = Infinity, bb = b;
+  for (const k of [1, 0.98, 1.02, 0.96, 1.04, 0.94, 1.06]) { const bk = scaled(k);
+    for (let dy = -20; dy <= 20; dy += 2) for (let dx = -18; dx <= 18; dx += 2) { let e = 0, n = 0; for (let y = 21; y < SIG_H - 21; y += 4) for (let x = 19; x < SIG_W - 19; x += 4) { e += Math.abs(a[y * SIG_W + x] - bk[(y + dy) * SIG_W + x + dx]); n++; } e /= n; if (e < gb) { gb = e; gx = dx; gy = dy; bb = bk; } } }
+  b = bb;
+  for (let by = BS; by + BS <= SIG_H - BS; by += BS) for (let bx = BS; bx + BS <= SIG_W - BS; bx += BS) {
+    let ea = 0; for (let y = by; y < by + BS; y++) for (let x = bx; x < bx + BS; x++) ea += Math.abs(a[y * SIG_W + x]);
+    ea /= BS * BS; if (ea < 0.6) continue; /* bloc presque vide : ne dit rien */
+    let best = Infinity;
+    for (let dy = gy - S; dy <= gy + S; dy++) for (let dx = gx - S; dx <= gx + S; dx++) {
+      if (by + dy < 0 || by + BS + dy > SIG_H || bx + dx < 0 || bx + BS + dx > SIG_W) continue;
+      let e = 0; for (let y = by; y < by + BS; y++) { const ra = y * SIG_W, rb = (y + dy) * SIG_W + dx; for (let x = bx; x < bx + BS; x++) e += Math.abs(a[ra + x] - b[rb + x]); }
+      if (e < best) best = e;
+    }
+    res.push(best / (BS * BS) / (ea + 0.3));
+  }
+  if (res.length < 6) return 0;
+  res.sort((p, q) => p - q);
+  const p85 = res[Math.floor(res.length * 0.85)];
+  return Math.max(0, 1 - p85);
+}
+async function sigOfImg(id) { const im = await loadImage(await getImg(id)); return sigOf(im); }
 async function capture(manual) {
   const v = CAM.video; if (!v || !v.videoWidth || CAM.busy) return; CAM.busy = true;
   try {
     const g = guideRect(v.videoWidth, v.videoHeight), k = Math.min(1, 1800 / g.h);
+    const sig = sigOf(v, g.x, g.y, g.w, g.h);
+    if (!manual) {
+      /* prise automatique : jamais deux photos coup sur coup, jamais la même page que la photo précédente */
+      if (CAM.lastAt && Date.now() - CAM.lastAt < 1500) { CAM.still = 0; return; }
+      if (CAM.lastSig && !UI.retake && sigSim(sig, CAM.lastSig) >= DUP_LIVE) { CAM.armed = false; CAM.disturbed = false; CAM.bigMoves = 0; CAM.peak = false; CAM.still = 0; CAM.lastCap = CAM.prev; CAM.dupHold = Date.now(); return; }
+    }
+    CAM.lastSig = sig; CAM.lastAt = Date.now();
     const c = document.createElement('canvas'); c.width = Math.round(g.w * k); c.height = Math.round(g.h * k);
     const x = c.getContext('2d'); x.drawImage(v, g.x, g.y, g.w, g.h, 0, 0, c.width, c.height);
     if (SET.levels) autoLevels(x, c.width, c.height);
     const data = c.toDataURL('image/jpeg', 0.85);
     const f = $('#flash'); if (f) { f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 60); }
     beep();
-    CAM.lastCap = CAM.prev; CAM.armed = false; CAM.disturbed = false; CAM.still = 0;
+    CAM.lastCap = CAM.prev; CAM.armed = false; CAM.disturbed = false; CAM.bigMoves = 0; CAM.peak = false; CAM.still = 0;
     await addPage(data);
   } catch (e) { toast('Photo impossible : ' + e.message, 'err'); }
   finally { CAM.busy = false; }
@@ -929,7 +990,7 @@ async function undoCapture() {
   const C = CUR.copies, last = C[C.length - 1]; if (!last) return;
   if (last.closed && last.pages.length) { last.closed = false; updateScanHead(); return toast('« Copie suivante » annulé'); }
   const id = last.pages.pop(); await delImg(id); if (!last.pages.length) C.pop();
-  CAM.lastCap = null; CAM.armed = true; saveCur(); updateScanHead(); renderThumbs(); toast('Dernière photo supprimée');
+  CAM.lastCap = null; CAM.lastSig = null; CAM.armed = true; saveCur(); updateScanHead(); renderThumbs(); toast('Dernière photo supprimée');
 }
 function nextCopy() { const last = CUR.copies[CUR.copies.length - 1]; if (!last || !last.pages.length) return toast('Aucune copie en cours'); last.closed = true; CAM.armed = true; CAM.lastCap = null; saveCur(); updateScanHead(); toast('Copie suivante : présente le recto'); }
 function toggleAuto() { SET.autoOff = !SET.autoOff; saveSet(); const b = event && event.target; if (b) b.textContent = SET.autoOff ? '✋ Manuel' : '🤖 Auto'; toast(SET.autoOff ? 'Prise manuelle (bouton rouge)' : 'Prise automatique'); }
@@ -945,13 +1006,47 @@ async function clearScan() {
   for (const c of CUR.copies) for (const p of c.pages) await delImg(p);
   CUR.copies = []; CUR.maskSet = false; saveCur(); render();
 }
-function finishScan() {
+async function finishScan(skipDup) {
   stopCam();
+  if (!skipDup && await dupCheck()) return;
   if (window.SAFARI_SCAN) return exportScanZip();
   if (!CUR.maskSet) return editMask(null, true, () => go('assoc'));
   go('assoc');
 }
 
+/* Vérification à la fin du scan : pages consécutives identiques (photo prise deux fois) → proposition de suppression,
+   les pages suivantes reprennent leur place (recto/verso) dans les bonnes copies. */
+function flatPages() { const out = []; CUR.copies.forEach((c, ci) => c.pages.forEach((p, pi) => out.push({ p, ci, pi, end: pi === c.pages.length - 1 && c.closed && c.pages.length < num(CUR.settings.pages, 2) }))); return out; }
+async function findDups() {
+  const F = flatPages(), out = []; let prev = null;
+  toast('Recherche des pages scannées deux fois…', 'info', 30000);
+  for (let i = 0; i < F.length; i++) { const sg = await sigOfImg(F[i].p); if (prev) { const sm = sigSim(prev, sg); if (sm >= DUP_SIM) out.push({ i, sm }); } prev = sg; }
+  return out;
+}
+async function dupCheck() {
+  if (CUR.copies.length < 1) return false;
+  let D; try { D = await findDups(); } catch (e) { return false; }
+  if (!D.length) { toast('Aucune page en double ✅', 'ok', 2000); return false; }
+  toast(`${D.length} doublon(s) possible(s)`, 'warn', 1500);
+  const F = flatPages(), lab = f => `copie ${f.ci + 1} ${CUR.settings.pages == 2 ? (f.pi ? 'verso' : 'recto') : 'p.' + (f.pi + 1)}`;
+  openModal(`<div class="text-xl font-extrabold">⚠️ ${D.length} page(s) scannée(s) deux fois ?</div>
+   <div class="text-sm text-slate-600 mt-1">Ces photos se suivent et se ressemblent beaucoup. Supprime le doublon : les pages suivantes reprennent leur place (recto/verso) dans les bonnes copies.</div>
+   <div class="grid gap-3 mt-3">${D.map(d => `<div class="bg-white border rounded-xl p-2"><div class="grid grid-cols-2 gap-2">
+     <div class="text-center"><img data-img="${F[d.i - 1].p}" class="w-full rounded border"><div class="text-xs text-slate-500">${lab(F[d.i - 1])}</div></div>
+     <div class="text-center"><img data-img="${F[d.i].p}" class="w-full rounded border"><div class="text-xs text-slate-500">${lab(F[d.i])}</div></div></div>
+     <div class="flex gap-2 justify-end mt-2"><span class="text-xs text-slate-500 flex-1 self-center">ressemblance ${Math.round(d.sm * 100)} %</span><button class="btn dang" onclick="dropPage('${F[d.i].p}')">🗑 Supprimer la 2e photo</button></div></div>`).join('')}</div>
+   <div class="flex gap-2 justify-end mt-3"><button class="btn" onclick="closeModal();finishScan(true)">Ce ne sont pas des doublons, continuer</button></div>`);
+  hydrate(); return true;
+}
+async function dropPage(pid) {
+  const P = num(CUR.settings.pages, 2), F = flatPages().filter(f => f.p !== pid), old = CUR.copies;
+  /* on reconstruit les copies dans l'ordre, en gardant les « copie suivante » (copies plus courtes) */
+  const C = []; let cur = null;
+  F.forEach(f => { if (!cur || cur.pages.length >= P) { cur = { id: uid(), pages: [], studentId: null, status: 'pending' }; C.push(cur); } cur.pages.push(f.p); if (f.end) { cur.closed = true; cur = null; } });
+  C.forEach((c, i) => { const o = old[i]; if (o) { c.id = o.id; c.mask = o.mask; c.label = o.label; } });
+  await delImg(pid); CUR.copies = C; await saveCur(true); toast('Doublon supprimé ✅', 'ok');
+  closeModal(); if (!(await dupCheck())) finishScan(true);
+}
 /* ---------------- Scan dans Safari (contournement du bug caméra d'iOS 16 dans les applis de l'écran d'accueil) ----------------
    Sur iPad (iOS 16), la caméra est coupée en moins d'une seconde dans une appli web lancée depuis l'écran d'accueil,
    alors qu'elle marche dans Safari. Safari et l'icône ne partagent pas leurs données : le scan se fait donc dans Safari
