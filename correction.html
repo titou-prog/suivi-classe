@@ -103,7 +103,7 @@ function toast(msg, kind = 'info', ms = 2800) {
 
 /* ---------------- Réglages du module ---------------- */
 const SKEY = 'correc_settings';
-const DEF_SET = { claudeModel: '', geminiModel: '', attachCorrige: true, seuil: 0.7, sens: 3, sound: false, levels: true, stepPts: 0.5, parallel: 2, pages: 2, noteSur: 20, arrondi: 0.5, nameOrder: 'prenom-nom', order: 'alpha' };
+const DEF_SET = { claudeModel: '', geminiModel: '', attachCorrige: true, seuil: 0.7, sens: 3, sound: false, levels: true, fine: true, sharpCheck: true, stepPts: 0.5, parallel: 2, pages: 2, noteSur: 20, arrondi: 0.5, nameOrder: 'prenom-nom', order: 'alpha' };
 let SET = (() => { try { return Object.assign({}, DEF_SET, JSON.parse(localStorage.getItem(SKEY) || '{}')); } catch (e) { return Object.assign({}, DEF_SET); } })();
 if (!SET.v || SET.v < 2) { SET.sound = false; SET.v = 2; try { localStorage.setItem(SKEY, JSON.stringify(SET)); } catch (e) {} } /* V56 : bip coupé par défaut (il peut couper la caméra) */
 function saveSet() { try { localStorage.setItem(SKEY, JSON.stringify(SET)); } catch (e) {} }
@@ -288,7 +288,7 @@ const GEM_FALLBACK = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-l
 async function callGemini(system, parts, maxTokens) {
   const c = aiCfg(); if (!c.gKey) throw new Error('clé Gemini manquante (Classline › Réglages › Clé IA)');
   const gp = parts.map(p => p.type === 'text' ? { text: p.text } : { inline_data: { mime_type: p.type === 'pdf' ? 'application/pdf' : (p.mime || 'image/jpeg'), data: p.data } });
-  const body = json => JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: gp }], generationConfig: Object.assign({ temperature: 0.1, maxOutputTokens: maxTokens || 8192 }, json ? { responseMimeType: 'application/json' } : {}) });
+  const body = json => JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: gp }], generationConfig: Object.assign({ temperature: 0.1, maxOutputTokens: maxTokens || 8192 }, json ? { responseMimeType: 'application/json' } : {}, !UI.noMediaRes && parts.some(p => p.type === 'image') ? { mediaResolution: 'MEDIA_RESOLUTION_HIGH' } : {}) }); /* images lues en haute définition */
   const queue = [c.gModel, ...GEM_FALLBACK.filter(m => m !== c.gModel)]; let last = '';
   for (const model of queue) {
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -312,6 +312,7 @@ async function callGemini(system, parts, maxTokens) {
         logRun(`⏳ Limite Google atteinte, pause ${Math.round(wait)} s…`); await sleep(wait * 1000); continue;
       }
       if ([500, 502, 503, 504].includes(res.status) || /overloaded|high demand|UNAVAILABLE/i.test(msg)) { await sleep(2500 * (attempt + 1)); continue; }
+      if (res.status === 400 && !UI.noMediaRes && /media_?resolution/i.test(msg)) { UI.noMediaRes = true; continue; }
       if (res.status === 404 || res.status === 400 && /not found|not supported/i.test(msg)) break;
       throw new Error(msg);
     }
@@ -356,6 +357,8 @@ function sysCopie(ev) {
 Règles :
 - La zone du nom de l'élève a été volontairement masquée (rectangle(s) noir(s), en haut et parfois en bas à droite). N'essaie jamais d'identifier l'élève et ne recopie aucun nom. Si ce rectangle cache aussi une partie d'une réponse, corrige ce qui reste visible, mets l'alerte « réponse en partie sous le rectangle noir » à cette question et ajoute « rectangle noir sur une réponse » dans pages_problemes.
 - Pour chaque question du barème, trouve la réponse de l'élève sur les pages, transcris-la brièvement ("reponse") puis attribue les points selon "attendu" et "criteres" (points partiels autorisés, par pas de ${ev.settings.arrondi <= 0.25 ? '0,25' : '0,5'}). Ne dépasse jamais le maximum de la question.
+- Chaque page est envoyée entière, puis (souvent) en deux moitiés agrandies : sers-toi des moitiés pour lire les détails, mais ne compte jamais deux fois la même réponse.
+- Grilles (mots croisés, mots fléchés, tableaux à cases) : lis la grille CASE PAR CASE, une lettre par case. Les mots VERTICAUX se lisent de haut en bas : suis la colonne lettre après lettre sans sauter de case. Repère chaque mot par son numéro et sa définition, compte ses cases, et vérifie les lettres communes aux mots horizontaux et verticaux qui se croisent. Compare lettre à lettre avec l'attendu ; transcris le mot lu en MAJUSCULES dans "reponse". Une lettre douteuse (mal formée, débordant de la case) : confiance < 0,7 et alerte « lettre douteuse : … ». Ne déduis pas une lettre de la réponse attendue : écris ce que l'élève a réellement écrit.
 - Orthographe : ne pénalise que si le barème le demande. Accepte les formulations équivalentes correctes.
 - "confiance" (0 à 1) : ta certitude sur les points attribués. Mets moins de 0,7 si l'écriture est difficile à lire, la réponse ambiguë, partiellement hors du cadre, raturée, ou si tu n'es pas sûr de l'avoir trouvée.
 - "alerte" : chaîne vide si tout va bien ; sinon une raison courte pour le professeur (ex. « écriture illisible », « réponse coupée en bas de page », « question introuvable », « réponse barrée », « page floue »).
@@ -870,11 +873,11 @@ function drawOverlay(g, prog) {
   x.lineWidth = 5 * (window.devicePixelRatio || 1); x.strokeStyle = prog > 0 ? `rgba(34,197,94,${0.5 + prog / 2})` : 'rgba(255,255,255,.85)';
   x.strokeRect(g.x * k, g.y * k, g.w * k, g.h * k);
   if (prog > 0) { x.strokeStyle = '#22c55e'; x.lineWidth = 9 * (window.devicePixelRatio || 1); x.beginPath(); x.moveTo(g.x * k, (g.y + g.h) * k); x.lineTo((g.x + g.w * prog) * k, (g.y + g.h) * k); x.stroke(); }
-  const msg = SET.autoOff ? 'Mode manuel : touche le bouton rouge' : CAM.dupHold && Date.now() - CAM.dupHold < 2500 ? 'Même page que la photo d’avant : retourne la feuille' : !CAM.armed ? 'Retourne la feuille ou passe à la suivante' : CAM.bright <= 60 ? 'Pas de feuille (ou trop sombre)' : CAM.texture <= 0.35 ? 'Page vide ? Touche le bouton rouge' : prog > 0 ? 'Ne bouge plus…' : (CAM.motion || 0) > SENS[clamp(SET.sens | 0, 1, 5)].still * (CAM.kC || 1) * 2 ? 'Tiens l’iPad immobile' : 'Présente la feuille dans le cadre';
+  const msg = SET.autoOff ? 'Mode manuel : touche le bouton rouge' : CAM.blurHold && Date.now() - CAM.blurHold < 1800 ? 'Image floue : ne bouge plus (ou éloigne un peu l’iPad)' : CAM.dupHold && Date.now() - CAM.dupHold < 2500 ? 'Même page que la photo d’avant : retourne la feuille' : !CAM.armed ? 'Retourne la feuille ou passe à la suivante' : CAM.bright <= 60 ? 'Pas de feuille (ou trop sombre)' : CAM.texture <= 0.35 ? 'Page vide ? Touche le bouton rouge' : prog > 0 ? 'Ne bouge plus…' : (CAM.motion || 0) > SENS[clamp(SET.sens | 0, 1, 5)].still * (CAM.kC || 1) * 2 ? 'Tiens l’iPad immobile' : 'Présente la feuille dans le cadre';
   const fs = 20 * (window.devicePixelRatio || 1); x.font = `700 ${fs}px -apple-system,system-ui,sans-serif`; x.textAlign = 'center';
   const tw = x.measureText(msg).width + fs; x.fillStyle = 'rgba(15,23,42,.8)'; x.fillRect(c.width / 2 - tw / 2, fs * 0.5, tw, fs * 1.7);
   x.fillStyle = '#fff'; x.fillText(msg, c.width / 2, fs * 1.75);
-  if (SET.camDebug) { const f2 = 12 * (window.devicePixelRatio || 1); x.font = `600 ${f2}px ui-monospace,monospace`; x.fillStyle = 'rgba(255,255,255,.8)'; x.fillText(`lum ${Math.round(CAM.bright)} · traits ${(CAM.texture || 0).toFixed(2)} · mvt ${(CAM.motion || 0).toFixed(1)}/${(SENS[clamp(SET.sens | 0, 1, 5)].still * (CAM.kC || 1)).toFixed(1)} · ${CAM.vw}×${CAM.vh} · écart ${CAM.fromLast > 200 ? '–' : (CAM.fromLast || 0).toFixed(1)} · ${CAM.armed ? 'armé' : 'attente'}`, c.width / 2, c.height - f2); }
+  if (SET.camDebug) { const f2 = 12 * (window.devicePixelRatio || 1); x.font = `600 ${f2}px ui-monospace,monospace`; x.fillStyle = 'rgba(255,255,255,.8)'; x.fillText(`lum ${Math.round(CAM.bright)} · traits ${(CAM.texture || 0).toFixed(2)} · mvt ${(CAM.motion || 0).toFixed(1)}/${(SENS[clamp(SET.sens | 0, 1, 5)].still * (CAM.kC || 1)).toFixed(1)} · ${CAM.vw}×${CAM.vh} · net ${CAM.sharp != null ? CAM.sharp.toFixed(1) + '/' + (CAM.sharpThr || SHARP_MIN).toFixed(1) : '–'} · écart ${CAM.fromLast > 200 ? '–' : (CAM.fromLast || 0).toFixed(1)} · ${CAM.armed ? 'armé' : 'attente'}`, c.width / 2, c.height - f2); }
 }
 function beep() { if (!SET.sound || !CAM.audio) return; CAM.beeped = true; try { const a = CAM.audio, o = a.createOscillator(), g = a.createGain(); o.frequency.value = 1180; g.gain.setValueAtTime(0.25, a.currentTime); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.15); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + 0.16); } catch (e) {} }
 function autoLevels(ctx, w, h) {
@@ -935,6 +938,24 @@ function sigSim(a, b) {
   const p85 = res[Math.floor(res.length * 0.85)];
   return Math.max(0, 1 - p85);
 }
+/* Netteté = force moyenne des contours fins (laplacien) sur une image réduite à 480 px de large, rapportée au contraste.
+   Une photo floue (iPad qui bouge, mise au point ratée) a des contours mous : valeur basse. */
+const SHARP_MIN = 5;
+function sharpness(src) {
+  const W = 480, H = Math.round(480 * src.height / src.width), c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0, W, H);
+  const d = x.getImageData(0, 0, W, H).data, L = new Float32Array(W * H);
+  for (let i = 0; i < L.length; i++) L[i] = d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114;
+  const vals = [];
+  for (let y = 2; y < H - 2; y += 1) for (let xx = 2; xx < W - 2; xx += 1) { const i = y * W + xx; const l = Math.abs(4 * L[i] - L[i - 1] - L[i + 1] - L[i - W] - L[i + W]); if (l > 4) vals.push(l); }
+  if (vals.length < 200) return 0;
+  vals.sort((a, b) => b - a); const top = vals.slice(0, Math.max(200, Math.floor(vals.length * 0.02)));
+  /* rapporté au contraste de la page (écart entre encre et papier) : une photo sombre mais nette reste « nette » */
+  const hist = new Uint32Array(256); for (let i = 0; i < L.length; i += 3) hist[L[i] | 0]++;
+  const n = Math.ceil(L.length / 3); let acc = 0, lo = 0, hi = 255; for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= n * 0.005) { lo = v; break; } }
+  acc = 0; for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc >= n * 0.005) { hi = v; break; } }
+  return top.reduce((a, b) => a + b, 0) / top.length / Math.max(30, hi - lo) * 10; /* 2 % des contours les plus nets */
+}
 async function sigOfImg(id) { const im = await loadImage(await getImg(id)); return sigOf(im); }
 async function capture(manual) {
   const v = CAM.video; if (!v || !v.videoWidth || CAM.busy) return; CAM.busy = true;
@@ -946,9 +967,26 @@ async function capture(manual) {
       if (CAM.lastAt && Date.now() - CAM.lastAt < 1500) { CAM.still = 0; return; }
       if (CAM.lastSig && !UI.retake && sigSim(sig, CAM.lastSig) >= DUP_LIVE) { CAM.armed = false; CAM.disturbed = false; CAM.bigMoves = 0; CAM.peak = false; CAM.still = 0; CAM.lastCap = CAM.prev; CAM.dupHold = Date.now(); return; }
     }
+    /* netteté : on garde la plus nette de 4 images prises à ~0,1 s d'intervalle, et on refuse une photo floue */
+    let c = null, best = -1;
+    for (let t = 0; t < (SET.sharpCheck ? 4 : 1); t++) {
+      if (t) await sleep(90);
+      const cc = document.createElement('canvas'); cc.width = Math.round(g.w * k); cc.height = Math.round(g.h * k);
+      cc.getContext('2d').drawImage(v, g.x, g.y, g.w, g.h, 0, 0, cc.width, cc.height);
+      const sh = SET.sharpCheck ? sharpness(cc) : 1; if (sh > best) { best = sh; c = cc; }
+    }
+    CAM.sharp = best;
+    if (SET.sharpCheck) {
+      const H = CAM.sharpHist || (CAM.sharpHist = []), med = H.length >= 3 ? H.slice().sort((a, b) => a - b)[H.length >> 1] : 0;
+      const thr = Math.max(SHARP_MIN, med * 0.6); CAM.sharpThr = thr;
+      if (best < thr) {
+        if (!manual && (CAM.blurTries = (CAM.blurTries || 0) + 1) < 4) { CAM.still = 0; CAM.blurHold = Date.now(); return; }
+        toast('⚠️ Photo floue : si le texte est difficile à lire, touche « Annuler la dernière » et reprends-la', 'warn', 5000);
+      }
+      CAM.blurTries = 0; H.push(best); if (H.length > 9) H.shift();
+    }
     CAM.lastSig = sig; CAM.lastAt = Date.now();
-    const c = document.createElement('canvas'); c.width = Math.round(g.w * k); c.height = Math.round(g.h * k);
-    const x = c.getContext('2d'); x.drawImage(v, g.x, g.y, g.w, g.h, 0, 0, c.width, c.height);
+    const x = c.getContext('2d');
     if (SET.levels) autoLevels(x, c.width, c.height);
     const data = c.toDataURL('image/jpeg', 0.85);
     const f = $('#flash'); if (f) { f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 60); }
@@ -1341,6 +1379,16 @@ async function nameCrop(copy) {
   c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, c.width, c.height);
   copy.crop = c.toDataURL('image/jpeg', 0.8); return copy.crop;
 }
+/* Lecture fine : page coupée en deux moitiés qui se chevauchent, agrandies (l'IA lit mieux les petites lettres des grilles) */
+async function halves(src) {
+  const im = await loadImage(src), W = im.naturalWidth, H = im.naturalHeight, out = [];
+  for (const [a, b] of [[0, 0.56], [0.44, 1]]) {
+    const sh = (b - a) * H, k = Math.min(2.2, 2000 / Math.max(W, sh)), c = document.createElement('canvas');
+    c.width = Math.round(W * k); c.height = Math.round(sh * k); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+    x.drawImage(im, 0, a * H, W, sh, 0, 0, c.width, c.height); out.push(c.toDataURL('image/jpeg', 0.88));
+  }
+  return out;
+}
 async function maskedPage(copy, pageIdx) {
   const src = await getImg(copy.pages[pageIdx]); const m = maskOf(copy);
   const zones = [];
@@ -1436,7 +1484,9 @@ async function correctCopy(copy) {
   for (let p = 0; p < copy.pages.length; p++) {
     const lab = ev.settings.pages == 2 ? (p === 0 ? 'recto' : p === 1 ? 'verso' : 'page ' + (p + 1)) : 'page ' + (p + 1);
     parts.push({ type: 'text', text: `COPIE DE L’ÉLÈVE — ${lab} :` });
-    parts.push({ type: 'image', mime: 'image/jpeg', data: b64of(await maskedPage(copy, p)) });
+    const mp = await maskedPage(copy, p);
+    parts.push({ type: 'image', mime: 'image/jpeg', data: b64of(mp) });
+    if (SET.fine) { const [h1, h2] = await halves(mp); parts.push({ type: 'text', text: `(${lab} — moitié HAUTE agrandie, pour lire les détails)` }, { type: 'image', mime: 'image/jpeg', data: b64of(h1) }, { type: 'text', text: `(${lab} — moitié BASSE agrandie)` }, { type: 'image', mime: 'image/jpeg', data: b64of(h2) }); }
   }
   parts.push({ type: 'text', text: `Corrige cette copie. Les identifiants de questions à utiliser sont : ${ev.bareme.questions.map(q => '"' + q.id + '"').join(', ')}. Réponds avec le JSON demandé.` });
   const o = parseJSON(await callAI(sysCopie(ev), parts, 8000));
@@ -1609,7 +1659,8 @@ function vNotes() {
    ${nCheck ? `<div class="card bg-amber-50 border-amber-300 text-sm noprint">⚠️ ${nCheck} note(s) encore à vérifier ou non corrigée(s). Tu peux exporter quand même, ou passer par le <button class="underline font-bold" onclick="go('report')">rapport</button>.</div>` : ''}
    ${orphans.length ? `<div class="card bg-red-50 border-red-300 text-sm noprint">👤 ${orphans.length} copie(s) sans élève associé : elles ne figurent pas dans la liste. <button class="underline font-bold" onclick="go('assoc')">Associer</button></div>` : ''}
    <div class="card noprint flex gap-2 flex-wrap">
-    <button class="btn pri" onclick="copyNotes('pronote')">📋 Copier les notes (colonne Pronote)</button>
+    <button class="btn pri" onclick="sendPronote()">📤 Saisir dans Pronote (favori)</button>
+    <button class="btn" onclick="copyNotes('pronote')">📋 Copier les notes (colonne Pronote)</button>
     <button class="btn" onclick="copyNotes('table')">📋 Copier le tableau Prénom N. + note</button>
     <button class="btn" onclick="downloadCsv(false)">⬇️ CSV</button>
     <button class="btn" onclick="downloadCsv(true)">⬇️ CSV détaillé (par question)</button>
@@ -1627,6 +1678,25 @@ function vNotes() {
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); return true; }
   catch (e) { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (_) {} ta.remove(); return ok; }
+}
+/* Envoi vers Pronote : les notes (avec le nom complet, pour retrouver chaque élève dans la liste de Pronote) sont mises
+   dans le presse-papiers de l'iPad ; le favori « Remplir CDT », touché dans Pronote › Notes › Saisie des notes,
+   les lit et remplit la colonne du devoir. Rien ne passe par Internet. */
+async function sendPronote() {
+  const { rows } = noteRows(), S = students(), byId = {}; S.forEach(s => byId[s.id] = s);
+  const notes = rows.map(r => ({ n: (byId[r.id] || {}).name || r.label, s: r.label, v: r.note === 'Abs' ? 'Abs' : r.note === '' ? '' : fmtN(r.note) }));
+  const p = { sc: 'notes', v: 1, title: CUR.title || 'Évaluation', cls: className(CUR), sur: num(CUR.settings.noteSur, 20), at: new Date().toLocaleString('fr-FR'), notes };
+  const ok = await copyText(JSON.stringify(p)); CUR.exported = true; saveCur();
+  if (!ok) return toast('Copie impossible', 'err');
+  openModal(`<div class="text-xl font-extrabold">📤 Saisir les notes dans Pronote</div>
+   <div class="text-sm text-slate-600 mt-1">${notes.filter(n => n.v !== '').length} note(s) prête(s) (sur ${fmtN(p.sur)}). Elles restent sur l’iPad : le favori les colle directement dans Pronote.</div>
+   <ol class="list-decimal ml-5 mt-3 grid gap-2 text-[15px]">
+    <li>Dans Safari, ouvre <b>Pronote › Notes › Saisie des notes</b> et choisis la classe <b>${esc(className(CUR))}</b>.</li>
+    <li><b>Crée le devoir</b> si ce n’est pas fait (date, <b>noté sur ${fmtN(p.sur)}</b>, coefficient) : sa colonne apparaît.</li>
+    <li>Touche le favori <b>« Remplir CDT »</b> : il reconnaît les notes, tu touches la <b>colonne du devoir</b>, puis <b>⚡ Saisir toutes les notes</b> (ou d’abord « Tester sur 1 élève »).</li>
+    <li>Vérifie la colonne dans Pronote. Les notes déjà présentes ne sont pas remplacées (sauf si tu coches l’option).</li></ol>
+   <div class="text-xs text-slate-500 mt-3">Si le favori dit « Ce n’est pas un envoi de Classline », touche de nouveau ce bouton puis le favori.</div>
+   <div class="flex justify-end mt-3"><button class="btn pri" onclick="closeModal()">OK</button></div>`);
 }
 async function copyNotes(kind) {
   const { rows } = noteRows();
@@ -1668,6 +1738,8 @@ function vSettings() {
     <label class="block mt-1"><span class="text-sm font-bold">Prise automatique</span>${sel('sens', [[1, 'Très patiente (feuille parfaitement immobile)'], [2, 'Patiente'], [3, 'Normale'], [4, 'Rapide'], [5, 'Très rapide (support fixe conseillé)']])}</label>
     ${chk('sound', 'Bip à chaque photo <span class="text-xs text-slate-500">(sur certains iPad, le son coupe la caméra : il se désactive alors tout seul)</span>')}
     ${chk('levels', 'Améliorer le contraste des photos (écriture plus lisible)')}
+    ${chk('sharpCheck', 'Vérifier la netteté au moment du scan (refuse les photos floues)')}
+    ${chk('fine', 'Lecture fine : l’IA reçoit aussi chaque page en 2 moitiés agrandies <span class="text-xs text-slate-500">(mots croisés, grilles, petite écriture — plus lent, plus de quota)</span>')}
     ${chk('camDebug', 'Afficher les mesures de la prise automatique sur l’image <span class="text-xs text-slate-500">(pour comprendre pourquoi elle ne se déclenche pas)</span>')}
     <div class="text-lg font-extrabold mt-4">✍️ Correction et notes</div>
     <label class="block mt-1"><span class="text-sm font-bold">Pas des boutons + / − dans le rapport</span>${sel('stepPts', [[0.25, '0,25 point'], [0.5, '0,5 point'], [1, '1 point']])}</label>
