@@ -863,6 +863,8 @@ function tickCam() {
     if (motion > P.depart * kC) CAM.peak = true;
     CAM.bigMoves = motion > P.still * kC * 2 ? (CAM.bigMoves || 0) + motion : (CAM.bigMoves || 0) * 0.7;
     if ((CAM.peak && CAM.bigMoves > P.depart * kC * 2.2) || bright < 50 || edge < 0.2) CAM.disturbed = true;
+    /* feuille changée en douceur (pas de grand mouvement vu) : image nettement différente de la dernière photo et stable */
+    if (!CAM.disturbed) { CAM.changed = (fromLast > P.depart * 0.5 * kC && motion < P.still * kC) ? (CAM.changed || 0) + 1 : 0; if (CAM.changed >= 6) CAM.disturbed = true; }
     /* réarmé : il y a eu un grand mouvement (ou un net changement), l'image s'est stabilisée et ce n'est plus la page de la dernière photo */
     if (CAM.disturbed && motion < P.still * kC && fromLast > P.depart * 0.25 * kC) { CAM.armed = true; CAM.still = 0; }
   }
@@ -945,8 +947,12 @@ function sigSim(a, b) {
   }
   if (res.length < 6) return 0;
   res.sort((p, q) => p - q);
-  const p85 = res[Math.floor(res.length * 0.85)];
-  return Math.max(0, 1 - p85);
+  sigSim.last = res;
+  /* Même page : TOUS les blocs se retrouvent. Copies différentes d'une même fiche : la plupart des blocs (texte imprimé)
+     se retrouvent, mais ceux où l'élève a écrit, non. On regarde donc les blocs les moins ressemblants (les 4 % pires),
+     pas la moyenne : quelques mots différents suffisent à dire « autre copie ». */
+  const worst = res[Math.min(res.length - 1, Math.floor(res.length * 0.96))];
+  return Math.max(0, 1 - worst);
 }
 /* Netteté = force moyenne des contours fins (laplacien) sur une image réduite à 480 px de large, rapportée au contraste.
    Une photo floue (iPad qui bouge, mise au point ratée) a des contours mous : valeur basse. */
@@ -971,11 +977,11 @@ async function capture(manual) {
   const v = CAM.video; if (!v || !v.videoWidth || CAM.busy) return; CAM.busy = true;
   try {
     const g = guideRect(v.videoWidth, v.videoHeight), k = Math.min(1, 1800 / g.h);
-    const sig = sigOf(v, g.x, g.y, g.w, g.h);
     if (!manual) {
       /* prise automatique : jamais deux photos coup sur coup, jamais la même page que la photo précédente */
       if (CAM.lastAt && Date.now() - CAM.lastAt < 1500) { CAM.still = 0; return; }
-      if (CAM.lastSig && !UI.retake && sigSim(sig, CAM.lastSig) >= DUP_LIVE) { CAM.armed = false; CAM.disturbed = false; CAM.bigMoves = 0; CAM.peak = false; CAM.still = 0; CAM.lastCap = CAM.prev; CAM.dupHold = Date.now(); return; }
+      /* (plus de refus « même page que la photo d'avant » : sur des copies d'une même fiche, l'appli croyait à tort que
+         c'était la même page et sautait des copies. Les pages en trop ou manquantes sont retrouvées à la fin grâce aux noms.) */
     }
     /* netteté : on garde la plus nette de 4 images prises à ~0,1 s d'intervalle, et on refuse une photo floue */
     let c = null, best = -1;
@@ -995,13 +1001,13 @@ async function capture(manual) {
       }
       CAM.blurTries = 0; H.push(best); if (H.length > 9) H.shift();
     }
-    CAM.lastSig = sig; CAM.lastAt = Date.now();
+    CAM.lastAt = Date.now();
     const x = c.getContext('2d');
     if (SET.levels) autoLevels(x, c.width, c.height);
     const data = c.toDataURL('image/jpeg', 0.85);
     const f = $('#flash'); if (f) { f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 60); }
     beep();
-    CAM.lastCap = CAM.prev; CAM.armed = false; CAM.disturbed = false; CAM.bigMoves = 0; CAM.peak = false; CAM.still = 0;
+    CAM.lastCap = CAM.prev; CAM.armed = false; CAM.disturbed = false; CAM.bigMoves = 0; CAM.peak = false; CAM.changed = 0; CAM.still = 0;
     await addPage(data);
   } catch (e) { toast('Photo impossible : ' + e.message, 'err'); }
   finally { CAM.busy = false; }
@@ -1057,52 +1063,81 @@ async function clearScan() {
 }
 async function finishScan(skipDup) {
   stopCam();
-  if (!skipDup && await dupCheck()) return;
+  if (!skipDup && CUR.maskSet && await dupCheck()) return;
   if (window.SAFARI_SCAN) return exportScanZip();
-  if (!CUR.maskSet) return editMask(null, true, () => go('assoc'));
+  if (!CUR.maskSet) return editMask(null, true, () => finishScan());
   go('assoc');
 }
 
 /* Vérification à la fin du scan : pages consécutives identiques (photo prise deux fois) → proposition de suppression,
    les pages suivantes reprennent leur place (recto/verso) dans les bonnes copies. */
 function flatPages() { const out = []; CUR.copies.forEach((c, ci) => c.pages.forEach((p, pi) => out.push({ p, ci, pi, end: pi === c.pages.length - 1 && c.closed && c.pages.length < num(CUR.settings.pages, 2) }))); return out; }
-/* Doublons : (1) une page prise deux fois de suite → tout se décale ; (2) une copie entière scannée deux fois
-   (recto, verso, puis encore recto, verso) → rien ne se décale, mais deux copies identiques. */
-async function findDups() {
-  const F = flatPages(), out = [], sig = [];
-  toast('Recherche des pages et copies scannées deux fois…', 'info', 30000);
-  for (let i = 0; i < F.length; i++) sig.push(await sigOfImg(F[i].p));
-  for (let i = 1; i < F.length; i++) { const sm = sigSim(sig[i - 1], sig[i]); if (sm >= DUP_SIM) out.push({ kind: 'page', i, sm }); }
-  /* copie entière : chaque page ressemble à la même page de l'une des 3 copies précédentes */
-  const C = CUR.copies, start = []; let k = 0; C.forEach(c => { start.push(k); k += c.pages.length; });
-  for (let a = 1; a < C.length; a++) for (let b = Math.max(0, a - 3); b < a; b++) {
-    const n = Math.min(C[a].pages.length, C[b].pages.length); if (!n) continue;
-    let mn = 1, tot = 0; for (let p = 0; p < n; p++) { const sm = sigSim(sig[start[b] + p], sig[start[a] + p]); mn = Math.min(mn, sm); tot += sm; }
-    if (mn >= DUP_SIM && tot / n >= 0.55 && !out.some(o => o.kind === 'copy' && o.a === a)) out.push({ kind: 'copy', a, b, sm: tot / n });
-  }
-  /* une page en double fait partie d'une copie en double : on ne garde que « copie en double » */
-  return out.filter(o => o.kind === 'copy' || !out.some(c => c.kind === 'copy' && start[c.a] <= o.i && o.i < start[c.a] + C[c.a].pages.length));
+/* ---------- Vérification de l'ordre des pages PAR LES NOMS (et non plus par la ressemblance des images : des copies
+   d'une même fiche se ressemblent trop, l'appli voyait de faux doublons).
+   L'IA regarde, sur CHAQUE page, la zone du nom (cadre orange) : nom écrit → c'est un recto (début de copie), sinon
+   c'est une page suivante (verso). Les copies sont alors reconstituées : une photo oubliée ou prise deux fois ne
+   décale plus tout. Deux copies au même nom = copie scannée deux fois. ---------- */
+const SYS_PAGES = `Chaque image numérotée est un petit morceau d'une page de copie : l'endroit où, sur la PREMIÈRE page d'une copie, l'élève écrit son nom et son prénom.
+Pour chaque image :
+- "nom" : true si un nom ou un prénom d'élève est écrit à la main à cet endroit ; false sinon (page suivante / verso, zone vide, ou autre contenu comme une question ou une grille).
+- "texte" : le nom et le prénom manuscrits, recopiés exactement (accents, traits d'union), dans l'ordre écrit ; "" s'il n'y en a pas ou si c'est illisible. Ignore le texte imprimé (« Nom : », « Prénom : », « Classe »…), la classe et la date.
+N'invente rien. Réponds uniquement avec un JSON valide : {"pages":[{"n":1,"nom":true,"texte":"Léa CARON"}]}`;
+async function zoneCrop(pid) {
+  const z = CUR.settings.mask; const im = await loadImage(await getImg(pid));
+  const W = im.naturalWidth, H = im.naturalHeight, pad = 0.01;
+  const x = clamp(z.x - pad, 0, 1) * W, y = clamp(z.y - pad, 0, 1) * H, w = Math.min(W - x, (z.w + 2 * pad) * W), h = Math.min(H - y, (z.h + 2 * pad) * H);
+  const k = Math.min(1.6, 900 / w), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.85);
 }
-async function dupCheck() {
-  if (CUR.copies.length < 1) return false;
-  let D; try { D = await findDups(); } catch (e) { return false; }
-  if (!D.length) { toast('Aucune page en double ✅', 'ok', 2000); return false; }
-  toast(`${D.length} doublon(s) possible(s)`, 'warn', 1500);
-  const F = flatPages(), lab = f => `copie ${f.ci + 1} ${CUR.settings.pages == 2 ? (f.pi ? 'verso' : 'recto') : 'p.' + (f.pi + 1)}`;
-  const card = d => d.kind === 'copy'
-    ? `<div class="bg-white border rounded-xl p-2"><div class="font-bold text-sm mb-1">Copie ${d.a + 1} = copie ${d.b + 1} ? (copie scannée deux fois)</div><div class="grid grid-cols-2 gap-2">
-     <div class="text-center"><img data-img="${CUR.copies[d.b].pages[0]}" class="w-full rounded border"><div class="text-xs text-slate-500">copie ${d.b + 1}</div></div>
-     <div class="text-center"><img data-img="${CUR.copies[d.a].pages[0]}" class="w-full rounded border"><div class="text-xs text-slate-500">copie ${d.a + 1}</div></div></div>
-     <div class="flex gap-2 justify-end mt-2"><span class="text-xs text-slate-500 flex-1 self-center">ressemblance ${Math.round(d.sm * 100)} %</span><button class="btn dang" onclick="dropCopy('${CUR.copies[d.a].id}')">🗑 Supprimer la copie ${d.a + 1}</button></div></div>`
-    : `<div class="bg-white border rounded-xl p-2"><div class="font-bold text-sm mb-1">Page prise deux fois de suite</div><div class="grid grid-cols-2 gap-2">
-     <div class="text-center"><img data-img="${F[d.i - 1].p}" class="w-full rounded border"><div class="text-xs text-slate-500">${lab(F[d.i - 1])}</div></div>
-     <div class="text-center"><img data-img="${F[d.i].p}" class="w-full rounded border"><div class="text-xs text-slate-500">${lab(F[d.i])}</div></div></div>
-     <div class="flex gap-2 justify-end mt-2"><span class="text-xs text-slate-500 flex-1 self-center">ressemblance ${Math.round(d.sm * 100)} %</span><button class="btn dang" onclick="dropPage('${F[d.i].p}')">🗑 Supprimer la 2e photo</button></div></div>`;
-  openModal(`<div class="text-xl font-extrabold">⚠️ ${D.length} doublon(s) possible(s)</div>
-   <div class="text-sm text-slate-600 mt-1">Ces photos se ressemblent beaucoup. Supprime le doublon : pour une page prise deux fois, les pages suivantes reprennent leur place (recto/verso) dans les bonnes copies.</div>
-   <div class="grid gap-3 mt-3">${D.map(card).join('')}</div>
-   <div class="flex gap-2 justify-end mt-3"><button class="btn" onclick="closeModal();UI.dupDone=true;${VIEW === 'scan' ? 'finishScan(true)' : 'render()'}">Ce ne sont pas des doublons, continuer</button></div>`);
-  hydrate(); return true;
+async function readPages(F) {
+  const R = CUR.pageReads || (CUR.pageReads = {}), todo = F.filter(f => !R[f.p]);
+  for (let i = 0; i < todo.length; i += 12) {
+    const batch = todo.slice(i, i + 12), parts = [];
+    for (let k = 0; k < batch.length; k++) { parts.push({ type: 'text', text: 'Image ' + (k + 1) }); parts.push({ type: 'image', mime: 'image/jpeg', data: b64of(await zoneCrop(batch[k].p)) }); }
+    toast(`Vérification des pages par les noms… ${Math.min(i + 12, todo.length)}/${todo.length}`, 'info', 60000);
+    const o = parseJSON(await callAI(SYS_PAGES, parts, 2000)), L = Array.isArray(o.pages) ? o.pages : [];
+    batch.forEach((f, k) => { const it = L.find(x => +x.n === k + 1) || L[k] || {}; R[f.p] = { nom: it.nom === true || it.nom === 'true', texte: String(it.texte || '').trim() }; });
+    await saveCur(true);
+  }
+  return F.map(f => R[f.p]);
+}
+async function dupCheck(manual) {
+  if (!CUR.copies.length) return false;
+  if (!CUR.settings.labelOn || !CUR.settings.mask) { if (manual) toast('Active d’abord l’association automatique (🔒 Zone du nom) : la vérification se fait grâce aux noms écrits sur les copies', 'warn', 6000); return false; }
+  if (!aiReady()) { if (manual) toast('Ajoute d’abord la clé IA (Classline › Réglages › Clé IA)', 'warn', 5000); return false; }
+  const P = num(CUR.settings.pages, 2), F = flatPages();
+  let reads; try { reads = await readPages(F); } catch (e) { toast('Vérification impossible : ' + e.message, 'err', 6000); return false; }
+  const S = students(), sn = shortNames(S), lab = t => { const m = matchLabel(t, S, {}); return m.id ? sn[m.id] : abbrevRead(t) || '?'; };
+  const nR = reads.filter(r => r.nom).length;
+  /* regroupement : chaque page avec un nom commence une copie */
+  let C = null, why = '';
+  if (P < 2) why = '';
+  else if (!nR) why = 'aucun nom trouvé (cadre orange mal placé ?)';
+  else if (nR > F.length * 0.85) why = 'un nom sur presque toutes les pages';
+  else { C = []; let cur = null; F.forEach((f, i) => { if (reads[i].nom || !cur) { cur = { pages: [], read: reads[i].nom ? reads[i].texte : '' }; C.push(cur); } cur.pages.push(f.p); }); }
+  const same = C && C.length === CUR.copies.length && C.every((c, i) => c.pages.join() === CUR.copies[i].pages.join());
+  const done = CUR.copies.some(c => c.status === 'done');
+  /* doublons : deux copies (voisines ou non) avec le même nom lu */
+  const groups = C || CUR.copies.map(c => ({ pages: c.pages, read: (CUR.pageReads[c.pages[0]] || {}).texte || '' }));
+  const ids = groups.map(g => { const m = matchLabel(g.read, S, {}); return m.id || (g.read ? 'txt:' + norm(g.read) : ''); });
+  const dups = []; ids.forEach((id, i) => { if (id) { const j = ids.indexOf(id); if (j < i) dups.push([j, i]); } });
+  if ((same || !C) && !dups.length) { if (manual || C) toast(C ? 'Pages et copies dans le bon ordre ✅' : 'Pas de doublon trouvé ✅' + (why ? ' (' + why + ')' : ''), 'ok', 3000); return false; }
+  UI.regroup = C && !same && !done ? C : null;
+  const odd = (C || []).map((g, i) => g.pages.length !== P ? `<li>copie ${i + 1} (${esc(lab(g.read))}) : <b>${g.pages.length} page(s)</b> au lieu de ${P} — ${g.pages.length > P ? 'une page prise deux fois ?' : 'une page manquante ?'}</li>` : '').join('');
+  openModal(`<div class="text-xl font-extrabold">🔎 Vérification des copies</div>
+   ${C && !same ? `<div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 mt-2 text-[15px]">D’après les noms écrits sur les copies, les ${F.length} photos forment <b>${C.length} copies</b> (rangées actuellement en ${CUR.copies.length}). Une photo a sans doute été oubliée ou prise deux fois : en réorganisant, chaque recto retrouve son verso.
+     ${odd ? `<ul class="list-disc ml-5 mt-2 text-sm">${odd}</ul>` : ''}
+     ${done ? '<div class="text-sm text-amber-800 mt-2">Des copies sont déjà corrigées : réorganise d’abord en supprimant leur correction, ou vérifie-les à la main.</div>' : `<button class="btn pri mt-2" onclick="applyRegroup()">✔ Réorganiser en ${C.length} copies</button>`}</div>` : ''}
+   ${dups.length ? `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 mt-2 text-[15px]"><b>Même nom sur plusieurs copies</b> (copie scannée deux fois ?)<ul class="list-disc ml-5 mt-1 text-sm">${dups.map(([a, b]) => `<li>copies ${a + 1} et ${b + 1} : ${esc(lab(groups[b].read))}</li>`).join('')}</ul><div class="text-xs text-slate-500 mt-1">Tu pourras supprimer le doublon à l’étape Élèves (bouton 🗑 sous la copie).</div></div>` : ''}
+   <div class="flex gap-2 justify-end mt-3"><button class="btn" onclick="closeModal();UI.regroup=null;${VIEW === 'scan' ? 'finishScan(true)' : 'render()'}">${C && !same ? 'Garder tel quel' : 'OK'}</button></div>`);
+  return true;
+}
+async function applyRegroup() {
+  const C = UI.regroup; if (!C) return; UI.regroup = null;
+  const old = CUR.copies;
+  CUR.copies = C.map((g, i) => { const o = old.find(x => x.pages[0] === g.pages[0]); return { id: o ? o.id : uid(), pages: g.pages, status: 'pending', studentId: o ? o.studentId : null, mask: o && o.mask, labelTried: false }; });
+  await saveCur(true); closeModal(); toast(`Copies réorganisées : ${C.length} ✅`, 'ok');
+  if (VIEW === 'scan') finishScan(true); else render();
 }
 async function dropCopy(cid) {
   const c = CUR.copies.find(x => x.id === cid); if (!c) return;
@@ -1301,7 +1336,7 @@ function saveMask(copyId, m, l) {
   else {
     CUR.settings.mask = m; CUR.maskSet = true; const a = $('#mkAll'); if (a) CUR.settings.maskAll = a.checked;
     const lb = $('#lbOn'); if (lb) { const was = CUR.settings.labelOn; CUR.settings.labelOn = lb.checked; if (lb.checked) CUR.copies.forEach(c => { if (!c.studentId) c.labelTried = false; }); if (lb.checked !== was) toast(lb.checked ? 'Association automatique activée 🤖' : 'Association automatique désactivée', 'ok'); }
-    CUR.copies.forEach(c => { c.crop = null; c.labCrop = null; });
+    CUR.copies.forEach(c => { c.crop = null; c.labCrop = null; }); CUR.pageReads = {};
   }
   saveCur(); closeModal(); toast(m ? 'Zones enregistrées 🔒' : 'Aucune zone masquée', 'ok');
   const af = editMask._after; editMask._after = null; if (af) af(); else if (VIEW !== 'scan') render();
@@ -1368,6 +1403,9 @@ async function autoAssocLabels(force) {
   if (!todo.length) { if (force) toast('Toutes les copies sont déjà associées'); return; }
   UI.labelBusy = true; if (VIEW === 'assoc') render();
   const S = students(); let ok = 0, ko = 0;
+  /* noms déjà lus pendant la vérification des pages : pas de nouvel appel à l'IA */
+  const R = CUR.pageReads || {}, takenC = () => { const t = {}; CUR.copies.forEach(x => { if (x.studentId) t[x.studentId] = 1; }); return t; };
+  todo = todo.filter(c => { const r = R[c.pages[0]]; if (force || !r || !r.texte) return true; c.labelTried = true; const m = matchLabel(r.texte, S, takenC()); if (m.id) { c.studentId = m.id; c.autoAssoc = true; c.labelWhy = ''; c.labelRead = shortNames(S)[m.id]; ok++; } else { c.labelWhy = m.why; c.labelRead = abbrevRead(r.texte); ko++; } return false; });
   try {
     for (let i = 0; i < todo.length; i += 10) {
       const batch = todo.slice(i, i + 10), parts = [];
@@ -1448,7 +1486,7 @@ function vAssoc() {
      <button class="btn" onclick="prefill('alpha')">🔤 Pré-remplir : ordre alphabétique (nom)</button>
      <button class="btn" onclick="prefill('list')">📋 Ordre de la liste Classline</button>
      <button class="btn" onclick="prefill('none')">✕ Tout vider</button>
-     <button class="btn" onclick="editMask(null)">🔒 Zone du nom</button><button class="btn" onclick="dupCheck()">🔍 Chercher les doublons</button></div>
+     <button class="btn" onclick="editMask(null)">🔒 Zone du nom</button><button class="btn" onclick="dupCheck(true)">🔍 Vérifier les copies (noms)</button></div>
     ${!S.length ? '<div class="text-sm text-red-700 mt-2">Cette classe n’a pas d’élèves. Ajoute-les dans Classline, ou choisis « Autre » dans Fiches.</div>' : ''}</div>
    <div class="grid gap-2" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${cards}</div>
    ${missing.length ? `<div class="card text-sm"><b>Sans copie (${missing.length})</b> — noté « Abs » à l’export : ${missing.map(s => esc(s.name)).join(', ')}</div>` : ''}
