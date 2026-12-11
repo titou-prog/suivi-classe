@@ -1343,6 +1343,9 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 async function checkMicStatus() {
+  /* iPad : on n'interroge PAS navigator.permissions — sur iOS 16, dans l'appli de l'écran d'accueil, cet appel peut
+     bloquer caméra et micro jusqu'au redémarrage (bug WebKit 252465). Le micro s'active au toucher du bandeau. */
+  if (IS_IOS || /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) { document.getElementById('micActivationBanner').style.display = 'block'; return; }
   try {
     const perm = await navigator.permissions.query({ name: 'microphone' });
     if (perm.state === 'granted') {

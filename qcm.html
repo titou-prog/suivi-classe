@@ -1386,6 +1386,8 @@ function changeQuestion(delta) {
 function releaseCamQ() { try { if (Cam.running || Cam.stream) stopScan(); } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (document.hidden) releaseCamQ(); });
 window.addEventListener('pagehide', releaseCamQ);
+/* clavier ouvert pendant que la caméra tourne : déclencheur connu du blocage iOS 16 (bug WebKit 252465) */
+document.addEventListener('focusin', e => { if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !/^(checkbox|radio|range|button|file)$/.test(e.target.type || '')) releaseCamQ(); });
 window.addEventListener('beforeunload', releaseCamQ);
 
 // ======================================================================

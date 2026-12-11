@@ -622,6 +622,7 @@ function vScan() {
      <div class="text-slate-300 text-sm max-w-md mx-auto mt-1">Tiens l’iPad au-dessus des copies (ou pose-le sur un support), feuille bien éclairée et entière dans le cadre. Présente le <b>recto</b>, attends le bip, retourne la feuille pour le <b>verso</b>, bip, copie suivante…</div>
      <button class="btn pri mt-4 text-lg" style="min-height:56px" onclick="startCam()">▶ Démarrer la caméra</button>
      ${window.SAFARI_SCAN ? '' : `<div class="mt-3"><button class="btn" style="background:#1e293b;color:#fff;border-color:#334155" onclick="nativeMode(true)">📸 Appareil photo de l’iPad (photo par photo)</button></div>`}
+     ${!window.SAFARI_SCAN && IS_STANDALONE ? `<details class="mt-3 max-w-lg mx-auto"><summary class="text-sm text-slate-300 underline">La caméra se bloque souvent ? Scanner dans Safari</summary>${safariBox()}</details>` : ''}
      <div class="mt-3 ${window.SAFARI_SCAN ? 'hidden' : ''}"><label class="btn" style="background:#1e293b;color:#fff;border-color:#334155">🖼️ Importer des photos déjà prises<input type="file" class="hidden" accept="image/*" multiple onchange="importPhotos(this)"></label></div></div>
    </div>
    <div id="camCtrl" class="hidden">
@@ -730,6 +731,7 @@ function camFail(msg) {
    <div class="text-slate-300 text-sm max-w-lg mx-auto mt-1">${esc(msg)}</div>
    ${hung ? `<div class="bg-amber-900/60 border border-amber-500 rounded-xl p-3 mt-3 max-w-lg mx-auto text-left text-sm text-amber-50"><b>Pourquoi ?</b> C’est un défaut d’iOS 16 dans les applis ajoutées à l’écran d’accueil : après certaines utilisations, iOS garde la caméra bloquée pour l’appli jusqu’au redémarrage de l’iPad. Classline ne peut pas la débloquer elle-même.<br><b>Pas besoin de redémarrer :</b> le scanner de l’iPad (appli Fichiers, ci-dessous) n’est jamais bloqué, prend les pages tout seul et les recadre.${IS_STANDALONE ? ' La caméra en direct marche aussi en ouvrant Classline dans <b>Safari</b> plutôt que depuis l’icône.' : ''}</div>` : ''}
    <div class="mt-4">${window.SAFARI_SCAN ? '' : pdfBox()}</div>
+   ${!window.SAFARI_SCAN && IS_STANDALONE ? safariBox() : ''}
    <div class="bg-slate-800 rounded-xl p-3 mt-4 max-w-lg mx-auto text-left">
     <div class="font-bold">✅ Autre solution : photo par photo</div>
     <div class="text-sm text-slate-300">Utilise l’appareil photo de l’iPad : une photo par page (recto, verso…), l’appli range les pages dans les copies et la suite est identique.</div>
@@ -777,7 +779,7 @@ async function nativeShot(input) {
 }
 function mountCam() {
   const holder = $('#camHolder'); if (!holder || !CAM.stream) return;
-  holder.innerHTML = `<div id="camWrap" style="aspect-ratio:3/4;width:100%;max-width:560px"><video id="vid" playsinline webkit-playsinline muted autoplay></video><canvas id="ov"></canvas><div id="flash"></div></div>`;
+  holder.innerHTML = `<div id="camWrap" style="aspect-ratio:3/4;width:min(100%,560px,52vh)"><video id="vid" playsinline webkit-playsinline muted autoplay></video><canvas id="ov"></canvas><div id="flash"></div></div>`;
   const v = $('#vid'); CAM.video = v;
   v.muted = true; v.defaultMuted = true; v.autoplay = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
   v.srcObject = CAM.stream;
@@ -787,6 +789,7 @@ function mountCam() {
 function camReady() {
   const c = $('#camCtrl'); if (c) c.classList.remove('hidden');
   CAM.live = true;
+  try { CAM.video.scrollIntoView({ block: 'nearest' }); } catch (e) {} setTimeout(() => watchCamVisibility(CAM.video), 600);
   const tr = CAM.stream && CAM.stream.getVideoTracks()[0];
   if (tr) {
     tr.onmute = () => {
@@ -812,6 +815,7 @@ function layoutCam() {
 window.addEventListener('resize', () => { if (CAM.stream) setTimeout(layoutCam, 250); });
 window.addEventListener('orientationchange', () => { if (CAM.stream) setTimeout(layoutCam, 500); });
 function stopCam() {
+  try { if (typeof CAM_IO !== "undefined" && CAM_IO) CAM_IO.disconnect(); } catch (e) {}
   CAM.live = false;
   clearInterval(CAM.timer); CAM.timer = 0;
   if (CAM.stream) { CAM.stream.getTracks().forEach(t => t.stop()); CAM.stream = null; }
@@ -1861,9 +1865,20 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') { releaseCam(); saveCur(true); }
   /* pas de redémarrage automatique au retour dans l'appli : relancer la caméra pendant qu'iOS remet l'appli au premier plan
      est justement ce qui peut la bloquer. Un bouton « Reprendre la caméra » s'affiche à la place. */
-  else if (CAM.resume && VIEW === 'scan' && !CAM.stream) { CAM.resume = false; const h = $('#camHolder'); if (h) h.innerHTML = `<div class="text-center py-10"><div class="text-4xl">⏸️</div><div class="text-lg font-bold mt-2">Caméra en pause</div><div class="text-slate-300 text-sm">Elle a été coupée quand tu as quitté l’appli.</div><button class="btn pri mt-4 text-lg" style="min-height:56px" onclick="startCam()">▶ Reprendre la caméra</button></div>`; }
+  else if (CAM.resume && VIEW === 'scan' && !CAM.stream) { CAM.resume = false; camPaused('Elle a été coupée quand tu as quitté l’appli.'); }
 });
 window.addEventListener('pagehide', releaseCam);
+function camPaused(why) { const h = $('#camHolder'); if (h) h.innerHTML = `<div class="text-center py-10"><div class="text-4xl">⏸️</div><div class="text-lg font-bold mt-2">Caméra en pause</div><div class="text-slate-300 text-sm">${why}</div><button class="btn pri mt-4 text-lg" style="min-height:56px" onclick="startCam()">▶ Reprendre la caméra</button></div>`; }
+/* Déclencheurs connus du blocage iOS 16 (bug WebKit 252465) : appli fermée alors que la vidéo est en partie hors de
+   l'écran, ou poussée hors de l'écran par le clavier. On coupe donc la caméra dès que la vidéo sort de l'écran ou qu'un
+   champ de saisie s'ouvre, AVANT que l'iPad ne mette l'appli en arrière-plan. */
+let CAM_IO = null;
+function watchCamVisibility(v) {
+  try { if (CAM_IO) CAM_IO.disconnect(); if (!('IntersectionObserver' in window) || !v) return;
+    CAM_IO = new IntersectionObserver(es => { const e = es[0]; if (!CAM.stream) return; if (e.intersectionRatio < 0.35) { CAM.offT = CAM.offT || setTimeout(() => { CAM.offT = 0; if (CAM.stream) { stopCam(); camPaused('Elle a été coupée parce que l’image est sortie de l’écran (cela évite que l’iPad ne la bloque).'); } }, 700); } else if (CAM.offT) { clearTimeout(CAM.offT); CAM.offT = 0; } }, { threshold: [0, 0.3, 0.6, 0.9, 1] });
+    CAM_IO.observe(v); } catch (e) {}
+}
+document.addEventListener('focusin', e => { if (CAM.stream && e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !/^(checkbox|radio|range|button|file)$/.test(e.target.type || '')) { stopCam(); camPaused('Elle a été coupée pendant la saisie au clavier (cela évite que l’iPad ne la bloque).'); } });
 window.addEventListener('beforeunload', releaseCam);
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (a) releaseCam(); }, true);
 </script>
