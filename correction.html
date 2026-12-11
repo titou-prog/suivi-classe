@@ -1267,15 +1267,13 @@ async function editMask(copyId, first, after) {
   if (!cp || !cp.pages[0]) return after && after();
   const src = await getImg(cp.pages[0]);
   const m = Object.assign({}, maskOf(copyId ? cp : null) || { x: 0.02, y: 0.01, w: 0.62, h: 0.11 });
-  const l = Object.assign({}, labelOf(copyId ? cp : null));
   const labOn = !!CUR.settings.labelOn;
   openModal(`<div class="text-xl font-extrabold">🔒 Zone du nom${copyId ? ' (cette copie)' : ''}</div>
    <div class="text-sm text-slate-600 mt-1"><b class="text-amber-700">Cadre orange</b> : la zone « Nom / Prénom » écrite par l’élève. Elle sera <b>noircie</b> avant l’envoi à l’IA. Couvre le nom en entier, sans toucher la première question. Tire le rond pour ajuster.</div>
-   <label class="flex items-start gap-2 mt-2 text-sm bg-blue-50 border border-blue-200 rounded-xl p-2"><input type="checkbox" id="lbOn" class="w-5 h-5 mt-0.5" ${labOn ? 'checked' : ''} ${copyId ? 'disabled' : ''} onchange="$('#lbBox').style.display=this.checked?'':'none'">
-    <span><b class="text-blue-700">Cadre bleu — association automatique</b> : j’écris moi-même, sur le <b>recto</b>, le <b>prénom + l’initiale du nom</b> (ex. « Léa C. ») dans le cadre bleu (en bas à droite par défaut). L’IA lit seulement ce petit morceau, à part, sans la copie, puis l’appli retrouve l’élève dans la liste. Ce cadre est lui aussi noirci pendant la correction.</span></label>
+   <label class="flex items-start gap-2 mt-2 text-sm bg-indigo-50 border border-indigo-200 rounded-xl p-2"><input type="checkbox" id="lbOn" class="w-5 h-5 mt-0.5" ${labOn ? 'checked' : ''} ${copyId ? 'disabled' : ''}>
+    <span><b class="text-indigo-700">🤖 Association automatique des élèves</b> : l’IA lit le nom écrit par l’élève dans le cadre orange — ce petit morceau seul, envoyé à part, sans la copie — puis l’appli retrouve l’élève dans la liste et l’affiche en « Prénom + initiale ». Pendant la correction, le cadre reste noirci.</span></label>
    <div class="mt-3 mx-auto" style="max-width:min(560px,100%)"><div id="mkWrap" class="relative select-none"><img id="mkImg" src="${src}" class="w-full rounded-lg border" draggable="false">
-    <div id="mkBox" class="maskbox"><span class="tag">Nom (noirci)</span><div class="hd"></div></div>
-    <div id="lbBox" class="maskbox lab" style="${labOn ? '' : 'display:none'}"><span class="tag">Prénom + initiale</span><div class="hd"></div></div></div></div>
+    <div id="mkBox" class="maskbox"><span class="tag">Nom / Prénom</span><div class="hd"></div></div></div></div>
    ${copyId ? '' : `<label class="flex items-center gap-2 mt-3 text-sm"><input type="checkbox" id="mkAll" class="w-5 h-5" ${CUR.settings.maskAll ? 'checked' : ''}> Masquer aussi la zone du nom sur les autres pages <b>(seulement si le nom est aussi écrit sur le verso — sinon cela cache des réponses)</b></label>`}
    <div class="flex gap-2 flex-wrap mt-3 justify-end">
     ${copyId ? '' : `<button class="btn" onclick="saveMask(null,null)">Pas de nom sur la copie</button>`}
@@ -1294,67 +1292,76 @@ async function editMask(copyId, first, after) {
     });
     const end = () => drag = null; box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
   };
-  bind($('#mkBox'), m); bind($('#lbBox'), l);
-  $('#mkOk').onclick = () => saveMask(copyId, m, l);
+  bind($('#mkBox'), m);
+  $('#mkOk').onclick = () => saveMask(copyId, m);
   editMask._after = after || null;
 }
 function saveMask(copyId, m, l) {
-  if (copyId) { const cp = CUR.copies.find(c => c.id === copyId); if (cp) { cp.mask = m; if (l && CUR.settings.labelOn) { cp.label = l; cp.labelTried = false; cp.labCrop = null; } cp.crop = null; } }
+  if (copyId) { const cp = CUR.copies.find(c => c.id === copyId); if (cp) { cp.mask = m; if (CUR.settings.labelOn && !cp.studentId) cp.labelTried = false; cp.crop = null; cp.labCrop = null; } }
   else {
     CUR.settings.mask = m; CUR.maskSet = true; const a = $('#mkAll'); if (a) CUR.settings.maskAll = a.checked;
-    const lb = $('#lbOn'); if (lb) { const was = CUR.settings.labelOn; CUR.settings.labelOn = lb.checked; if (l) CUR.settings.label = l; if (lb.checked) CUR.copies.forEach(c => { if (!c.studentId) c.labelTried = false; }); if (lb.checked !== was) toast(lb.checked ? 'Association automatique activée 🤖' : 'Association automatique désactivée', 'ok'); }
+    const lb = $('#lbOn'); if (lb) { const was = CUR.settings.labelOn; CUR.settings.labelOn = lb.checked; if (lb.checked) CUR.copies.forEach(c => { if (!c.studentId) c.labelTried = false; }); if (lb.checked !== was) toast(lb.checked ? 'Association automatique activée 🤖' : 'Association automatique désactivée', 'ok'); }
     CUR.copies.forEach(c => { c.crop = null; c.labCrop = null; });
   }
   saveCur(); closeModal(); toast(m ? 'Zones enregistrées 🔒' : 'Aucune zone masquée', 'ok');
   const af = editMask._after; editMask._after = null; if (af) af(); else if (VIEW !== 'scan') render();
 }
 
-/* ---------------- Association automatique par l'étiquette « Prénom + initiale » ----------------
-   Seul le petit cadre bleu est envoyé à l'IA, dans une demande à part (sans la copie, sans la liste de la classe) :
+/* ---------------- Association automatique par le nom écrit dans le cadre orange ----------------
+   Seule la zone du nom (cadre orange) est envoyée à l'IA, dans une demande à part (sans la copie, sans la liste de la classe) :
    l'IA recopie ce qui est écrit, et c'est l'appli, sur l'iPad, qui retrouve l'élève. */
 async function labelCrop(copy) {
-  const z = labelOf(copy); if (!copy.pages[0]) return '';
+  const z = maskOf(copy) || CUR.settings.mask; if (!z || !copy.pages[0]) return '';
   const im = await loadImage(await getImg(copy.pages[0]));
-  const W = im.naturalWidth, H = im.naturalHeight, pad = 0.015;
+  const W = im.naturalWidth, H = im.naturalHeight, pad = 0.01;
   const x = clamp(z.x - pad, 0, 1) * W, y = clamp(z.y - pad, 0, 1) * H, w = Math.min(W - x, (z.w + 2 * pad) * W), h = Math.min(H - y, (z.h + 2 * pad) * H);
-  const k = Math.min(1, 640 / w), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const k = Math.min(1.6, 900 / w), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
   c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', 0.85);
 }
 function lev(a, b) { const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const q = [i]; for (let j = 1; j <= n; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; } return p[n]; }
 /* « Léa C. », « lea c », « LÉA CARON », « Jean-Paul D. » ou un numéro (rang alphabétique dans la classe) → élève */
 function matchLabel(txt, S, taken) {
-  const raw = String(txt || '').trim(); if (!raw) return { why: 'étiquette vide ou illisible' };
+  const raw = String(txt || '').trim(); if (!raw) return { why: 'nom vide ou illisible' };
   const sorted = sortAlpha(S);
   if (/^\s*n?°?\s*\d{1,2}\s*$/i.test(raw)) { const k = parseInt(raw.replace(/\D/g, ''), 10); return sorted[k - 1] ? { id: sorted[k - 1].id } : { why: 'numéro ' + k + ' hors de la liste' }; }
-  const toks = norm(raw).replace(/[^a-z\s-]/g, ' ').split(/\s+/).filter(Boolean);
-  if (!toks.length) return { why: 'étiquette illisible' };
-  let ini = '', pren = toks;
-  if (toks.length > 1) { const lt = toks[toks.length - 1].replace(/[^a-z]/g, ''); ini = lt.length <= 3 ? lt : lt.slice(0, 3); pren = toks.slice(0, -1); } /* « C » ou « Ca » (2 élèves au même prénom et même initiale) */
-  const P = pren.join(' ').replace(/-/g, ' ');
+  const toks = norm(raw).replace(/[^a-z\s-]/g, ' ').replace(/-/g, ' ').split(/\s+/).filter(Boolean);
+  if (!toks.length) return { why: 'nom illisible' };
+  const wsim = (a, b) => { if (!a || !b) return 0; if (a === b) return 2; if (Math.min(a.length, b.length) >= 4 && lev(a, b) <= (Math.max(a.length, b.length) >= 7 ? 2 : 1)) return 1.5; if (a.length <= 2 && b.startsWith(a)) return 0.8; return 0; };
+  /* meilleure correspondance d'une suite de mots (prénom ou nom, éventuellement composé) parmi les mots lus, sans réutiliser un mot */
+  const part = (words, used) => { if (!words.length) return { sc: 0, used }; let tot = 0; const u = used.slice();
+    for (const w of words) { let best = 0, bi = -1; toks.forEach((t, i) => { if (u[i]) return; const v = wsim(t, w); if (v > best) { best = v; bi = i; } }); if (bi >= 0) u[bi] = 1; tot += best; }
+    return { sc: tot / words.length, used: u }; };
   const scored = S.map(s => {
-    const sp = splitName(s.name), sn = norm(sp.prenom).replace(/-/g, ' '), nn = norm(sp.nom).replace(/[^a-z]/g, '');
-    let sc = 0;
-    if (sn === P) sc = 3; else { const d = lev(sn, P); if (d <= (P.length >= 6 ? 2 : 1)) sc = 2; else if (sn.split(' ')[0] === P.split(' ')[0] || (P.length >= 3 && sn.startsWith(P))) sc = 1.5; }
-    if (!sc && toks.length === 1) { /* une seule lettre ou un seul mot : peut-être le nom seul */ }
-    if (sc && ini) { if (nn.startsWith(ini)) sc += 1; else if (nn.charAt(0) === ini.charAt(0)) sc += 0.5; else sc = sc >= 3 ? 0.5 : 0; }
+    const sp = splitName(s.name), P = norm(sp.prenom).replace(/[^a-z\s-]/g, ' ').replace(/-/g, ' ').split(/\s+/).filter(Boolean), N = norm(sp.nom).replace(/[^a-z\s-]/g, ' ').replace(/-/g, ' ').split(/\s+/).filter(Boolean);
+    const p = part(P, toks.map(() => 0)), n = part(N, p.used);
+    let sc = 0; if (p.sc >= 1.5) sc = p.sc + n.sc; else if (n.sc >= 1.5 && p.sc >= 0.8) sc = n.sc + p.sc; else if (n.sc >= 2 && toks.length === 1) sc = 1.6;
     if (sc && taken[s.id]) sc -= 0.25;
     return { s, sc };
   }).filter(o => o.sc >= 1.5).sort((a, b) => b.sc - a.sc);
-  if (!scored.length) return { why: 'aucun élève ne correspond' };
+  if (!scored.length) return { why: 'aucun élève de la liste ne correspond' };
   if (scored.length > 1 && scored[1].sc === scored[0].sc) return { why: 'plusieurs élèves possibles : ' + scored.filter(o => o.sc === scored[0].sc).slice(0, 3).map(o => shortNames(S)[o.s.id]).join(', ') };
   return { id: scored[0].s.id, sure: scored[0].sc >= 3.5 };
 }
-const SYS_LABEL = `Tu lis de courtes étiquettes manuscrites écrites par un professeur sur des copies.
-Chaque image numérotée montre un petit morceau de copie où le professeur a écrit un prénom suivi de l'initiale du nom de famille (ex. « Léa C. »), parfois un numéro.
-Recopie exactement ce qui est écrit à la main dans le cadre, avec les accents et les traits d'union. N'invente rien : si c'est vide ou illisible, mets "". Ignore le texte imprimé de la fiche.
-Réponds uniquement avec un JSON valide : {"lectures":[{"n":1,"texte":"Léa C."}]}`;
+/* « Prénom N. » à partir d'une lecture non reconnue : le mot écrit tout en majuscules est pris pour le nom */
+function abbrevRead(raw) {
+  const w = String(raw || '').trim().split(/\s+/).filter(Boolean); if (!w.length) return '';
+  if (w.length === 1) return w[0];
+  let ni = w.findIndex(x => x.length > 1 && x === x.toUpperCase() && /[A-ZÀ-Ý]/.test(x)); if (ni < 0) ni = w.length - 1;
+  const pr = w.filter((_, i) => i !== ni).join(' '), cap = t => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
+  return pr.split(/([\s-])/).map(t => /[\s-]/.test(t) ? t : cap(t)).join('') + ' ' + w[ni].charAt(0).toUpperCase() + '.';
+}
+const SYS_LABEL = `Tu lis de petits morceaux de copies d'élèves : la zone où l'élève a écrit son nom et son prénom.
+Pour chaque image numérotée, recopie exactement le NOM et le PRÉNOM écrits à la main, avec les accents et les traits d'union, dans l'ordre où ils sont écrits. Ignore le texte imprimé de la fiche (« Nom : », « Prénom : », « Classe », « Date »…) et la classe ou la date écrites par l'élève.
+N'invente rien : si c'est vide ou illisible, mets "". Si une partie seulement est lisible, recopie cette partie.
+Réponds uniquement avec un JSON valide : {"lectures":[{"n":1,"texte":"Léa CARON"}]}`;
 async function autoAssocLabels(force) {
   if (!CUR || !CUR.settings.labelOn || UI.labelBusy) return;
+  if (!(maskOf(null) || CUR.settings.mask)) return toast('Place d’abord le cadre orange sur le nom (🔒 Zone du nom)', 'warn', 5000);
   if (!aiReady()) { if (!force && UI.labelWarned) return; UI.labelWarned = true; return toast('Association automatique : ajoute d’abord la clé IA (Classline › Réglages › Clé IA)', 'warn', 5000); }
   let todo = CUR.copies.filter(c => !c.studentId && c.pages[0] && (force || !c.labelTried));
   /* bouton : si des copies sont déjà associées (pré-remplissage alphabétique, choix à la main…), on propose de tout relire */
-  if (force && CUR.copies.some(c => c.studentId) && confirm('Relire le cadre bleu de TOUTES les copies et remplacer les associations déjà faites ?\n(Annuler = lire seulement les copies sans élève)')) {
+  if (force && CUR.copies.some(c => c.studentId) && confirm('Relire le nom (cadre orange) de TOUTES les copies et remplacer les associations déjà faites ?\n(Annuler = lire seulement les copies sans élève)')) {
     CUR.copies.forEach(c => { c.studentId = null; c.autoAssoc = false; c.labelTried = false; });
     todo = CUR.copies.filter(c => c.pages[0]);
   }
@@ -1365,18 +1372,19 @@ async function autoAssocLabels(force) {
     for (let i = 0; i < todo.length; i += 10) {
       const batch = todo.slice(i, i + 10), parts = [];
       for (let k = 0; k < batch.length; k++) { parts.push({ type: 'text', text: 'Image ' + (k + 1) }); parts.push({ type: 'image', mime: 'image/jpeg', data: b64of(await labelCrop(batch[k])) }); }
-      toast(`Lecture des étiquettes… ${Math.min(i + 10, todo.length)}/${todo.length}`, 'info', 60000);
+      toast(`Lecture des noms… ${Math.min(i + 10, todo.length)}/${todo.length}`, 'info', 60000);
       const o = parseJSON(await callAI(SYS_LABEL, parts, 1500)), L = Array.isArray(o.lectures) ? o.lectures : [];
       batch.forEach((c, k) => {
         const it = L.find(x => +x.n === k + 1) || L[k] || {}; c.labelRead = String(it.texte || '').trim(); c.labelTried = true;
         const taken = {}; CUR.copies.forEach(x => { if (x.studentId) taken[x.studentId] = 1; });
         const r = matchLabel(c.labelRead, S, taken);
-        if (r.id) { c.studentId = r.id; c.labelWhy = ''; c.autoAssoc = true; ok++; } else { c.labelWhy = r.why; ko++; }
+        if (r.id) { c.studentId = r.id; c.labelWhy = ''; c.autoAssoc = true; ok++; c.labelRead = shortNames(S)[r.id] || abbrevRead(c.labelRead); }
+        else { c.labelWhy = r.why; ko++; c.labelRead = abbrevRead(c.labelRead); }
       });
       await saveCur(true); if (VIEW === 'assoc') render();
     }
     toast(`🤖 ${ok} copie(s) associée(s) automatiquement${ko ? ` · ${ko} à choisir à la main` : ''}`, ko ? 'warn' : 'ok', 5000);
-  } catch (e) { toast('Lecture des étiquettes impossible : ' + e.message, 'err', 6000); }
+  } catch (e) { toast('Lecture des noms impossible : ' + e.message, 'err', 6000); }
   finally { UI.labelBusy = false; if (VIEW === 'assoc') render(); }
 }
 async function nameCrop(copy) {
@@ -1403,7 +1411,6 @@ async function maskedPage(copy, pageIdx) {
   const src = await getImg(copy.pages[pageIdx]); const m = maskOf(copy);
   const zones = [];
   if (m && (pageIdx === 0 || CUR.settings.maskAll)) zones.push([m, 0.005]); /* noirci = exactement le cadre choisi */
-  if (CUR.settings.labelOn && pageIdx === 0) zones.push([labelOf(copy), 0.012]); /* étiquette « Prénom + initiale » : jamais avec la copie */
   if (!zones.length) return src;
   const im = await loadImage(src), W = im.naturalWidth, H = im.naturalHeight;
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
@@ -1425,10 +1432,8 @@ function vAssoc() {
      <div class="flex items-center gap-2"><span class="badge bg-slate-800 text-white">Copie ${i + 1}</span><span class="text-xs text-slate-500">${c.pages.length} p.</span><div class="flex-1"></div>
      <button class="text-sm underline text-slate-500" onclick="editMask('${c.id}')">zone</button>
      <button class="text-sm underline text-slate-500" onclick="viewPages('${c.id}')">voir</button></div>
-     ${CUR.settings.labelOn ? `<div class="mt-2 rounded-lg border-2 border-blue-500 bg-white p-1"><div class="text-[11px] font-bold text-blue-700">CADRE BLEU — lu par l’IA</div><img data-lab="${c.id}" class="w-full" style="min-height:36px;object-fit:contain"></div>
-     <div class="text-sm mt-1 ${!c.labelTried ? 'text-slate-500' : c.studentId && c.autoAssoc ? 'text-indigo-700 font-semibold' : c.studentId ? 'text-slate-600' : 'text-amber-800 font-bold'}">${!c.labelTried ? '⏳ pas encore lu' : `🤖 lu : « ${esc(c.labelRead || '…')} »${c.studentId && c.autoAssoc ? ' → associé automatiquement' : c.studentId ? ' (choix manuel)' : c.labelWhy ? ' — ' + esc(c.labelWhy) : ''}`}</div>
-     <details class="mt-1"><summary class="text-xs text-slate-500">voir la zone du nom (cadre orange)</summary><img data-crop="${c.id}" class="w-full mt-1 rounded-lg border bg-white" style="min-height:36px;object-fit:contain"></details>`
-     : `<img data-crop="${c.id}" class="w-full mt-2 rounded-lg border bg-white" style="min-height:44px;object-fit:contain">`}
+     <img data-crop="${c.id}" class="w-full mt-2 rounded-lg border bg-white" style="min-height:44px;object-fit:contain">
+     ${CUR.settings.labelOn ? `<div class="text-sm mt-1 ${!c.labelTried ? 'text-slate-500' : c.studentId && c.autoAssoc ? 'text-indigo-700 font-semibold' : c.studentId ? 'text-slate-600' : 'text-amber-800 font-bold'}">${!c.labelTried ? '⏳ pas encore lu' : `🤖 lu : « ${esc(c.labelRead || '…')} »${c.studentId && c.autoAssoc ? ' → associé' : c.studentId ? ' (choix manuel)' : c.labelWhy ? ' — ' + esc(c.labelWhy) : ''}`}</div>` : ''}
      <select class="inp mt-2 ${dup ? 'border-red-400' : ''}" onchange="assign('${c.id}',this.value)">${opt(c)}</select>
      ${dup ? `<div class="text-xs text-red-700 font-bold mt-1">Élève associé à plusieurs copies — copie scannée deux fois ?</div><button class="btn dang w-full mt-1" style="min-height:38px" onclick="deleteCopy('${c.id}')">🗑 Supprimer cette copie (doublon)</button>` : ''}</div>`;
   }).join('');
@@ -1437,13 +1442,13 @@ function vAssoc() {
    <div class="card"><div class="flex items-center gap-2 flex-wrap"><div class="flex-1 min-w-[220px]"><div class="text-lg font-extrabold">Qui a rendu quelle copie ?</div>
     <div class="text-sm text-slate-600">L’image du nom reste sur l’iPad. Si tu as scanné les copies <b>dans l’ordre alphabétique</b>, le pré-remplissage fait tout : vérifie d’un coup d’œil.</div></div>
     <span class="badge ${nOk === C.length ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}">${nOk}/${C.length} associées</span></div>
-    ${CUR.settings.labelOn ? `<div class="flex items-center gap-2 flex-wrap mt-2 bg-blue-50 border border-blue-200 rounded-xl p-2"><div class="flex-1 text-sm">${UI.labelBusy ? '<span class="spin"></span> Lecture des étiquettes « Prénom + initiale »…' : '🤖 <b>Association automatique</b> par l’étiquette « Prénom + initiale » (cadre bleu).'}</div>
-      <button class="btn pri" ${UI.labelBusy ? 'disabled' : ''} onclick="autoAssocLabels(true)">🤖 Associer automatiquement</button></div>` : `<div class="text-sm mt-2 bg-blue-50 border border-blue-200 rounded-xl p-2">💡 Plus rapide : écris le <b>prénom + l’initiale du nom</b> en bas à droite de chaque copie, puis active l’association automatique dans <button class="underline font-bold" onclick="editMask(null)">🔒 Zones</button>.</div>`}
+    ${CUR.settings.labelOn ? `<div class="flex items-center gap-2 flex-wrap mt-2 bg-blue-50 border border-blue-200 rounded-xl p-2"><div class="flex-1 text-sm">${UI.labelBusy ? '<span class="spin"></span> Lecture des noms (cadre orange)…' : '🤖 <b>Association automatique</b> : l’IA lit le nom écrit dans le cadre orange.'}</div>
+      <button class="btn pri" ${UI.labelBusy ? 'disabled' : ''} onclick="autoAssocLabels(true)">🤖 Associer automatiquement</button></div>` : `<div class="text-sm mt-2 bg-blue-50 border border-blue-200 rounded-xl p-2">💡 Plus rapide : active l’<b>association automatique</b> dans <button class="underline font-bold" onclick="editMask(null)">🔒 Zone du nom</button> — l’IA lit le nom écrit par l’élève dans le cadre orange.</div>`}
     <div class="flex gap-2 flex-wrap mt-2">
      <button class="btn" onclick="prefill('alpha')">🔤 Pré-remplir : ordre alphabétique (nom)</button>
      <button class="btn" onclick="prefill('list')">📋 Ordre de la liste Classline</button>
      <button class="btn" onclick="prefill('none')">✕ Tout vider</button>
-     <button class="btn" onclick="editMask(null)">🔒 Zones (nom, étiquette)</button><button class="btn" onclick="dupCheck()">🔍 Chercher les doublons</button></div>
+     <button class="btn" onclick="editMask(null)">🔒 Zone du nom</button><button class="btn" onclick="dupCheck()">🔍 Chercher les doublons</button></div>
     ${!S.length ? '<div class="text-sm text-red-700 mt-2">Cette classe n’a pas d’élèves. Ajoute-les dans Classline, ou choisis « Autre » dans Fiches.</div>' : ''}</div>
    <div class="grid gap-2" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${cards}</div>
    ${missing.length ? `<div class="card text-sm"><b>Sans copie (${missing.length})</b> — noté « Abs » à l’export : ${missing.map(s => esc(s.name)).join(', ')}</div>` : ''}
@@ -1579,7 +1584,7 @@ function openCopy(id) {
   const pb = CUR.copies.filter(needsReview), pi = pb.indexOf(c), next = pb[pi + 1] || pb.find(x => x !== c);
   const qrows = c.status === 'done' ? CUR.bareme.questions.map(q => {
     const a = c.result.byId[q.id], man = c.manual && c.manual[q.id] !== undefined, v = qPts(c, q), low = a && (a.alerte || a.clamped || a.confiance < num(SET.seuil, 0.7)) && !man;
-    return `<div class="bg-white border ${low || !a ? 'border-amber-300' : 'border-slate-200'} rounded-xl p-3">
+    return `<div data-q="${esc(q.id)}" class="bg-white border ${low || !a ? 'border-amber-300' : 'border-slate-200'} rounded-xl p-3">
       <div class="flex items-start gap-2 flex-wrap"><div class="flex-1 min-w-[160px]"><b>Q${esc(q.id)}</b> ${esc(q.intitule)} <span class="text-slate-500 text-sm">/ ${fmtN(q.points)}</span></div>
        <div class="stepper flex items-center gap-1"><button onclick="setPts('${c.id}','${esc(q.id)}',-${step})">−</button><input class="inp" inputmode="decimal" value="${fmtN(v ?? 0)}" onchange="setPts('${c.id}','${esc(q.id)}',null,this.value)"><button onclick="setPts('${c.id}','${esc(q.id)}',${step})">+</button></div></div>
       <div class="text-sm mt-1.5 grid gap-0.5">
@@ -1617,9 +1622,20 @@ function setPts(cid, qid, delta, val) {
   const c = CUR.copies.find(x => x.id === cid), q = CUR.bareme.questions.find(x => x.id === qid); if (!c || !q) return;
   const cur = num(qPts(c, q), 0); let v = val !== undefined && val !== null ? num(val, cur) : cur + delta;
   v = clamp(Math.round(v * 100) / 100, 0, num(q.points));
-  c.manual = c.manual || {}; c.manual[qid] = v; saveCur(); openCopy(cid);
+  c.manual = c.manual || {}; c.manual[qid] = v; saveCur(); keepQ(qid, () => openCopy(cid));
 }
-function resetPts(cid, qid) { const c = CUR.copies.find(x => x.id === cid); if (c && c.manual) { delete c.manual[qid]; saveCur(); openCopy(cid); } }
+function resetPts(cid, qid) { const c = CUR.copies.find(x => x.id === cid); if (c && c.manual) { delete c.manual[qid]; saveCur(); keepQ(qid, () => openCopy(cid)); } }
+/* Après + / − la fiche est redessinée : on remet la question modifiée exactement au même endroit de l'écran
+   (avant, la liste remontait au début). Recalé encore quand les images du haut finissent de charger. */
+function keepQ(qid, redraw) {
+  const sel = '[data-q="' + String(qid).replace(/"/g, '\\"') + '"]', sh = () => document.querySelector('#modalRoot .sheet');
+  const el = document.querySelector('#modalRoot ' + sel), box = sh();
+  const off = el && box ? el.getBoundingClientRect().top - box.getBoundingClientRect().top : null, st = box ? box.scrollTop : 0;
+  redraw();
+  const fix = () => { const b = sh(), e = b && b.querySelector(sel); if (!b) return; if (e && off != null) b.scrollTop += e.getBoundingClientRect().top - b.getBoundingClientRect().top - off; else b.scrollTop = st; };
+  fix(); requestAnimationFrame(fix); [150, 400, 900].forEach(t => setTimeout(fix, t));
+  const b = sh(); if (b) b.querySelectorAll('img').forEach(im => { if (!im.complete) im.addEventListener('load', fix, { once: true }); });
+}
 function markChecked(cid, nextId) {
   const c = CUR.copies.find(x => x.id === cid); if (!c) return;
   const block = copyIssues(c).filter(x => x.blocking); if (block.length) return toast(block[0].msg, 'err', 4000);
