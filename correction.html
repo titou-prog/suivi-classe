@@ -669,14 +669,21 @@ async function startCamAsync() {
   const st = $('#camStart'); if (st) st.innerHTML = '<div class="py-10 text-center"><span class="spin"></span><div class="mt-2 text-slate-300">Ouverture de la caméra…</div></div>';
   stopCam();
   const saved = localStorage.getItem('correc_cam');
-  const order = ['A', 'B', 'C'].sort((x, y) => (y === saved) - (x === saved));
+  /* la méthode B (caméra + micro) n'est plus essayée d'office : demander le micro peut aussi bloquer la caméra sur iOS 16 */
+  const order = (saved === 'B' ? ['B', 'A', 'C'] : ['A', 'C']).sort((x, y) => (y === saved) - (x === saved));
   let lastErr = null;
   for (let k = 0; k < order.length; k++) {
     const M = CAM_METHODS[order[k]];
     if (k) await sleep(1300);
     if (M.audioCtx && CAM.audio && CAM.audio.state !== 'running') { try { await CAM.audio.resume(); } catch (e) {} }
     let stream;
-    try { stream = await navigator.mediaDevices.getUserMedia(M.c); }
+    try {
+      /* iOS 16, appli de l'écran d'accueil : quand la caméra est restée bloquée par iOS, la demande ne répond JAMAIS
+         (seul un redémarrage la débloque). On n'attend plus indéfiniment : 5 s, puis solution de secours. */
+      const gp = navigator.mediaDevices.getUserMedia(M.c);
+      stream = await Promise.race([gp, sleep(5000).then(() => null)]);
+      if (!stream) { gp.then(st => st && st.getTracks().forEach(t => t.stop())).catch(() => {}); clog(M.lab + ' : AUCUNE RÉPONSE de l’iPad en 5 s (caméra bloquée par iOS)'); try { localStorage.setItem('correc_cam_hung', String(Date.now())); } catch (e) {} return camFail('HUNG'); }
+    }
     catch (e) {
       lastErr = e; clog(M.lab + ' : ERREUR ' + e.name);
       if (e && e.name === 'NotAllowedError' && !M.c.audio) return camFail('Accès à la caméra refusé. Sur l’iPad : Réglages › Classline (ou Safari) › Appareil photo › Autoriser, puis rouvre Classline.');
@@ -715,10 +722,13 @@ async function waitLive(ms) {
   return { ok: false, state: `aucune image après ${ms / 1000} s · vidéo ${v ? v.videoWidth + '×' + v.videoHeight + ', readyState ' + v.readyState + ', paused ' + v.paused : '—'} · piste ${tr ? tr.readyState + (tr.muted ? ' muette' : ' non muette') + (tr.enabled ? '' : ' désactivée') : '—'}` };
 }
 function camFail(msg) {
+  const hung = msg === 'HUNG' || /coupe l’image/.test(msg);
+  if (msg === 'HUNG') msg = 'L’iPad ne répond pas à la demande de caméra.';
   stopCam(); clog('Message : ' + msg);
   const h = $('#camHolder'); if (!h) return toast(msg, 'err', 8000);
   h.innerHTML = `<div class="text-center py-6"><div class="text-5xl">📷</div><div class="text-lg font-bold mt-2">La caméra en direct ne s’est pas lancée</div>
    <div class="text-slate-300 text-sm max-w-lg mx-auto mt-1">${esc(msg)}</div>
+   ${hung ? `<div class="bg-amber-900/60 border border-amber-500 rounded-xl p-3 mt-3 max-w-lg mx-auto text-left text-sm text-amber-50"><b>Pourquoi ?</b> C’est un défaut d’iOS 16 dans les applis ajoutées à l’écran d’accueil : après certaines utilisations, iOS garde la caméra bloquée pour l’appli jusqu’au redémarrage de l’iPad. Classline ne peut pas la débloquer elle-même.<br><b>Pas besoin de redémarrer :</b> le scanner de l’iPad (appli Fichiers, ci-dessous) n’est jamais bloqué, prend les pages tout seul et les recadre.${IS_STANDALONE ? ' La caméra en direct marche aussi en ouvrant Classline dans <b>Safari</b> plutôt que depuis l’icône.' : ''}</div>` : ''}
    <div class="mt-4">${window.SAFARI_SCAN ? '' : pdfBox()}</div>
    <div class="bg-slate-800 rounded-xl p-3 mt-4 max-w-lg mx-auto text-left">
     <div class="font-bold">✅ Autre solution : photo par photo</div>
@@ -1795,7 +1805,9 @@ newEval = function () { const e = _newEval(); if (DEF_CLASS && CLASSES.find(c =>
 function releaseCam() { if (CAM.stream || CAM.video) { CAM.resume = VIEW === 'scan' && !!CAM.live; stopCam(); } }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') { releaseCam(); saveCur(true); }
-  else if (CAM.resume && VIEW === 'scan' && !CAM.stream) { CAM.resume = false; setTimeout(() => { if (VIEW === 'scan' && !CAM.stream && document.visibilityState === 'visible') startCam(); }, 900); }
+  /* pas de redémarrage automatique au retour dans l'appli : relancer la caméra pendant qu'iOS remet l'appli au premier plan
+     est justement ce qui peut la bloquer. Un bouton « Reprendre la caméra » s'affiche à la place. */
+  else if (CAM.resume && VIEW === 'scan' && !CAM.stream) { CAM.resume = false; const h = $('#camHolder'); if (h) h.innerHTML = `<div class="text-center py-10"><div class="text-4xl">⏸️</div><div class="text-lg font-bold mt-2">Caméra en pause</div><div class="text-slate-300 text-sm">Elle a été coupée quand tu as quitté l’appli.</div><button class="btn pri mt-4 text-lg" style="min-height:56px" onclick="startCam()">▶ Reprendre la caméra</button></div>`; }
 });
 window.addEventListener('pagehide', releaseCam);
 window.addEventListener('beforeunload', releaseCam);
