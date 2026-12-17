@@ -107,6 +107,8 @@ const DEF_SET = { claudeModel: '', geminiModel: '', attachCorrige: true, seuil: 
 let SET = (() => { try { return Object.assign({}, DEF_SET, JSON.parse(localStorage.getItem(SKEY) || '{}')); } catch (e) { return Object.assign({}, DEF_SET); } })();
 if (!SET.v || SET.v < 2) { SET.sound = false; SET.v = 2; try { localStorage.setItem(SKEY, JSON.stringify(SET)); } catch (e) {} } /* V56 : bip coupé par défaut (il peut couper la caméra) */
 function saveSet() { try { localStorage.setItem(SKEY, JSON.stringify(SET)); } catch (e) {} }
+/* Prise MANUELLE par défaut (doublons de la prise automatique) : bascule faite une seule fois, le bouton Auto reste disponible */
+if (SET.manualDefault !== 1) { SET.autoOff = true; SET.manualDefault = 1; saveSet(); }
 
 /* ---------------- Stockage IndexedDB ---------------- */
 const IDB = {
@@ -634,9 +636,9 @@ function vScan() {
     <div class="flex gap-2 overflow-x-auto mt-3 pb-1" id="thumbs"></div>
    </div>
    <div class="flex gap-2 flex-wrap mt-3 justify-end">
-    ${R ? `<button class="btn" onclick="UI.retake=null;go('report')">Annuler la reprise</button>` : `<button class="btn" ${nb ? '' : 'disabled'} onclick="clearScan()">🗑 Tout effacer</button><button class="btn ok text-lg" ${nb ? '' : 'disabled'} onclick="finishScan()">${window.SAFARI_SCAN ? '📤 Terminer et envoyer à Classline' : '✅ Terminer le scan'} (${nb} copie${nb > 1 ? 's' : ''})</button>`}
+    ${R ? `<button class="btn" onclick="UI.retake=null;go('report')">Annuler la reprise</button>` : `${undoBtn()}<button class="btn" ${nb ? '' : 'disabled'} onclick="stopCam();openPages()">🗂️ Pages et copies</button><button class="btn" ${nb ? '' : 'disabled'} onclick="clearScan()">🗑 Tout effacer</button><button class="btn ok text-lg" ${nb ? '' : 'disabled'} onclick="finishScan()">${window.SAFARI_SCAN ? '📤 Terminer et envoyer à Classline' : '✅ Terminer le scan'} (${nb} copie${nb > 1 ? 's' : ''})</button>`}
    </div></div>
-   <div class="text-xs text-slate-500 mt-2">Astuce : si une prise automatique se déclenche trop tôt ou pas assez, règle la sensibilité dans ⚙️. Le bouton rouge prend la photo à la main. « Copie suivante » sert si une copie a moins de pages que prévu.</div>`;
+   <div class="text-xs text-slate-500 mt-2">Prise de la photo : <b>touche l’image</b> (n’importe où) ou le bouton rouge — ou une <b>télécommande / pédale Bluetooth</b> (tourne-page : → ou Page suivante = photo, ← ou Page précédente = annuler la dernière). « Copie suivante » sert si une copie a moins de pages que prévu. 🗂️ Pages et copies : revoir, déplacer, supprimer des photos.</div>`;
 }
 function afterScanRender() { if (NATIVE.on) { nativeMode(true); renderThumbs(); return; } if (CAM.stream) { mountCam(); waitLive(3000).then(r => r.ok ? camReady() : startCam()); } renderThumbs(); }
 /* Ouverture de la caméra : plusieurs méthodes essayées automatiquement, la première qui donne une image est retenue
@@ -783,6 +785,8 @@ function mountCam() {
   const v = $('#vid'); CAM.video = v;
   v.muted = true; v.defaultMuted = true; v.autoplay = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
   v.srcObject = CAM.stream;
+  /* toucher n'importe où sur l'image = photo */
+  $('#camWrap').addEventListener('click', () => { if (CAM.live && !$('#modalRoot').firstChild) capture(true); });
   ['loadedmetadata', 'playing', 'resize'].forEach(ev => v.addEventListener(ev, () => layoutCam()));
   playSafe(v);
 }
@@ -889,7 +893,7 @@ function drawOverlay(g, prog) {
   x.lineWidth = 5 * (window.devicePixelRatio || 1); x.strokeStyle = prog > 0 ? `rgba(34,197,94,${0.5 + prog / 2})` : 'rgba(255,255,255,.85)';
   x.strokeRect(g.x * k, g.y * k, g.w * k, g.h * k);
   if (prog > 0) { x.strokeStyle = '#22c55e'; x.lineWidth = 9 * (window.devicePixelRatio || 1); x.beginPath(); x.moveTo(g.x * k, (g.y + g.h) * k); x.lineTo((g.x + g.w * prog) * k, (g.y + g.h) * k); x.stroke(); }
-  const msg = SET.autoOff ? 'Mode manuel : touche le bouton rouge' : CAM.blurHold && Date.now() - CAM.blurHold < 1800 ? 'Image floue : ne bouge plus (ou éloigne un peu l’iPad)' : CAM.dupHold && Date.now() - CAM.dupHold < 2500 ? 'Même page que la photo d’avant : retourne la feuille' : !CAM.armed ? 'Retourne la feuille ou passe à la suivante' : CAM.bright <= 60 ? 'Pas de feuille (ou trop sombre)' : CAM.texture <= 0.35 ? 'Page vide ? Touche le bouton rouge' : prog > 0 ? 'Ne bouge plus…' : (CAM.motion || 0) > SENS[clamp(SET.sens | 0, 1, 5)].still * (CAM.kC || 1) * 2 ? 'Tiens l’iPad immobile' : 'Présente la feuille dans le cadre';
+  const msg = SET.autoOff ? 'Touche l’image (ou la pédale) pour prendre la photo' : CAM.blurHold && Date.now() - CAM.blurHold < 1800 ? 'Image floue : ne bouge plus (ou éloigne un peu l’iPad)' : CAM.dupHold && Date.now() - CAM.dupHold < 2500 ? 'Même page que la photo d’avant : retourne la feuille' : !CAM.armed ? 'Retourne la feuille ou passe à la suivante' : CAM.bright <= 60 ? 'Pas de feuille (ou trop sombre)' : CAM.texture <= 0.35 ? 'Page vide ? Touche le bouton rouge' : prog > 0 ? 'Ne bouge plus…' : (CAM.motion || 0) > SENS[clamp(SET.sens | 0, 1, 5)].still * (CAM.kC || 1) * 2 ? 'Tiens l’iPad immobile' : 'Présente la feuille dans le cadre';
   const fs = 20 * (window.devicePixelRatio || 1); x.font = `700 ${fs}px -apple-system,system-ui,sans-serif`; x.textAlign = 'center';
   const tw = x.measureText(msg).width + fs; x.fillStyle = 'rgba(15,23,42,.8)'; x.fillRect(c.width / 2 - tw / 2, fs * 0.5, tw, fs * 1.7);
   x.fillStyle = '#fff'; x.fillText(msg, c.width / 2, fs * 1.75);
@@ -977,8 +981,19 @@ function sharpness(src) {
   return top.reduce((a, b) => a + b, 0) / top.length / Math.max(30, hi - lo) * 10; /* 2 % des contours les plus nets */
 }
 async function sigOfImg(id) { const im = await loadImage(await getImg(id)); return sigOf(im); }
+/* Télécommande / pédale Bluetooth (tourne-page) ou clavier : → / ↓ / Page suivante / Espace / Entrée = photo ;
+   ← / ↑ / Page précédente = annuler la dernière photo. */
+document.addEventListener('keydown', e => {
+  if (VIEW !== 'scan' || !CAM.live || $('#modalRoot').firstChild) return;
+  const t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+  if ([' ', 'Enter', 'PageDown', 'ArrowRight', 'ArrowDown', 'b', 'B', '.'].includes(e.key) || e.keyCode === 34) { e.preventDefault(); capture(true); }
+  else if (['PageUp', 'ArrowLeft', 'ArrowUp', 'Backspace'].includes(e.key) || e.keyCode === 33) { e.preventDefault(); if (!e.repeat) undoCapture(); }
+});
 async function capture(manual) {
-  const v = CAM.video; if (!v || !v.videoWidth || CAM.busy) return; CAM.busy = true;
+  const v = CAM.video; if (!v || !v.videoWidth || CAM.busy) return;
+  /* anti-double : deux déclenchements à moins d'1,2 s (double appui, rebond de pédale) = une seule photo */
+  if (manual) { if (Date.now() - (CAM.lastManual || 0) < 1200) return; CAM.lastManual = Date.now(); }
+  CAM.busy = true;
   try {
     const g = guideRect(v.videoWidth, v.videoHeight), k = Math.min(1, 1800 / g.h);
     if (!manual) {
@@ -989,7 +1004,7 @@ async function capture(manual) {
     }
     /* netteté : on garde la plus nette de 4 images prises à ~0,1 s d'intervalle, et on refuse une photo floue */
     let c = null, best = -1;
-    for (let t = 0; t < (SET.sharpCheck ? 4 : 1); t++) {
+    for (let t = 0; t < (SET.sharpCheck ? 4 : 1) || (manual && SET.sharpCheck && t < 9 && best < Math.max(SHARP_MIN, ((CAM.sharpHist || []).slice().sort((a, b) => a - b)[(CAM.sharpHist || []).length >> 1] || 0) * 0.6)); t++) {
       if (t) await sleep(90);
       const cc = document.createElement('canvas'); cc.width = Math.round(g.w * k); cc.height = Math.round(g.h * k);
       cc.getContext('2d').drawImage(v, g.x, g.y, g.w, g.h, 0, 0, cc.width, cc.height);
@@ -1048,7 +1063,7 @@ function renderThumbs() {
 async function undoCapture() {
   const C = CUR.copies, last = C[C.length - 1]; if (!last) return;
   if (last.closed && last.pages.length) { last.closed = false; updateScanHead(); return toast('« Copie suivante » annulé'); }
-  const id = last.pages.pop(); await delImg(id); if (!last.pages.length) C.pop();
+  snap('dernière photo supprimée'); const id = last.pages.pop(); trashImgs([id]); if (!last.pages.length) C.pop();
   CAM.lastCap = null; CAM.lastSig = null; CAM.armed = true; saveCur(); updateScanHead(); renderThumbs(); toast('Dernière photo supprimée');
 }
 function nextCopy() { const last = CUR.copies[CUR.copies.length - 1]; if (!last || !last.pages.length) return toast('Aucune copie en cours'); last.closed = true; CAM.armed = true; CAM.lastCap = null; saveCur(); updateScanHead(); toast('Copie suivante : présente le recto'); }
@@ -1061,9 +1076,9 @@ async function importPhotos(input) {
   render(); toast('Photos importées ✅ (dans l’ordre de prise de vue)', 'ok');
 }
 async function clearScan() {
-  if (!confirm('Effacer toutes les photos de copies de cette évaluation ?')) return;
-  for (const c of CUR.copies) for (const p of c.pages) await delImg(p);
-  CUR.copies = []; CUR.maskSet = false; saveCur(); render();
+  if (!confirm('Effacer toutes les photos de copies de cette évaluation ?\n(Tu pourras l’annuler avec ↩.)')) return;
+  snap('effacement de tout le scan'); CUR.copies.forEach(c => trashImgs(c.pages));
+  CUR.copies = []; saveCur(); render();
 }
 async function finishScan(skipDup) {
   stopCam();
@@ -1133,19 +1148,91 @@ async function dupCheck(manual) {
      ${odd ? `<ul class="list-disc ml-5 mt-2 text-sm">${odd}</ul>` : ''}
      ${done ? '<div class="text-sm text-amber-800 mt-2">Des copies sont déjà corrigées : réorganise d’abord en supprimant leur correction, ou vérifie-les à la main.</div>' : `<button class="btn pri mt-2" onclick="applyRegroup()">✔ Réorganiser en ${C.length} copies</button>`}</div>` : ''}
    ${dups.length ? `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 mt-2 text-[15px]"><b>Même nom sur plusieurs copies</b> (copie scannée deux fois ?)<ul class="list-disc ml-5 mt-1 text-sm">${dups.map(([a, b]) => `<li>copies ${a + 1} et ${b + 1} : ${esc(lab(groups[b].read))}</li>`).join('')}</ul><div class="text-xs text-slate-500 mt-1">Tu pourras supprimer le doublon à l’étape Élèves (bouton 🗑 sous la copie).</div></div>` : ''}
-   <div class="flex gap-2 justify-end mt-3"><button class="btn" onclick="closeModal();UI.regroup=null;${VIEW === 'scan' ? 'finishScan(true)' : 'render()'}">${C && !same ? 'Garder tel quel' : 'OK'}</button></div>`);
+   <div class="flex gap-2 justify-end mt-3"><button class="btn" onclick="UI.regroup=null;openPages()">🗂️ Voir / corriger à la main</button><button class="btn" onclick="closeModal();UI.regroup=null;${VIEW === 'scan' ? 'finishScan(true)' : 'render()'}">${C && !same ? 'Garder tel quel' : 'OK'}</button></div>`);
   return true;
+}
+/* ================= Historique : toute modification des copies peut être annulée =================
+   Avant chaque opération (réorganisation, suppression, déplacement de page…), l'état des copies est mémorisé ; les
+   photos retirées ne sont effacées pour de bon que lorsqu'elles sortent de l'historique (15 étapes). */
+function snap(label) {
+  CUR.history = CUR.history || [];
+  CUR.history.push({ label, at: Date.now(), copies: JSON.parse(JSON.stringify(CUR.copies)) });
+  if (CUR.history.length > 15) CUR.history.shift();
+  purgeTrash();
+}
+function trashImgs(ids) { CUR.trash = (CUR.trash || []).concat(ids.filter(Boolean)); }
+async function purgeTrash() {
+  const T = CUR.trash || []; if (!T.length) return;
+  const used = new Set(); CUR.copies.forEach(c => c.pages.forEach(p => used.add(p))); (CUR.history || []).forEach(h => h.copies.forEach(c => c.pages.forEach(p => used.add(p))));
+  const keep = []; for (const id of T) { if (used.has(id)) keep.push(id); else { try { await delImg(id); } catch (e) {} } }
+  CUR.trash = keep;
+}
+function undoBtn(cls) { const h = (CUR.history || []).slice(-1)[0]; return h ? `<button class="btn ${cls || ''}" onclick="undoChange()">↩ Annuler : ${esc(h.label)}</button>` : ''; }
+async function undoChange() {
+  const h = (CUR.history || []).pop(); if (!h) return toast('Rien à annuler');
+  CUR.copies = h.copies; await saveCur(true); toast('Annulé : ' + h.label, 'ok');
+  if (UI.pagesOpen) openPages(); else { closeModal(); render(); }
+}
+/* ---- Éditeur « Pages et copies » : toutes les photos dans l'ordre, regroupées en copies ---- */
+function pgFlat() { const F = []; CUR.copies.forEach(c => c.pages.forEach((p, i) => F.push({ p, start: i === 0 }))); return F; }
+function pgRebuild(F, label) {
+  snap(label);
+  const old = CUR.copies, groups = []; F.forEach((f, i) => { if (f.start || !groups.length) groups.push([]); groups[groups.length - 1].push(f.p); });
+  const used = new Set();
+  CUR.copies = groups.map(pages => {
+    let o = old.find(c => !used.has(c) && c.pages.join() === pages.join());
+    if (o) { used.add(o); return o; }
+    o = old.find(c => !used.has(c) && c.pages[0] === pages[0]);
+    if (o) { used.add(o); return Object.assign({}, o, { pages, status: 'pending', result: null, checked: false, crop: null, labCrop: null, closed: false }); }
+    return { id: uid(), pages, studentId: null, status: 'pending' };
+  });
+  const before = new Set(); old.forEach(c => c.pages.forEach(p => before.add(p))); const after = new Set(F.map(f => f.p));
+  trashImgs([...before].filter(p => !after.has(p)));
+  saveCur(true);
+}
+function pgOp(kind, i) {
+  const F = pgFlat(), P = num(CUR.settings.pages, 2);
+  if (kind === 'left' && i > 0) { const t = F[i].p; F[i].p = F[i - 1].p; F[i - 1].p = t; pgRebuild(F, 'déplacement d’une page'); }
+  else if (kind === 'right' && i < F.length - 1) { const t = F[i].p; F[i].p = F[i + 1].p; F[i + 1].p = t; pgRebuild(F, 'déplacement d’une page'); }
+  else if (kind === 'del') { if (F[i].start && F[i + 1] && !F[i + 1].start) F[i + 1].start = true; F.splice(i, 1); pgRebuild(F, 'suppression d’une photo'); }
+  else if (kind === 'split' && i > 0) { F[i].start = true; pgRebuild(F, 'nouvelle copie à partir d’une page'); }
+  else if (kind === 'merge' && i > 0) { F[i].start = false; pgRebuild(F, 'fusion de deux copies'); }
+  else if (kind === 'regroup') { F.forEach((f, k) => f.start = k % P === 0); pgRebuild(F, `regroupement par ${P} pages`); }
+  else return;
+  openPages();
+}
+function openPages() {
+  const P = num(CUR.settings.pages, 2), S = students(), sn = shortNames(S);
+  let k = 0; const odd = CUR.copies.filter(c => c.pages.length !== P).length;
+  const cards = CUR.copies.map((c, ci) => {
+    const first = k;
+    const th = c.pages.map((p, pi) => { const i = k++; return `<div class="text-center shrink-0" style="width:118px"><img data-img="${p}" class="w-full rounded-lg border bg-slate-100" style="height:150px;object-fit:cover" onclick="zoomImg('${p}')">
+      <div class="text-xs font-bold mt-0.5">${P == 2 ? (pi ? 'verso' : 'recto') : 'page ' + (pi + 1)} · n°${i + 1}</div>
+      <div class="flex gap-1 justify-center mt-1"><button class="btn" style="min-height:34px;padding:0 8px" title="Avancer d’une place" onclick="pgOp('left',${i})" ${i ? '' : 'disabled'}>◀</button><button class="btn" style="min-height:34px;padding:0 8px" title="Reculer d’une place" onclick="pgOp('right',${i})">▶</button><button class="btn" style="min-height:34px;padding:0 8px" title="Supprimer cette photo" onclick="pgOp('del',${i})">🗑</button></div>
+      ${pi ? `<button class="btn mt-1 w-full" style="min-height:34px;font-size:12px" onclick="pgOp('split',${i})">✂️ Nouvelle copie ici</button>` : ''}</div>`; }).join('');
+    const who = c.studentId ? sn[c.studentId] : '';
+    return `<div class="bg-white border ${c.pages.length !== P ? 'border-amber-400' : 'border-slate-200'} rounded-xl p-2">
+     <div class="flex items-center gap-2 flex-wrap mb-1"><b>Copie ${ci + 1}</b>${who ? `<span class="badge bg-indigo-100 text-indigo-800">${esc(who)}</span>` : ''}${c.status === 'done' ? '<span class="badge bg-green-100 text-green-800">corrigée</span>' : ''}${c.pages.length !== P ? `<span class="badge bg-amber-100 text-amber-900">${c.pages.length} page(s) au lieu de ${P}</span>` : ''}
+      <span class="flex-1"></span>${ci ? `<button class="btn" style="min-height:36px" onclick="pgOp('merge',${first})">⤴ Fusionner avec la copie ${ci}</button>` : ''}</div>
+     <div class="flex gap-2 overflow-x-auto pb-1">${th}</div></div>`;
+  }).join('');
+  openModal(`<div class="flex items-center gap-2 flex-wrap"><div class="text-xl font-extrabold flex-1">🗂️ Pages et copies</div>${undoBtn()}<button class="btn pri" onclick="UI.pagesOpen=false;closeModal();render()">Fermer</button></div>
+   <div class="text-sm text-slate-600 mt-1">${pgFlat().length} photo(s) en ${CUR.copies.length} copie(s). ◀ ▶ déplacent une photo d’une place, 🗑 la supprime, ✂️ commence une nouvelle copie, ⤴ réunit deux copies. <b>Tout peut être annulé</b> (↩).${odd ? ` <b class="text-amber-800">${odd} copie(s) n’ont pas ${P} page(s).</b>` : ''}</div>
+   <div class="flex gap-2 flex-wrap mt-2"><button class="btn" onclick="if(confirm('Regrouper toutes les photos ${P} par ${P}, dans l’ordre ?'))pgOp('regroup',0)">🔢 Regrouper ${P} par ${P} dans l’ordre</button></div>
+   <div class="grid gap-2 mt-3">${cards || '<div class="text-slate-500">Aucune photo.</div>'}</div>`);
+  UI.pagesOpen = true; hydrate();
 }
 async function applyRegroup() {
   const C = UI.regroup; if (!C) return; UI.regroup = null;
+  snap('réorganisation par les noms');
   const old = CUR.copies;
   CUR.copies = C.map((g, i) => { const o = old.find(x => x.pages[0] === g.pages[0]); return { id: o ? o.id : uid(), pages: g.pages, status: 'pending', studentId: o ? o.studentId : null, mask: o && o.mask, labelTried: false }; });
-  await saveCur(true); closeModal(); toast(`Copies réorganisées : ${C.length} ✅`, 'ok');
+  await saveCur(true); closeModal(); toast(`Copies réorganisées : ${C.length} ✅ (↩ Annuler possible)`, 'ok', 5000);
   if (VIEW === 'scan') finishScan(true); else render();
 }
 async function dropCopy(cid) {
   const c = CUR.copies.find(x => x.id === cid); if (!c) return;
-  for (const p of c.pages) await delImg(p); CUR.copies = CUR.copies.filter(x => x !== c); await saveCur(true);
+  snap('suppression d’une copie en double'); trashImgs(c.pages); CUR.copies = CUR.copies.filter(x => x !== c); await saveCur(true);
   toast('Copie en double supprimée ✅', 'ok'); closeModal();
   if (!(await dupCheck())) { if (VIEW === 'scan') finishScan(true); else render(); }
 }
@@ -1155,7 +1242,7 @@ async function dropPage(pid) {
   const C = []; let cur = null;
   F.forEach(f => { if (!cur || cur.pages.length >= P) { cur = { id: uid(), pages: [], studentId: null, status: 'pending' }; C.push(cur); } cur.pages.push(f.p); if (f.end) { cur.closed = true; cur = null; } });
   C.forEach((c, i) => { const o = old[i]; if (o) { c.id = o.id; c.mask = o.mask; c.label = o.label; } });
-  await delImg(pid); CUR.copies = C; await saveCur(true); toast('Doublon supprimé ✅', 'ok');
+  snap('suppression d’une photo en double'); trashImgs([pid]); CUR.copies = C; await saveCur(true); toast('Doublon supprimé ✅', 'ok');
   closeModal(); if (!(await dupCheck())) { if (VIEW === 'scan') finishScan(true); else render(); }
 }
 /* ---------------- Scan dans Safari (contournement du bug caméra d'iOS 16 dans les applis de l'écran d'accueil) ----------------
@@ -1490,7 +1577,7 @@ function vAssoc() {
      <button class="btn" onclick="prefill('alpha')">🔤 Pré-remplir : ordre alphabétique (nom)</button>
      <button class="btn" onclick="prefill('list')">📋 Ordre de la liste Classline</button>
      <button class="btn" onclick="prefill('none')">✕ Tout vider</button>
-     <button class="btn" onclick="editMask(null)">🔒 Zone du nom</button><button class="btn" onclick="dupCheck(true)">🔍 Vérifier les copies (noms)</button></div>
+     <button class="btn" onclick="editMask(null)">🔒 Zone du nom</button><button class="btn" onclick="dupCheck(true)">🔍 Vérifier les copies (noms)</button><button class="btn" onclick="openPages()">🗂️ Pages et copies</button>${undoBtn()}</div>
     ${!S.length ? '<div class="text-sm text-red-700 mt-2">Cette classe n’a pas d’élèves. Ajoute-les dans Classline, ou choisis « Autre » dans Fiches.</div>' : ''}</div>
    <div class="grid gap-2" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${cards}</div>
    ${missing.length ? `<div class="card text-sm"><b>Sans copie (${missing.length})</b> — noté « Abs » à l’export : ${missing.map(s => esc(s.name)).join(', ')}</div>` : ''}
@@ -1688,9 +1775,9 @@ function markChecked(cid, nextId) {
 async function recorrect(cid) { const c = CUR.copies.find(x => x.id === cid); if (!c) return; closeModal(); toast('Correction de la copie…', 'info', 60000); await runQueue([cid]); toast(c.status === 'done' ? 'Copie recorrigée ✅' : 'Erreur : ' + c.error, c.status === 'done' ? 'ok' : 'err', 4000); openCopy(cid); }
 function retake(cid, page) { closeModal(); UI.retake = { copyId: cid, page }; VIEW = 'scan'; render(); toast('Présente la page dans le cadre', 'info', 3500); }
 async function deleteCopy(cid) {
-  if (!confirm('Supprimer cette copie (photos et correction) ?')) return;
+  if (!confirm('Supprimer cette copie (photos et correction) ?\n(Tu pourras l’annuler avec ↩.)')) return;
   const c = CUR.copies.find(x => x.id === cid); if (!c) return;
-  for (const p of c.pages) await delImg(p); CUR.copies = CUR.copies.filter(x => x !== c); saveCur(); closeModal(); render();
+  snap('suppression d’une copie'); trashImgs(c.pages); CUR.copies = CUR.copies.filter(x => x !== c); saveCur(); closeModal(); render();
 }
 async function viewPages(cid) { const c = CUR.copies.find(x => x.id === cid); if (c && c.pages[0]) zoomImg(c.pages[0], c.pages); }
 async function zoomImg(id, list) {
@@ -1824,7 +1911,7 @@ async function testAI(btn) {
 
 /* ---------------- Fenêtre ---------------- */
 function openModal(html) { $('#modalRoot').innerHTML = `<div class="modal" onclick="if(event.target===this){closeModal();if(UI.editCopy)render()}"><div class="sheet">${html}</div></div>`; document.body.style.overflow = 'hidden'; }
-function closeModal() { $('#modalRoot').innerHTML = ''; document.body.style.overflow = ''; UI.editCopy = null; }
+function closeModal() { UI.pagesOpen = false; $('#modalRoot').innerHTML = ''; document.body.style.overflow = ''; UI.editCopy = null; }
 
 /* ---------------- Démarrage ---------------- */
 (async function init() {
