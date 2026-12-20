@@ -1,5 +1,10 @@
 © 2026 Tristan Zanchi — tous droits réservés (voir LICENCE.txt).
 
+Classline — PWA iPad V82
+
+V82 : déclencheur iTag retiré (V77–V81). On garde l'envoi des copies du téléphone à l'iPad par QR code (V80) ;
+photo en touchant l'écran, le bouton rouge ou une télécommande/pédale Bluetooth.
+
 Classline — PWA iPad V81
 
 V81 : iTag — ordre « silence » envoyé au tag à chaque appui, alarme de perte de connexion désactivée.
