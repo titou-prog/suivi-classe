@@ -1016,16 +1016,29 @@ function itagMenu() {
      <div class="mt-2 text-sm">${esc(ITAG.dev && ITAG.dev.name || 'iTag')} · <b>1 appui</b> = photo · <b>2 appuis rapides</b> = annuler la dernière photo.<br>Le bouton ne déclenche que lorsque la caméra en direct est ouverte.</div>
      <div class="flex gap-2 flex-wrap justify-end mt-4"><button class="btn" onclick="itagRing()">🔔 Faire sonner</button><button class="btn dang" onclick="itagDisconnect();closeModal()">Déconnecter</button><button class="btn pri" onclick="closeModal()">OK</button></div>`);
   }
-  itagConnect();
+  openModal(`<div class="text-xl font-extrabold">🔘 Connecter l’iTag</div>
+   <ol class="text-sm mt-2 list-decimal pl-5 space-y-1">
+    <li>Le tag ne doit être relié à <b>aucun autre appareil</b> : ferme l’appli iTracing / iSearching (ou « oublie » le tag dans les réglages Bluetooth du téléphone). Un iTag n’accepte qu’une seule connexion à la fois.</li>
+    <li>Sur Android : Bluetooth <b>et Localisation</b> activés (sinon Chrome ne voit aucun appareil).</li>
+    <li>Réveille le tag : <b>appuie longuement</b> sur son bouton (il bipe), puis lance la recherche tout de suite.</li></ol>
+   <div class="flex flex-col gap-2 mt-4">
+    <button class="btn pri" onclick="closeModal();itagConnect(false)">🔍 Chercher l’iTag</button>
+    <button class="btn" onclick="closeModal();itagConnect(true)">🔍 Il n’apparaît pas : afficher tous les appareils Bluetooth</button>
+    <button class="btn" onclick="closeModal()">Annuler</button></div>
+   <div class="text-xs text-slate-500 mt-2">Dans la liste « tous les appareils », le tag a souvent un nom comme iTAG, Q, Smart, Wistiki, ou un nom vide (« Appareil inconnu ») : prends celui qui apparaît/disparaît quand tu l’allumes.</div>`);
 }
-async function itagConnect() {
+async function itagConnect(all) {
   let dev;
+  const opt = [0xffe0, 0x1802, 0x180f, 0x1803, 0x180a];
   try {
-    dev = await navigator.bluetooth.requestDevice({
-      filters: [{ services: [0xffe0] }, { namePrefix: 'iTAG' }, { namePrefix: 'ITAG' }, { namePrefix: 'iTag' }, { namePrefix: 'itag' }, { namePrefix: 'Smart' }, { namePrefix: 'Q' }],
-      optionalServices: [0xffe0, 0x1802, 0x180f]
+    dev = await navigator.bluetooth.requestDevice(all ? { acceptAllDevices: true, optionalServices: opt } : {
+      filters: [{ services: [0xffe0] }, { services: [0x1802] }, { namePrefix: 'iTAG' }, { namePrefix: 'ITAG' }, { namePrefix: 'iTag' }, { namePrefix: 'itag' }, { namePrefix: 'Smart' }, { namePrefix: 'Q' }, { namePrefix: 'MLE' }, { namePrefix: 'Tag' }, { namePrefix: 'tag' }],
+      optionalServices: opt
     });
-  } catch (e) { if (e && e.name !== 'NotFoundError') toast('iTag : ' + e.message, 'err', 5000); return; }
+  } catch (e) {
+    if (e && e.name === 'NotFoundError' && /cancel|annul/i.test(e.message)) return;
+    toast('iTag : ' + e.message + (all ? '' : ' — essaie « afficher tous les appareils »'), 'err', 6000); return;
+  }
   if (ITAG.dev && ITAG.dev !== dev) itagDisconnect();
   ITAG.dev = dev; ITAG.wantOn = true; ITAG.tries = 0;
   dev.addEventListener('gattserverdisconnected', itagLost);
@@ -1036,8 +1049,21 @@ async function itagLink() {
   ITAG.state = 'wait'; itagRefresh();
   try {
     const srv = await dev.gatt.connect();
-    const svc = await srv.getPrimaryService(0xffe0);
-    const ch = await svc.getCharacteristic(0xffe1);
+    let ch = null;
+    try { ch = await (await srv.getPrimaryService(0xffe0)).getCharacteristic(0xffe1); } catch (e) {}
+    if (!ch) {
+      /* modèle différent : on prend la première caractéristique qui sait « notifier » (hors batterie) */
+      const svcs = await srv.getPrimaryServices().catch(() => []), seen = [];
+      for (const sv of svcs) {
+        seen.push(sv.uuid.slice(4, 8));
+        if (/^0000180f/.test(sv.uuid)) continue;
+        const chs = await sv.getCharacteristics().catch(() => []);
+        const n = chs.find(c => c.properties.notify || c.properties.indicate);
+        if (n) { ch = n; break; }
+      }
+      if (!ch) { ITAG.wantOn = false; try { srv.disconnect(); } catch (e) {} ITAG.state = 'off'; itagRefresh();
+        return openModal(`<div class="text-xl font-extrabold">🔘 Appareil non compatible</div><div class="text-sm mt-2">« ${esc(dev.name || 'sans nom')} » est connecté, mais son bouton n’envoie rien que Classline puisse lire.<br>Services trouvés : <b>${esc(seen.join(', ') || 'aucun')}</b></div><div class="text-xs text-slate-500 mt-2">Envoie-moi cette ligne pour que j’adapte Classline à ce modèle.</div><div class="mt-4 text-right"><button class="btn pri" onclick="closeModal()">OK</button></div>`); }
+    }
     ch.addEventListener('characteristicvaluechanged', itagPress);
     await ch.startNotifications();
     try { ITAG.alert = await (await srv.getPrimaryService(0x1802)).getCharacteristic(0x2a06); } catch (e) { ITAG.alert = null; }
@@ -1047,7 +1073,7 @@ async function itagLink() {
   } catch (e) {
     ITAG.state = 'off'; itagRefresh();
     if (ITAG.wantOn && ++ITAG.tries <= 5) { setTimeout(itagLink, 1500); return; }
-    toast('iTag : connexion impossible (' + e.message + '). Appuie sur le bouton du porte-clés pour le réveiller, puis réessaie.', 'err', 6000);
+    toast('iTag : connexion impossible (' + e.message + '). Vérifie qu’il n’est relié à aucune autre appli, réveille-le (appui long) et réessaie.', 'err', 7000);
   }
 }
 function itagLost() {

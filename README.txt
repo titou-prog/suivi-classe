@@ -1,5 +1,11 @@
 © 2026 Tristan Zanchi — tous droits réservés (voir LICENCE.txt).
 
+Classline — PWA iPad V78
+
+V78 : iTag — recherche élargie (autres noms, option « afficher tous les appareils Bluetooth »), conseils de connexion
+(une seule connexion à la fois, Localisation sur Android, réveil du tag), repli sur tout bouton qui « notifie », et
+diagnostic des services si le modèle n'est pas reconnu.
+
 Classline — PWA iPad V77
 
 V77 : Correction de copies — porte-clés iTag comme déclencheur de photo (bouton « 🔘 iTag » de l'écran de scan).
