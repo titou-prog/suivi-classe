@@ -1,5 +1,9 @@
 © 2026 Tristan Zanchi — tous droits réservés (voir LICENCE.txt).
 
+Classline — PWA iPad V79
+
+V79 : iTag — messages d'erreur lisibles dans Bluefy (plus de « undefined »), courte pause après la connexion.
+
 Classline — PWA iPad V78
 
 V78 : iTag — recherche élargie (autres noms, option « afficher tous les appareils Bluetooth »), conseils de connexion
