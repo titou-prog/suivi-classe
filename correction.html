@@ -997,6 +997,7 @@ document.addEventListener('keydown', e => {
    1 appui = photo · 2 appuis rapides = annuler la dernière photo. */
 const ITAG = { dev: null, alert: null, state: 'off', presses: 0, timer: 0, wantOn: false, tries: 0 };
 const ITAG_DOUBLE_MS = 450;
+const itagErr = e => !e ? 'erreur inconnue' : typeof e === 'string' ? e : ((e.name && e.name !== 'Error' ? e.name + ' ' : '') + (e.message && e.message !== 'undefined' ? e.message : '')).trim() || String(e);
 function itagLabel() { return ITAG.state === 'on' ? '🟢 iTag' : ITAG.state === 'wait' ? '⏳ iTag…' : '🔘 iTag'; }
 function itagRefresh() { const b = $('#itagBtn'); if (b) b.textContent = itagLabel(); }
 function itagMenu() {
@@ -1036,8 +1037,8 @@ async function itagConnect(all) {
       optionalServices: opt
     });
   } catch (e) {
-    if (e && e.name === 'NotFoundError' && /cancel|annul/i.test(e.message)) return;
-    toast('iTag : ' + e.message + (all ? '' : ' — essaie « afficher tous les appareils »'), 'err', 6000); return;
+    if (e && e.name === 'NotFoundError' && /cancel|annul/i.test(e.message || '')) return;
+    toast('iTag : ' + itagErr(e) + (all ? '' : ' — essaie « afficher tous les appareils »'), 'err', 6000); return;
   }
   if (ITAG.dev && ITAG.dev !== dev) itagDisconnect();
   ITAG.dev = dev; ITAG.wantOn = true; ITAG.tries = 0;
@@ -1049,6 +1050,7 @@ async function itagLink() {
   ITAG.state = 'wait'; itagRefresh();
   try {
     const srv = await dev.gatt.connect();
+    await sleep(400);
     let ch = null;
     try { ch = await (await srv.getPrimaryService(0xffe0)).getCharacteristic(0xffe1); } catch (e) {}
     if (!ch) {
@@ -1073,7 +1075,7 @@ async function itagLink() {
   } catch (e) {
     ITAG.state = 'off'; itagRefresh();
     if (ITAG.wantOn && ++ITAG.tries <= 5) { setTimeout(itagLink, 1500); return; }
-    toast('iTag : connexion impossible (' + e.message + '). Vérifie qu’il n’est relié à aucune autre appli, réveille-le (appui long) et réessaie.', 'err', 7000);
+    toast('iTag : connexion impossible (' + itagErr(e) + '). Vérifie qu’il n’est relié à aucune autre appli, réveille-le (appui long) et réessaie.', 'err', 7000);
   }
 }
 function itagLost() {
