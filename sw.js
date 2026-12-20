@@ -1,11 +1,11 @@
-// Service worker de Classline (ex-Suivi de classe) — V53 (ajout de correction.html « Correction de copies ») ; V42 renommage ; V39 (ajout du module sonometre.html « Sonomètre »)
+// Service worker de Classline (ex-Suivi de classe) — V77 (bouton iTag dans la correction de copies) ; V53 (ajout de correction.html « Correction de copies ») ; V42 renommage ; V39 (ajout du module sonometre.html « Sonomètre »)
 // V26
 // - Pages et scripts de l'appli : réseau d'abord (toujours la dernière version), copie de secours hors ligne.
 //   Correctif V26 : sur iPad, fetch(requête de navigation, options) échouait → l'appli restait bloquée sur l'ancienne version.
 //   On redemande maintenant l'adresse (URL) elle-même.
 // - Icônes et manifeste : copie locale d'abord.
 // - Requêtes vers d'autres sites (IA, Pronote…) : jamais interceptées ni mises en cache.
-const CACHE='suivi-classe-ipad-v75';
+const CACHE='suivi-classe-ipad-v77';
 const ASSETS=['./','./index.html','./app.js','./progression.html','./trace.html','./qcm.html','./correction.html','./jszip.min.js','./pdf.min.js','./pdf.worker.min.js','./sonometre.html','./verrou.js','./chiffre.js','./outils.js','./alarmes.js','./picto.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 const FRESH=/\/(index\.html|progression\.html|trace\.html|qcm\.html|correction\.html|sonometre\.html|app\.js|verrou\.js|chiffre\.js|outils\.js|alarmes\.js|sw\.js|version\.json)?$/;
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));

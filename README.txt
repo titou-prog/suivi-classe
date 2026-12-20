@@ -1,5 +1,13 @@
 © 2026 Tristan Zanchi — tous droits réservés (voir LICENCE.txt).
 
+Classline — PWA iPad V77
+
+V77 : Correction de copies — porte-clés iTag comme déclencheur de photo (bouton « 🔘 iTag » de l'écran de scan).
+- 1 appui = photo, 2 appuis rapides = annuler la dernière. Le tag bipe brièvement à la connexion ; reconnexion
+  automatique s'il se déconnecte.
+- Fonctionne avec le Web Bluetooth : Chrome sur Android/ordinateur, ou l'appli Bluefy sur iPad (page de scan
+  correction.html?mode=safari, puis .zip à importer). Safari/iOS ne le permet pas : le bouton explique alors quoi faire.
+
 Classline — PWA iPad V60
 
 V60 : Correction de copies — import d'un scan PDF fait avec le scanner intégré de l'iPad.
