@@ -421,8 +421,8 @@ const needsReview = c => { const is = copyIssues(c); return is.some(i => i.block
    ===================================================================== */
 const STEPS = [['fiches', '1', 'Fiches'], ['bareme', '2', 'Barème'], ['scan', '3', 'Scan'], ['assoc', '4', 'Élèves'], ['run', '5', 'Correction'], ['report', '6', 'Rapport'], ['notes', '7', 'Notes']];
 function header() {
-  if (window.SAFARI_SCAN) return `<div class="noprint pt-3 pb-2"><div class="text-xl font-extrabold">📷 Scan des copies dans Safari</div>
-    <div class="text-sm text-slate-600">${esc(CUR && CUR.title || 'Évaluation')} · ${CUR ? CUR.settings.pages : 2} page(s) par copie. Les photos restent dans Safari jusqu’à l’envoi vers Classline.</div></div>`;
+  if (window.SAFARI_SCAN) return `<div class="noprint pt-3 pb-2"><div class="text-xl font-extrabold">📷 Scan des copies ${SEND.code ? '· 📲 relié à l’iPad' : 'dans Safari'}</div>
+    <div class="text-sm text-slate-600">${esc(CUR && CUR.title || 'Évaluation')} · ${CUR ? CUR.settings.pages : 2} page(s) par copie. ${SEND.code ? 'Les photos restent sur cet appareil jusqu’à l’envoi à l’iPad.' : 'Les photos restent dans Safari jusqu’à l’envoi vers Classline.'}</div></div>`;
   const back = VIEW === 'home' ? `<a href="index.html" class="btn">← Classline</a>` : `<button class="btn" onclick="go('home')">← Mes corrections</button>`;
   return `<div class="noprint sticky top-0 z-30 bg-slate-100/95 backdrop-blur pt-3 pb-2">
    <div class="flex items-center gap-2 flex-wrap">${back}
@@ -626,6 +626,7 @@ function vScan() {
      <button class="btn pri mt-4 text-lg" style="min-height:56px" onclick="startCam()">▶ Démarrer la caméra</button>
      ${window.SAFARI_SCAN ? '' : `<div class="mt-3"><button class="btn" style="background:#1e293b;color:#fff;border-color:#334155" onclick="nativeMode(true)">📸 Appareil photo de l’iPad (photo par photo)</button></div>`}
      ${!window.SAFARI_SCAN && IS_STANDALONE ? `<details class="mt-3 max-w-lg mx-auto"><summary class="text-sm text-slate-300 underline">La caméra se bloque souvent ? Scanner dans Safari</summary>${safariBox()}</details>` : ''}
+     ${window.SAFARI_SCAN ? '' : `<div class="mt-3"><button class="btn" style="background:#1e293b;color:#fff;border-color:#334155" onclick="phoneRecvOpen()">📲 Scanner avec le téléphone (QR code)</button></div>`}
      <div class="mt-3 ${window.SAFARI_SCAN ? 'hidden' : ''}"><label class="btn" style="background:#1e293b;color:#fff;border-color:#334155">🖼️ Importer des photos déjà prises<input type="file" class="hidden" accept="image/*" multiple onchange="importPhotos(this)"></label></div></div>
    </div>
    <div id="camCtrl" class="hidden">
@@ -637,7 +638,7 @@ function vScan() {
     <div class="flex gap-2 overflow-x-auto mt-3 pb-1" id="thumbs"></div>
    </div>
    <div class="flex gap-2 flex-wrap mt-3 justify-end">
-    ${R ? `<button class="btn" onclick="UI.retake=null;go('report')">Annuler la reprise</button>` : `${undoBtn()}<button class="btn" ${nb ? '' : 'disabled'} onclick="stopCam();openPages()">🗂️ Pages et copies</button><button class="btn" ${nb ? '' : 'disabled'} onclick="clearScan()">🗑 Tout effacer</button><button class="btn ok text-lg" ${nb ? '' : 'disabled'} onclick="finishScan()">${window.SAFARI_SCAN ? '📤 Terminer et envoyer à Classline' : '✅ Terminer le scan'} (${nb} copie${nb > 1 ? 's' : ''})</button>`}
+    ${R ? `<button class="btn" onclick="UI.retake=null;go('report')">Annuler la reprise</button>` : `${undoBtn()}<button class="btn" ${nb ? '' : 'disabled'} onclick="stopCam();openPages()">🗂️ Pages et copies</button><button class="btn" ${nb ? '' : 'disabled'} onclick="clearScan()">🗑 Tout effacer</button><button class="btn ok text-lg" ${nb ? '' : 'disabled'} onclick="finishScan()">${window.SAFARI_SCAN ? (SEND.code ? '📲 Terminer et envoyer à l’iPad' : '📤 Terminer et envoyer à Classline') : '✅ Terminer le scan'} (${nb} copie${nb > 1 ? 's' : ''})</button>`}
    </div></div>
    <div class="text-xs text-slate-500 mt-2">Prise de la photo : <b>touche l’image</b> (n’importe où) ou le bouton rouge — ou une <b>télécommande / pédale Bluetooth</b> (tourne-page : → ou Page suivante = photo, ← ou Page précédente = annuler la dernière). Ou un <b>porte-clés iTag</b> (bouton 🔘 iTag) : 1 appui = photo, 2 appuis rapides = annuler la dernière. « Copie suivante » sert si une copie a moins de pages que prévu. 🗂️ Pages et copies : revoir, déplacer, supprimer des photos.</div>`;
 }
@@ -1167,7 +1168,7 @@ function updateScanHead() {
   if (!UI.retake) t.innerHTML = `Copie ${i.copyN} · <span class="text-amber-300">${i.lab}</span>`;
   const np = CUR.copies.reduce((a, c) => a + c.pages.length, 0);
   if (s && !UI.retake) s.textContent = `${CUR.copies.length} copie(s) · ${np} photo(s) · ${CUR.settings.pages} page(s) par copie`;
-  const fin = document.querySelector('button.ok'); if (fin && !UI.retake) { fin.disabled = !CUR.copies.length; fin.textContent = `${window.SAFARI_SCAN ? '📤 Terminer et envoyer à Classline' : '✅ Terminer le scan'} (${CUR.copies.length} copie${CUR.copies.length > 1 ? 's' : ''})`; }
+  const fin = document.querySelector('button.ok'); if (fin && !UI.retake) { fin.disabled = !CUR.copies.length; fin.textContent = `${window.SAFARI_SCAN ? (SEND.code ? '📲 Terminer et envoyer à l’iPad' : '📤 Terminer et envoyer à Classline') : '✅ Terminer le scan'} (${CUR.copies.length} copie${CUR.copies.length > 1 ? 's' : ''})`; }
 }
 function renderThumbs() {
   const el = $('#thumbs'); if (!el || UI.retake) return;
@@ -1198,7 +1199,7 @@ async function clearScan() {
 async function finishScan(skipDup) {
   stopCam();
   if (!skipDup && CUR.maskSet && await dupCheck()) return;
-  if (window.SAFARI_SCAN) return exportScanZip();
+  if (window.SAFARI_SCAN) return SEND.code ? phoneSend() : exportScanZip();
   if (!CUR.maskSet) return editMask(null, true, () => finishScan());
   go('assoc');
 }
@@ -1385,10 +1386,7 @@ async function copySafariURL() {
   else prompt('Copie cette adresse et colle-la dans Safari :', u);
 }
 async function ensureZip() { if (!window.JSZip) await loadScript('jszip.min.js'); }
-async function exportScanZip() {
-  if (!CUR.copies.length) return toast('Aucune copie scannée', 'err');
-  toast('Préparation du fichier…', 'info', 60000);
-  try {
+async function buildScanZip() {
     await ensureZip();
     const zip = new JSZip(), man = { app: 'Classline', type: 'scan-copies', version: 1, titre: CUR.title || '', pages: CUR.settings.pages, date: new Date().toISOString(), copies: [] };
     for (let i = 0; i < CUR.copies.length; i++) {
@@ -1402,6 +1400,13 @@ async function exportScanZip() {
     zip.file('scan.json', JSON.stringify(man, null, 1));
     const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/zip' });
     const name = 'Scan copies ' + ((CUR.title || 'evaluation').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 40) || 'evaluation') + ' ' + new Date().toLocaleDateString('fr-FR').replace(/\//g, '-') + '.zip';
+    return { blob, name, copies: man.copies.length };
+}
+async function exportScanZip() {
+  if (!CUR.copies.length) return toast('Aucune copie scannée', 'err');
+  toast('Préparation du fichier…', 'info', 60000);
+  try {
+    const { blob, name } = await buildScanZip();
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
     CUR.exportedZip = name; await saveCur(true); toast('Fichier prêt ✅', 'ok');
@@ -1417,6 +1422,7 @@ function vSafariDone() {
     <li>Touche <b>📥 Importer le scan fait dans Safari</b> et choisis le fichier dans Téléchargements.</li>
     <li>Une fois importé, supprime le fichier .zip de Téléchargements (il contient les copies).</li></ol>
    <div class="flex gap-2 justify-center flex-wrap mt-4">
+    ${SEND.code ? `<button class="btn pri" onclick="phoneSend()">📲 Envoyer à l’iPad</button>` : ''}
     <button class="btn" onclick="exportScanZip()">⬇️ Télécharger à nouveau</button>
     <button class="btn dang" onclick="resetSafariScan()">🗑 Effacer ce scan de Safari et en commencer un autre</button></div></div>`;
 }
@@ -1425,8 +1431,155 @@ async function resetSafariScan() {
   for (const c of CUR.copies) for (const p of c.pages) await delImg(p);
   CUR.copies = []; CUR.exportedZip = ''; await saveCur(true); render(); toast('Scan effacé de Safari', 'ok');
 }
+/* ---------- V80 : copies scannées envoyées du téléphone à l'iPad, par QR code ----------
+   L'iPad affiche un QR code ; le téléphone le scanne (appareil photo) → la page de scan s'ouvre dans Chrome, reliée à
+   cet iPad. Copies scannées (avec l'iTag), puis « Envoyer à l'iPad » : les photos passent DIRECTEMENT d'un appareil à
+   l'autre (WebRTC, chiffré de bout en bout). Le serveur public PeerJS ne sert qu'à se trouver (aucune photo, aucun nom).
+   Les deux appareils doivent être sur le même Wi-Fi (ou le téléphone en partage de connexion pour l'iPad). */
+const PEER_OPTS = { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] }, debug: 0 };
+const PEER_PREFIX = 'classline-scan-';
+const SEND = { code: '' };
+try { const q = new URLSearchParams(location.search).get('envoi'); if (q && /^[a-z0-9]{6,16}$/.test(q)) localStorage.setItem('correc_envoi', q); SEND.code = window.SAFARI_SCAN ? (localStorage.getItem('correc_envoi') || '') : ''; } catch (e) {}
+async function ensurePeer() { if (!window.Peer) await loadScript('peerjs.min.js'); }
+async function ensureQR() { if (!window.qrcode) await loadScript('qrcode.js'); }
+function recvCode() {
+  let c = ''; try { c = localStorage.getItem('correc_recv') || ''; } catch (e) {}
+  if (!/^[a-z0-9]{10}$/.test(c)) { const a = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(10)); c = Array.from(r, x => a[x % a.length]).join(''); try { localStorage.setItem('correc_recv', c); } catch (e) {} }
+  return c;
+}
+const RECV = { peer: null, busy: false };
+function recvStop() { try { RECV.peer && RECV.peer.destroy(); } catch (e) {} RECV.peer = null; RECV.busy = false; }
+function recvStatus(t, kind) { const el = $('#recvStat'); if (el) { el.innerHTML = t; el.className = 'mt-3 text-sm font-semibold ' + (kind === 'err' ? 'text-red-700' : kind === 'ok' ? 'text-green-700' : 'text-slate-700'); } }
+async function phoneRecvOpen() {
+  const code = recvCode(), url = safariURL() + '&envoi=' + code;
+  openModal(`<div class="text-xl font-extrabold">📲 Scanner les copies avec le téléphone</div>
+   <div class="grid md:grid-cols-2 gap-4 mt-3 items-start">
+    <div class="text-center"><div id="recvQR" class="inline-block bg-white p-3 rounded-xl border"><span class="spin"></span></div>
+     <div class="text-xs text-slate-500 mt-1">Code de cet iPad : <b class="font-mono">${code}</b></div></div>
+    <ol class="text-sm list-decimal pl-5 space-y-1.5">
+     <li>Téléphone et iPad sur le <b>même Wi-Fi</b>.</li>
+     <li>Avec l’appareil photo du téléphone, <b>scanne ce QR code</b> : la page de scan s’ouvre dans <b>Chrome</b> (une seule fois : ensuite elle reste reliée à cet iPad).</li>
+     <li>Sur le téléphone : 🔘 iTag pour connecter le porte-clés, puis scanne les copies (recto, verso…).</li>
+     <li>À la fin : <b>📲 Terminer et envoyer à l’iPad</b>. Garde <b>cette fenêtre ouverte</b> sur l’iPad pendant l’envoi.</li></ol></div>
+   <div id="recvStat" class="mt-3 text-sm font-semibold text-slate-700"><span class="spin"></span> Préparation de la réception…</div>
+   <div id="recvBar" class="hidden mt-2 h-3 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-indigo-600" style="width:0%"></div></div>
+   <div class="text-xs text-slate-500 mt-3">🔒 Les photos passent directement du téléphone à l’iPad, chiffrées, sans être stockées sur un serveur. L’iPad te demande confirmation avant d’ajouter les copies.</div>
+   <div class="mt-4 text-right"><button class="btn" onclick="recvStop();closeModal()">Fermer</button></div>`);
+  try { await ensureQR(); const q = qrcode(0, 'M'); q.addData(url); q.make(); const el = $('#recvQR'); if (el) el.innerHTML = q.createSvgTag({ cellSize: 5, margin: 2, scalable: true }).replace('<svg ', '<svg style="width:240px;height:240px" '); }
+  catch (e) { const el = $('#recvQR'); if (el) el.innerHTML = '<div class="text-sm p-4">QR code indisponible</div>'; }
+  recvStart(code);
+}
+async function recvStart(code) {
+  recvStop();
+  try { await ensurePeer(); } catch (e) { return recvStatus('Impossible de charger le module de transfert (Internet ?)', 'err'); }
+  const peer = new Peer(PEER_PREFIX + code, PEER_OPTS); RECV.peer = peer;
+  peer.on('open', () => recvStatus('🟢 En attente du téléphone… (laisse cette fenêtre ouverte)'));
+  peer.on('disconnected', () => { if (RECV.peer === peer && !peer.destroyed) setTimeout(() => { try { peer.reconnect(); } catch (e) {} }, 1500); });
+  peer.on('error', e => {
+    if (RECV.peer !== peer) return;
+    if (e.type === 'unavailable-id') { recvStatus('Cet iPad attend déjà dans une autre fenêtre. Nouvel essai…'); setTimeout(() => RECV.peer === peer && recvStart(code), 4000); return; }
+    if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error' || e.type === 'socket-closed') { recvStatus('Connexion Internet perdue, nouvel essai…', 'err'); setTimeout(() => RECV.peer === peer && recvStart(code), 4000); return; }
+    recvStatus('Erreur : ' + (e.type || e.message), 'err');
+  });
+  peer.on('connection', conn => recvConn(conn));
+}
+function recvConn(conn) {
+  if (RECV.busy) { conn.on('open', () => { try { conn.send(JSON.stringify({ t: 'busy' })); } catch (e) {} setTimeout(() => conn.close(), 500); }); return; }
+  RECV.busy = true;
+  let head = null, parts = [], got = 0;
+  const bar = () => { const b = $('#recvBar'); if (b) { b.classList.remove('hidden'); b.firstElementChild.style.width = (head && head.size ? Math.round(got / head.size * 100) : 0) + '%'; } };
+  const fail = m => { RECV.busy = false; recvStatus(m, 'err'); try { conn.close(); } catch (e) {} };
+  conn.on('open', () => recvStatus('📶 Téléphone connecté…'));
+  conn.on('data', async d => {
+    if (typeof d === 'string') {
+      let m; try { m = JSON.parse(d); } catch (e) { return; }
+      if (m.t === 'head') {
+        head = m; parts = []; got = 0;
+        const ok = confirm(`Le téléphone veut envoyer ${m.copies} copie(s) scannée(s) (${(m.size / 1048576).toFixed(1)} Mo) pour « ${m.titre || 'évaluation'} ». Les ajouter à « ${CUR.title || 'cette évaluation'} » ?`);
+        if (!ok) { conn.send(JSON.stringify({ t: 'refus' })); return fail('Envoi refusé.'); }
+        conn.send(JSON.stringify({ t: 'go' })); recvStatus('⬇️ Réception des copies…'); bar();
+      } else if (m.t === 'end') {
+        if (!head || got !== head.size) return fail('Envoi incomplet : recommence depuis le téléphone.');
+        const blob = new Blob(parts, { type: 'application/zip' }); parts = [];
+        recvStatus('✅ Reçu, import en cours…', 'ok');
+        try { conn.send(JSON.stringify({ t: 'recu' })); } catch (e) {}
+        setTimeout(() => { try { conn.close(); } catch (e) {} }, 800);
+        recvStop(); closeModal(); await importScanBlob(blob, true);
+      }
+      return;
+    }
+    if (!head) return;
+    const buf = d instanceof ArrayBuffer ? d : d && d.buffer ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d instanceof Blob ? await d.arrayBuffer() : null;
+    if (!buf) return;
+    parts.push(buf); got += buf.byteLength; bar();
+  });
+  conn.on('close', () => { if (RECV.busy && head && got < head.size) fail('Le téléphone s’est déconnecté pendant l’envoi.'); });
+  conn.on('error', e => fail('Erreur de transfert : ' + (e.message || e.type)));
+}
+/* côté téléphone */
+async function phoneSend() {
+  if (!CUR.copies.length) return toast('Aucune copie scannée', 'err');
+  if (!SEND.code) return toast('Ce téléphone n’est relié à aucun iPad : scanne le QR code affiché par l’iPad', 'err', 6000);
+  openModal(`<div class="text-xl font-extrabold">📲 Envoi à l’iPad</div>
+   <div class="text-sm mt-1">Sur l’iPad : Correction de copies › ton évaluation › Scan › <b>📲 Scanner avec le téléphone</b>, et laisse la fenêtre du QR code ouverte.</div>
+   <div id="recvStat" class="mt-3 text-sm font-semibold text-slate-700"><span class="spin"></span> Préparation des photos…</div>
+   <div id="recvBar" class="hidden mt-2 h-3 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-indigo-600" style="width:0%"></div></div>
+   <div class="mt-4 text-right"><button class="btn" id="sendClose" onclick="sendAbort();closeModal()">Annuler</button></div>`);
+  let zipInfo;
+  try { zipInfo = await buildScanZip(); } catch (e) { return recvStatus('Préparation impossible : ' + e.message, 'err'); }
+  const buf = await zipInfo.blob.arrayBuffer();
+  try { await ensurePeer(); } catch (e) { return recvStatus('Module de transfert introuvable (Internet ?)', 'err'); }
+  sendAbort();
+  const peer = new Peer(PEER_OPTS); SEND.peer = peer; let tries = 0, done = false;
+  const bar = p => { const b = $('#recvBar'); if (b) { b.classList.remove('hidden'); b.firstElementChild.style.width = Math.round(p * 100) + '%'; } };
+  const attempt = () => {
+    if (done || SEND.peer !== peer) return;
+    recvStatus(`<span class="spin"></span> Recherche de l’iPad…${tries ? ' (essai ' + (tries + 1) + ')' : ''}`);
+    const conn = peer.connect(PEER_PREFIX + SEND.code, { reliable: true, serialization: 'raw' });
+    let opened = false;
+    const to = setTimeout(() => { if (!opened && !done) { try { conn.close(); } catch (e) {} retry('iPad introuvable'); } }, 12000);
+    conn.on('open', () => { opened = true; clearTimeout(to); recvStatus('📶 iPad trouvé : confirme la réception sur l’iPad…'); conn.send(JSON.stringify({ t: 'head', copies: zipInfo.copies, size: buf.byteLength, titre: CUR.title || '' })); });
+    conn.on('data', async d => {
+      let m; try { m = JSON.parse(d); } catch (e) { return; }
+      if (m.t === 'busy') { done = true; recvStatus('L’iPad reçoit déjà un autre envoi. Réessaie dans un instant.', 'err'); }
+      else if (m.t === 'refus') { done = true; recvStatus('Envoi refusé sur l’iPad.', 'err'); }
+      else if (m.t === 'go') {
+        recvStatus('⬆️ Envoi des copies…');
+        const dc = conn.dataChannel, CH = 16 * 1024;
+        for (let o = 0; o < buf.byteLength; o += CH) {
+          if (SEND.peer !== peer) return;
+          while (dc && dc.bufferedAmount > 1024 * 1024) await sleep(30);
+          conn.send(buf.slice(o, o + CH)); if ((o / CH) % 16 === 0) bar(o / buf.byteLength);
+        }
+        while (dc && dc.bufferedAmount > 0) await sleep(30);
+        bar(1); conn.send(JSON.stringify({ t: 'end' })); recvStatus('⏳ Vérification sur l’iPad…');
+      } else if (m.t === 'recu') {
+        done = true; recvStatus(`✅ ${zipInfo.copies} copie(s) envoyée(s) à l’iPad !`, 'ok');
+        CUR.exportedZip = 'envoyé à l’iPad'; await saveCur(true);
+        const b = $('#sendClose'); if (b) { b.textContent = 'OK'; b.className = 'btn pri'; }
+        setTimeout(() => { try { peer.destroy(); } catch (e) {} }, 1500);
+        if (confirm('Copies bien reçues par l’iPad ✅\nEffacer les photos de ce téléphone ?')) { for (const c of CUR.copies) for (const p of c.pages) await delImg(p); CUR.copies = []; CUR.exportedZip = ''; await saveCur(true); closeModal(); }
+        render();
+      }
+    });
+    conn.on('error', () => { clearTimeout(to); if (!opened) retry('connexion impossible'); });
+    conn.on('close', () => { if (opened && !done) { done = true; recvStatus('Connexion coupée pendant l’envoi : recommence.', 'err'); } });
+  };
+  const retry = why => {
+    if (done || SEND.peer !== peer) return;
+    if (++tries < 3) return setTimeout(attempt, 1500);
+    done = true;
+    recvStatus(`${why}. Vérifie que la fenêtre du QR code est ouverte sur l’iPad et que les deux appareils sont sur le même Wi-Fi, puis réessaie.`, 'err');
+  };
+  peer.on('open', attempt);
+  peer.on('error', e => { if (e.type === 'peer-unavailable') retry('iPad introuvable (la fenêtre du QR code n’est pas ouverte ?)'); else if (!done) { done = true; recvStatus('Erreur : ' + (e.type || e.message) + ' (Internet ?)', 'err'); } });
+}
+function sendAbort() { try { SEND.peer && SEND.peer.destroy(); } catch (e) {} SEND.peer = null; }
 async function importScanZip(input) {
   const f = input.files && input.files[0]; input.value = ''; if (!f) return;
+  return importScanBlob(f, false);
+}
+async function importScanBlob(f, fromPhone) {
   toast('Import du scan…', 'info', 60000);
   try {
     await ensureZip();
@@ -1442,7 +1595,7 @@ async function importScanZip(input) {
       if (ids.length) { CUR.copies.push({ id: uid(), pages: ids, studentId: null, status: 'pending', closed: true }); n++; }
     }
     await saveCur(true);
-    toast(`${n} copie(s) importée(s) ✅ Pense à supprimer le fichier .zip de Téléchargements.`, 'ok', 6000);
+    toast(fromPhone ? `${n} copie(s) reçue(s) du téléphone ✅` : `${n} copie(s) importée(s) ✅ Pense à supprimer le fichier .zip de Téléchargements.`, 'ok', 6000);
     if (!CUR.maskSet && CUR.copies.length) { render(); return editMask(null, true, () => go('assoc')); }
     go('assoc');
   } catch (e) { toast('Import impossible : ' + e.message, 'err', 7000); }

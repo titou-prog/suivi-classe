@@ -1,5 +1,14 @@
 © 2026 Tristan Zanchi — tous droits réservés (voir LICENCE.txt).
 
+Classline — PWA iPad V80
+
+V80 : Correction de copies — scanner avec le téléphone et envoyer à l'iPad par QR code.
+- iPad : Scan › « 📲 Scanner avec le téléphone (QR code) » affiche un QR code ; le téléphone le scanne et ouvre la page de
+  scan dans Chrome, reliée à cet iPad (iTag utilisable sur Android). Fin du scan : « 📲 Terminer et envoyer à l'iPad ».
+- Transfert direct d'appareil à appareil (WebRTC, chiffré), même Wi-Fi conseillé. Le serveur public PeerJS ne sert qu'à
+  mettre les deux appareils en relation (aucune photo, aucun nom). Confirmation demandée sur l'iPad avant l'import.
+- Bibliothèques intégrées : peerjs.min.js (PeerJS 1.5.5, MIT), qrcode.js (qrcode-generator, MIT).
+
 Classline — PWA iPad V79
 
 V79 : iTag — messages d'erreur lisibles dans Bluefy (plus de « undefined »), courte pause après la connexion.
