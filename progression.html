@@ -1065,6 +1065,7 @@ function cdtPayload(etab){
  return{sc:'cdt',v:1,etab,ts:Date.now(),at:new Date().toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),items:l.map(s=>{const c=classById(s.classId);const t=pronoteTexts(s);return{id:s.id,cls:c.name,label:c.label,date:s.date,start:s.start||'',titre:t.titre,contenu:t.contenu,devoirs:t.devoirs,pour:s.devoirsPour||'',files:(s.files||[]).map(f=>f.name)}}),malus:malusPending(etab)};
 }
 function prepareSend(etab){
+ if(widgetSyncReady())widgetSync(true);
  const p=cdtPayload(etab);const nm=p.malus.reduce((a,g)=>a+g.rows.length,0);if(!p.items.length&&!nm)return toast('Rien à reporter pour '+etabById(etab).short);
  copyText(JSON.stringify(p),p.items.length+' séance(s)'+(nm?' + '+nm+' malus':'')+' de '+etabById(etab).short+' copié(s) — ouvre '+(etab==='vayrac'?'l’ENT':'Pronote')+' et touche le favori « Remplir CDT »');
 }
@@ -2052,11 +2053,60 @@ function automationList(){
  return Object.keys(by).sort((a,b)=>toMin(a)-toMin(b)).map(h=>{const m=toMin(h)-before;const hh=pad(Math.floor(m/60))+':'+pad(m%60);return{at:hh,start:h,days:[...by[h].days].sort().map(d=>JOURS[d].toLowerCase()).join(', ')}});
 }
 
+/* ---------- Widget Android : Gist secret (V76) ----------
+   À chaque « Préparer l'envoi » (ou bouton « Synchroniser »), Classline réécrit un fichier JSON dans un Gist SECRET
+   de GitHub : date, heure, classe, titre et travail à faire des séances (−60 j → futur). Ni élèves, ni malus, ni notes perso.
+   Le widget « Mes prochains cours » lit ce fichier et l'ajoute aux séances de l'iCal Pronote.
+   Jeton GitHub (droit « gist » seul) et identifiant du Gist : localStorage de CET appareil uniquement,
+   jamais dans les sauvegardes ni dans les données de Classline. */
+const WG_TOKEN='sc_widget_gh',WG_GIST='sc_widget_gist',WG_LAST='sc_widget_last',WG_FILE='classline-widget.json';
+const wgGet=k=>{try{return localStorage.getItem(k)||''}catch(_){return ''}};
+const wgSet=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(_){}};
+function widgetSyncReady(){return !!wgGet(WG_TOKEN)}
+function widgetPayload(){
+ const from=new Date(Date.now()-60*86400000).toISOString().slice(0,10);
+ const seances=S.sessions.filter(s=>!s.skipped&&s.date>=from&&classById(s.classId)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.start||'')<(b.start||'')?-1:1).map(s=>{
+  const c=classById(s.classId),t=pronoteTexts(s);
+  return{d:s.date,h:s.start||'',cls:c.label||c.name,nom:c.name||'',e:c.etab||'',t:(t.titre||'').slice(0,160),w:(t.devoirs||'').slice(0,600),p:s.devoirsPour||''};
+ });
+ return{app:'classline-widget',v:1,at:new Date().toISOString(),seances};
+}
+async function widgetSync(quiet){
+ const token=wgGet(WG_TOKEN).trim();if(!token){if(!quiet)toast('Colle d’abord ton jeton GitHub (Réglages › Widget Android)',5000);return false}
+ const content=JSON.stringify(widgetPayload());
+ const head={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json','Content-Type':'application/json'};
+ let id=wgGet(WG_GIST),r;
+ try{
+  if(id)r=await fetch('https://api.github.com/gists/'+encodeURIComponent(id),{method:'PATCH',headers:head,body:JSON.stringify({files:{[WG_FILE]:{content}}})});
+  if(!id||r.status===404){id='';r=await fetch('https://api.github.com/gists',{method:'POST',headers:head,body:JSON.stringify({description:'Classline – widget (séances)',public:false,files:{[WG_FILE]:{content}}})})}
+  if(!r.ok){const m=r.status===401?'jeton refusé (expiré ou mal copié)':r.status===403||r.status===404?'le jeton n’a pas le droit « Gists : écriture »':'erreur GitHub '+r.status;throw new Error(m)}
+  const j=await r.json();
+  if(!id){wgSet(WG_GIST,j.id);wgSet(WG_LAST+'_url','https://gist.githubusercontent.com/'+j.owner.login+'/'+j.id+'/raw/'+WG_FILE)}
+  wgSet(WG_LAST,new Date().toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}));
+  if(!quiet||!id)toast('Widget synchronisé ✅',2500);
+  if(tab==='settings')render();
+  return true;
+ }catch(e){toast('⚠️ Widget non synchronisé : '+(e&&e.message||e),6000);return false}
+}
+function widgetSetToken(v){wgSet(WG_TOKEN,String(v||'').trim());render()}
+function widgetForget(){if(!confirm('Retirer le jeton GitHub de cet iPad ? (Le Gist reste en ligne ; tu peux le supprimer sur gist.github.com.)'))return;wgSet(WG_TOKEN,'');render()}
+function widgetSettings(){
+ const tok=widgetSyncReady(),url=wgGet(WG_LAST+'_url'),last=wgGet(WG_LAST);
+ return `<details class="set"><summary>📱 Widget Android (prochains cours)</summary><div class="in">
+  <p class="small">Classline envoie tes séances (date, classe, titre, travail à faire) dans un <b>Gist secret</b> de GitHub à chaque « Préparer l’envoi ». Le widget de ton téléphone le lit. Aucun nom d’élève, aucun malus, aucune note perso. Le jeton reste sur cet iPad (pas dans les sauvegardes).</p>
+  ${tok?`<div class="row" style="margin-top:6px"><span class="chip ok">Jeton enregistré</span><button class="mini" onclick="widgetForget()">Retirer</button></div>`:`<label class="lbl">Jeton GitHub (droit « Gists » seul)</label><input type="password" autocomplete="off" placeholder="github_pat_… ou ghp_…" onchange="widgetSetToken(this.value)">
+  <p class="small">github.com › photo de profil › Settings › Developer settings › Personal access tokens › <b>Fine-grained tokens</b> › Generate new token › Expiration : 1 an › Permissions › Account permissions › <b>Gists : Read and write</b> (rien d’autre) › Generate › copie et colle ici.</p>`}
+  <div class="row" style="margin-top:10px"><button class="primary" onclick="widgetSync(false)" ${tok?'':'disabled'}>🔄 Synchroniser maintenant</button><span class="small grow">${last?'Dernier envoi : '+esc(last):'Jamais envoyé'}</span></div>
+  ${url?`<label class="lbl">Adresse du Gist (à donner une seule fois pour le widget)</label><div class="row"><input readonly value="${esc(url)}" onclick="this.select()"><button onclick="copyText(${esc(JSON.stringify(url))},'Adresse copiée')">📋</button></div><p class="small">Garde-la pour toi : qui a cette adresse peut lire le fichier.</p>`:''}
+ </div></details>`;
+}
+
 /* ---------- VUE : réglages ---------- */
 function settingsView(){
  const days=[1,2,3,4,5];
  const aut=automationList();
- return `
+ return `${widgetSettings()}
+
  <details class="set" open><summary>🤖 IA (reformulation, QCM)</summary><div class="in">
   <p class="small">${aiIsReady()?'✅ Clé '+aiName()+' configurée.':'⚠️ Aucune clé IA.'} La clé se règle à un seul endroit pour tous les outils : <b>Classline › Réglages › Clé IA</b>. Sans clé, tu écris toi-même le contenu des séances.</p>
   <label class="row" style="margin-top:10px"><input type="checkbox" style="width:22px;height:22px" ${cfg.ai.autoTitle?'checked':''} onchange="cfg.ai.autoTitle=this.checked;save()"> Créer un titre automatiquement si je n’en mets pas</label>

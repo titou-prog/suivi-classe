@@ -1,5 +1,15 @@
 © 2026 Tristan Zanchi — tous droits réservés (voir LICENCE.txt).
 
+Classline — PWA iPad V76
+
+V76 : Widget Android « Mes prochains cours » — synchronisation par un Gist secret de GitHub.
+- Cahier de textes › Réglages › « 📱 Widget Android » : coller une fois un jeton GitHub (fine-grained, droit
+  « Gists : Read and write » seul). Il reste dans le localStorage de cet iPad (hors sauvegardes, hors données).
+- À chaque « Préparer l'envoi » (Martel ou Vayrac), ou par « 🔄 Synchroniser maintenant », Classline réécrit
+  classline-widget.json dans un Gist SECRET (créé au premier envoi) : date, heure, classe, titre et travail à faire
+  des séances des 60 derniers jours et à venir. Aucun nom d'élève, aucun malus, aucune note perso.
+- L'adresse du Gist s'affiche dans ce réglage : c'est elle que lit le widget (même principe que les liens iCal Pronote).
+
 Classline — PWA iPad V60
 
 V60 : Correction de copies — import d'un scan PDF fait avec le scanner intégré de l'iPad.
