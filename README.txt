@@ -1,5 +1,9 @@
 © 2026 Tristan Zanchi — tous droits réservés (voir LICENCE.txt).
 
+Classline — PWA iPad V81
+
+V81 : iTag — ordre « silence » envoyé au tag à chaque appui, alarme de perte de connexion désactivée.
+
 Classline — PWA iPad V80
 
 V80 : Correction de copies — scanner avec le téléphone et envoyer à l'iPad par QR code.

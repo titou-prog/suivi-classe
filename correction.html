@@ -996,7 +996,7 @@ document.addEventListener('keydown', e => {
    caractéristique FFE1). Il faut donc le Web Bluetooth : Chrome sur Android, ordinateur, ou l'appli Bluefy sur iPad
    (Safari sur iPad/iPhone ne le propose pas).
    1 appui = photo · 2 appuis rapides = annuler la dernière photo. */
-const ITAG = { dev: null, alert: null, state: 'off', presses: 0, timer: 0, wantOn: false, tries: 0 };
+const ITAG = { dev: null, alert: null, loss: null, state: 'off', presses: 0, timer: 0, wantOn: false, tries: 0 };
 const ITAG_DOUBLE_MS = 450;
 const itagErr = e => !e ? 'erreur inconnue' : typeof e === 'string' ? e : ((e.name && e.name !== 'Error' ? e.name + ' ' : '') + (e.message && e.message !== 'undefined' ? e.message : '')).trim() || String(e);
 function itagLabel() { return ITAG.state === 'on' ? '🟢 iTag' : ITAG.state === 'wait' ? '⏳ iTag…' : '🔘 iTag'; }
@@ -1070,6 +1070,9 @@ async function itagLink() {
     ch.addEventListener('characteristicvaluechanged', itagPress);
     await ch.startNotifications();
     try { ITAG.alert = await (await srv.getPrimaryService(0x1802)).getCharacteristic(0x2a06); } catch (e) { ITAG.alert = null; }
+    /* V81 : silence — alarme de perte de connexion coupée (service 1803) et alerte immédiate remise à zéro */
+    try { ITAG.loss = await (await srv.getPrimaryService(0x1803)).getCharacteristic(0x2a06); await ITAG.loss.writeValue(Uint8Array.of(0)); } catch (e) { ITAG.loss = null; }
+    itagHush();
     ITAG.state = 'on'; ITAG.tries = 0; itagRefresh();
     toast('🟢 iTag connecté : 1 appui = photo, 2 appuis = annuler', 'ok', 3500);
     itagRing(250);
@@ -1094,7 +1097,10 @@ async function itagRing(ms = 800) {
   if (!ITAG.alert) return;
   try { await ITAG.alert.writeValue(Uint8Array.of(2)); setTimeout(() => ITAG.alert && ITAG.alert.writeValue(Uint8Array.of(0)).catch(() => {}), ms); } catch (e) {}
 }
+function itagHush() { const a = ITAG.alert; if (!a) return; const w = () => (a.writeValueWithoutResponse ? a.writeValueWithoutResponse(Uint8Array.of(0)) : a.writeValue(Uint8Array.of(0))).catch(() => {}); w(); setTimeout(w, 120); }
 function itagPress() {
+  /* certains iTag se mettent à biper quand on appuie : on leur renvoie aussitôt « silence » */
+  itagHush();
   /* on attend un court instant pour savoir si c'est un simple ou un double appui */
   ITAG.presses++; clearTimeout(ITAG.timer);
   ITAG.timer = setTimeout(() => {
