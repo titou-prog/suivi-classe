@@ -1,5 +1,9 @@
 © 2026 Tristan Zanchi — tous droits réservés (voir LICENCE.txt).
 
+Classline — PWA iPad V85
+
+V85 : le texte « Données personnelles (RGPD) » est aussi dans Réglages › Application.
+
 Classline — PWA iPad V84
 
 V84 : texte « Données personnelles (RGPD) » précisé (signalements de bug enregistrés en ligne, données des élèves sur
