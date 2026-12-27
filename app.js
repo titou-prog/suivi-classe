@@ -224,7 +224,7 @@ function behaviorView(){return `<div class="panel"><div class="row"><div class="
 function welcomeTools(){
  const T=SCTools.state();
  openModal(`<div style="text-align:center"><div style="font-size:44px">🎵</div><h2 style="margin:4px 0">Bienvenue dans Classline</h2><p class="small">Quels outils veux-tu utiliser ? Tu pourras en ajouter ou en retirer quand tu veux dans <b>Réglages › Outils</b>.</p></div>
- <div style="background:rgba(21,128,61,.08);border:1px solid rgba(21,128,61,.35);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px;line-height:1.45">🔒 <b>Données personnelles (RGPD)</b> : l’appli est conçue pour respecter le RGPD. <b>Aucune donnée n’est stockée en ligne</b> : pas de compte, pas de serveur. Toutes les données (élèves, bonus/malus, séances…) restent <b>uniquement sur cet appareil</b>. Pour les conserver ou les transférer, utilise la sauvegarde chiffrée (Réglages › Sauvegarde).</div>
+ <div style="background:rgba(21,128,61,.08);border:1px solid rgba(21,128,61,.35);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px;line-height:1.45">🔒 <b>Données personnelles (RGPD)</b> : l’appli est conçue pour respecter le RGPD. <b>Aucune donnée n’est stockée en ligne</b> : pas de compte, pas de serveur. Toutes les données (élèves, bonus/malus, séances…) restent <b>uniquement sur cet appareil</b>. Pour les conserver ou les transférer, utilise la sauvegarde chiffrée (Réglages › Sauvegarde). Si tu choisis de <b>signaler un bug</b>, seuls ton message et des informations techniques sont envoyés, jamais les données des élèves.</div>
  <div style="background:rgba(180,83,9,.08);border:1px solid rgba(180,83,9,.35);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px;line-height:1.45">🤖 <b>Outils avec IA</b> : ils nécessitent de configurer ta propre <b>clé API</b> (Gemini ou Claude) dans Réglages › Clé IA. Le texte que tu leur confies est envoyé au service d’IA choisi : <b>n’y saisis jamais de données personnelles d’élèves</b> (noms, prénoms, situations individuelles…).</div>
  <div style="margin:10px 0">${SCTools.LIST.map(t=>`<label style="display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);cursor:pointer"><input type="checkbox" class="wtool" value="${t.id}" ${T[t.id]?'checked':''} style="width:26px;height:26px;flex:none;margin-top:2px"><div><b>${t.icon} ${esc(t.name)}</b>${t.ai?` <span class="chip" style="font-size:12px">🤖 IA${t.ai==='nécessaire'?'':' (option)'}</span>`:''}<div class="small">${esc(t.desc)}</div></div></label>`).join('')}</div>
  <button class="primary" style="width:100%;min-height:52px;font-size:18px" onclick="welcomeDone()">Commencer</button>`);
@@ -302,6 +302,7 @@ function settingsView(){
  <div class="row"><button class="primary" onclick="backup()">💾 Sauvegarder</button><button onclick="importDatabase()">📥 Restaurer</button><button onclick="copyCSV()">📋 Copier le bilan (CSV)</button></div>
  <p class="small" id="storageInfo" style="margin-top:10px">Calcul…</p>`;
  const app=`<div class="row"><button onclick="checkUpdate(true)">🔄 Rechercher une mise à jour</button><span class="small grow">Version ${APP_VERSION}</span></div>
+ <div class="row" style="margin-top:10px"><button onclick="Signaler.ouvrir()">🐞 Signaler un bug</button><span class="small grow">Quelque chose ne marche pas, ou tu as une idée ?</span></div>
  <div class="danger-zone" style="margin-top:14px"><button class="danger" onclick="wipe()">🗑️ Effacer toutes les classes et l’historique</button></div>`;
  return setSec('🧰 Outils',tools,true)+(anyAi?setSec('🤖 Clé IA',ai,!SCTools.aiReady()):'')+setSec('🎨 Affichage & sons',disp)+setSec('🔐 Mot de passe & mode classe',lock)+setSec('💾 Sauvegarde',bk)+setSec('ℹ️ Application',app);
 }
@@ -786,6 +787,7 @@ function menuHTML(){
  <div class="msec">Application</div>
  ${mi('⚙️','Réglages (affichage, sons, IA, sauvegarde…)',"setTab('settings')",L)}
  ${mi('🔐','Mot de passe & mode classe','openLockSettings()',L)}
+ ${mi('🐞','Signaler un bug','closeMenu();Signaler.ouvrir()')}
  <div class="mfoot">Classline · ${APP_VERSION}${locked()?' · 🔒 mode classe':''}<br>© 2026 Tristan Zanchi — tous droits réservés</div>`;
 }
 function openMenu(){const w=document.getElementById('menuWrap'),p=document.getElementById('menuPanel');if(!w)return;p.innerHTML=menuHTML();w.classList.add('show')}
@@ -860,7 +862,17 @@ async function removeLock(){if(!confirm('Supprimer le mot de passe ? L’appli s
 // conserve le mot de passe de l'iPad lors d'un import de sauvegarde ou d'un effacement
 const _normImp=normalizeImportedData;normalizeImportedData=function(x){const out=_normImp(x);if(data&&data.lock&&data.lock.hash&&blockSave===false&&data.classes)out.lock=data.lock;return out};
 // ===== V24 : détection des mises à jour =====
-const APP_VERSION='V82';
+const APP_VERSION='V83';
+// ===== V83 : signaler un bug (voir signaler.js). Aucune donnée d'élève n'est jointe =====
+Signaler.regler({version:()=>APP_VERSION,
+ contexte:()=>{let p='';try{p=localStorage.getItem('classline.page')||''}catch(_){}
+  return{ecran:({class:'élèves',behaviors:'comportements',recap:'récapitulatif',reports:'rapports',data:'réglages',settings:'réglages',alarms:'alarmes'})[tab]||tab,
+   contexte:'Outils : '+Object.entries(SCTools.state()).filter(x=>x[1]).map(x=>x[0]).join(' ')+(p?' | Dernier outil ouvert : '+p:'')+' | Mode classe : '+(locked()?'oui':'non')}},
+ // avertit avant l'envoi si le message semble citer un élève (la comparaison se fait sur l'appareil)
+ verifier:m=>{const net=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),noms=new Set();
+  (data.classes||[]).forEach(c=>(c.students||[]).forEach(s=>String(s.name||'').split(/[\s,.;'’-]+/).forEach(w=>{if(w.length>3)noms.add(net(w))})));
+  const vus=[...new Set(m.split(/[\s,.;:!?()«»"'’-]+/).filter(w=>/^\p{Lu}/u.test(w)&&noms.has(net(w))))];
+  return vus.length?'Ton message semble citer un élève ('+vus.join(', ')+'). Retire ce nom. Si ce n’en est pas un, touche encore « Envoyer ».':''}});
 async function checkUpdate(manual){
  try{
   const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;

@@ -1,5 +1,11 @@
 © 2026 Tristan Zanchi — tous droits réservés (voir LICENCE.txt).
 
+Classline — PWA iPad V83
+
+V83 : « Signaler un bug » (☰ Menu, ou Réglages › Application). Le message part dans une base privée hébergée à Paris
+(Supabase), avec la version, l'écran, l'appareil et l'emplacement des dernières erreurs dans le code. Aucune donnée
+d'élève n'est jointe, et l'appli avertit si le message semble citer un élève.
+
 Classline — PWA iPad V82
 
 V82 : déclencheur iTag retiré (V77–V81). On garde l'envoi des copies du téléphone à l'iPad par QR code (V80) ;
