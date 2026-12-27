@@ -1,5 +1,10 @@
 © 2026 Tristan Zanchi — tous droits réservés (voir LICENCE.txt).
 
+Classline — PWA iPad V84
+
+V84 : texte « Données personnelles (RGPD) » précisé (signalements de bug enregistrés en ligne, données des élèves sur
+l'appareil seulement).
+
 Classline — PWA iPad V83
 
 V83 : « Signaler un bug » (☰ Menu, ou Réglages › Application). Le message part dans une base privée hébergée à Paris
