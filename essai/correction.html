@@ -52,6 +52,16 @@
  .maskbox.lab .hd{background:#2563eb}
  .maskbox .tag{position:absolute;left:4px;top:2px;font:700 12px -apple-system,system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none;white-space:nowrap}
  .maskbox .hd{position:absolute;right:-16px;bottom:-16px;width:34px;height:34px;border-radius:50%;background:#f59e0b;border:3px solid #fff;touch-action:none}
+ #pair{position:fixed;inset:0;z-index:80;background:#f1f5f9;display:flex;flex-direction:column}
+ #pair .pbar{display:flex;gap:8px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:#fff;border-bottom:1px solid #cbd5e1}
+ #pair .pt{flex:1;text-align:center;line-height:1.25}#pair .pt b{display:block;font-size:18px}#pair .pt span,#pair .ptip{font-size:14px;color:#475569}
+ #pair .pcols{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr)}
+ #pair .pimg,#pair .plist{overflow:auto;-webkit-overflow-scrolling:touch;padding:12px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+ #pair .pimg{background:#e2e8f0}#pair #pName{width:100%;border-radius:12px;border:3px solid #f59e0b;background:#fff;display:block;min-height:60px}
+ #pair .ptip{margin:8px 2px}#pPages img{width:100%;display:block;border-radius:8px;margin-bottom:10px;background:#fff;cursor:zoom-in}#pPages img.big{width:210%;max-width:none;cursor:zoom-out}
+ #pair h3{font-size:14px;font-weight:800;color:#475569;margin:14px 0 6px}#pair h3:first-child{margin-top:0}#pair .pg1{display:grid;gap:8px}#pair .pg2{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+ #pair .ptog{display:block;margin-top:14px;min-height:44px;text-decoration:underline;color:#475569}
+ @media(max-width:760px){#pair .pcols{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,38%) minmax(0,1fr)}#pair .pg2{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}}
  .zoomv{position:fixed;inset:0;z-index:95;background:#020617;overflow:auto;-webkit-overflow-scrolling:touch}
  .zoomv img{display:block;margin:0 auto;max-width:none}
  .pagefig{position:relative}
@@ -1140,23 +1150,17 @@ function flatPages() { const out = []; CUR.copies.forEach((c, ci) => c.pages.for
 const SYS_PAGES = `Chaque image numérotée est un petit morceau d'une page de copie : l'endroit où, sur la PREMIÈRE page d'une copie, l'élève écrit son nom et son prénom.
 Pour chaque image :
 - "nom" : true si un nom ou un prénom d'élève est écrit à la main à cet endroit ; false sinon (page suivante / verso, zone vide, ou autre contenu comme une question ou une grille).
-- "texte" : le nom et le prénom manuscrits, recopiés exactement (accents, traits d'union), dans l'ordre écrit ; "" s'il n'y en a pas ou si c'est illisible. Ignore le texte imprimé (« Nom : », « Prénom : », « Classe »…), la classe et la date.
-N'invente rien. Réponds uniquement avec un JSON valide : {"pages":[{"n":1,"nom":true,"texte":"Léa CARON"}]}`;
-async function zoneCrop(pid) {
-  const z = CUR.settings.mask; const im = await loadImage(await getImg(pid));
-  const W = im.naturalWidth, H = im.naturalHeight, pad = 0.01;
-  const x = clamp(z.x - pad, 0, 1) * W, y = clamp(z.y - pad, 0, 1) * H, w = Math.min(W - x, (z.w + 2 * pad) * W), h = Math.min(H - y, (z.h + 2 * pad) * H);
-  const k = Math.min(1.6, 900 / w), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
-  c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.85);
-}
+- "lectures" : de 1 à 4 lectures possibles du nom et du prénom manuscrits (accents, traits d'union, dans l'ordre écrit), la plus probable d'abord ; plusieurs dès qu'une lettre est douteuse ; [] s'il n'y a pas de nom. L'écriture est souvent cursive et peu soignée : appuie-toi sur les prénoms et noms de famille qui existent. Si le nom est aussi écrit en majuscules, fie-toi aux majuscules. Ignore le texte imprimé (« Nom : », « Prénom : », « Classe »…), la classe et la date.
+N'invente rien. Réponds uniquement avec un JSON valide : {"pages":[{"n":1,"nom":true,"lectures":["Léa CARON","Léo CARON"]}]}`;
+async function zoneCrop(pid) { return CUR.settings.mask ? nameImg(await getImg(pid), CUR.settings.mask, 1300, true) : ''; }
 async function readPages(F) {
   const R = CUR.pageReads || (CUR.pageReads = {}), todo = F.filter(f => !R[f.p]);
-  for (let i = 0; i < todo.length; i += 12) {
-    const batch = todo.slice(i, i + 12), parts = [];
+  for (let i = 0; i < todo.length; i += 8) {
+    const batch = todo.slice(i, i + 8), parts = [];
     for (let k = 0; k < batch.length; k++) { parts.push({ type: 'text', text: 'Image ' + (k + 1) }); parts.push({ type: 'image', mime: 'image/jpeg', data: b64of(await zoneCrop(batch[k].p)) }); }
-    toast(`Vérification des pages par les noms… ${Math.min(i + 12, todo.length)}/${todo.length}`, 'info', 60000);
-    const o = parseJSON(await callAI(SYS_PAGES, parts, 2000)), L = Array.isArray(o.pages) ? o.pages : [];
-    batch.forEach((f, k) => { const it = L.find(x => +x.n === k + 1) || L[k] || {}; R[f.p] = { nom: it.nom === true || it.nom === 'true', texte: String(it.texte || '').trim() }; });
+    toast(`Vérification des pages par les noms… ${Math.min(i + 8, todo.length)}/${todo.length}`, 'info', 60000);
+    const o = parseJSON(await callAI(SYS_PAGES, parts, 8000)), L = Array.isArray(o.pages) ? o.pages : [];
+    batch.forEach((f, k) => { const it = L.find(x => +x.n === k + 1) || L[k] || {}; const alts = readsOf(it); R[f.p] = { nom: it.nom === true || it.nom === 'true', texte: alts[0] || '', alts }; });
     await saveCur(true);
   }
   return F.map(f => R[f.p]);
@@ -1167,19 +1171,19 @@ async function dupCheck(manual) {
   if (!aiReady()) { if (manual) toast('Ajoute d’abord la clé IA (Classline › Réglages › Clé IA)', 'warn', 5000); return false; }
   const P = num(CUR.settings.pages, 2), F = flatPages();
   let reads; try { reads = await readPages(F); } catch (e) { toast('Vérification impossible : ' + e.message, 'err', 6000); return false; }
-  const S = students(), sn = shortNames(S), lab = t => { const m = matchLabel(t, S, {}); return m.id ? sn[m.id] : abbrevRead(t) || '?'; };
+  const S = students(), sn = shortNames(S), lab = t => { const m = matchLabel(t, S, {}), a = Array.isArray(t) ? t[0] : t; return m.id ? sn[m.id] : abbrevRead(a) || '?'; }, altsOf = x => x && x.nom !== false ? (x.alts && x.alts.length ? x.alts : x.texte ? [x.texte] : []) : [];
   const nR = reads.filter(r => r.nom).length;
   /* regroupement : chaque page avec un nom commence une copie */
   let C = null, why = '';
   if (P < 2) why = '';
   else if (!nR) why = 'aucun nom trouvé (cadre orange mal placé ?)';
   else if (nR > F.length * 0.85) why = 'un nom sur presque toutes les pages';
-  else { C = []; let cur = null; F.forEach((f, i) => { if (reads[i].nom || !cur) { cur = { pages: [], read: reads[i].nom ? reads[i].texte : '' }; C.push(cur); } cur.pages.push(f.p); }); }
+  else { C = []; let cur = null; F.forEach((f, i) => { if (reads[i].nom || !cur) { cur = { pages: [], read: reads[i].nom ? altsOf(reads[i]) : [] }; C.push(cur); } cur.pages.push(f.p); }); }
   const same = C && C.length === CUR.copies.length && C.every((c, i) => c.pages.join() === CUR.copies[i].pages.join());
   const done = CUR.copies.some(c => c.status === 'done');
   /* doublons : deux copies (voisines ou non) avec le même nom lu */
-  const groups = C || CUR.copies.map(c => ({ pages: c.pages, read: (CUR.pageReads[c.pages[0]] || {}).texte || '' }));
-  const ids = groups.map(g => { const m = matchLabel(g.read, S, {}); return m.id || (g.read ? 'txt:' + norm(g.read) : ''); });
+  const groups = C || CUR.copies.map(c => ({ pages: c.pages, read: altsOf(CUR.pageReads[c.pages[0]]) }));
+  const ids = groups.map(g => { const m = matchLabel(g.read, S, {}); return m.id || (g.read[0] ? 'txt:' + norm(g.read[0]) : ''); });
   const dups = []; ids.forEach((id, i) => { if (id) { const j = ids.indexOf(id); if (j < i) dups.push([j, i]); } });
   if ((same || !C) && !dups.length) { if (manual || C) toast(C ? 'Pages et copies dans le bon ordre ✅' : 'Pas de doublon trouvé ✅' + (why ? ' (' + why + ')' : ''), 'ok', 3000); return false; }
   UI.regroup = C && !same && !done ? C : null;
@@ -1616,7 +1620,7 @@ async function editMask(copyId, first, after) {
   editMask._after = after || null;
 }
 function saveMask(copyId, m, l) {
-  if (copyId) { const cp = CUR.copies.find(c => c.id === copyId); if (cp) { cp.mask = m; if (CUR.settings.labelOn && !cp.studentId) cp.labelTried = false; cp.crop = null; cp.labCrop = null; } }
+  if (copyId) { const cp = CUR.copies.find(c => c.id === copyId); if (cp) { cp.mask = m; if (CUR.settings.labelOn && !cp.studentId) { cp.labelTried = false; if (CUR.pageReads) delete CUR.pageReads[cp.pages[0]]; } cp.crop = null; cp.labCrop = null; } }
   else {
     CUR.settings.mask = m; CUR.maskSet = true; const a = $('#mkAll'); if (a) CUR.settings.maskAll = a.checked;
     const lb = $('#lbOn'); if (lb) { const was = CUR.settings.labelOn; CUR.settings.labelOn = lb.checked; if (lb.checked) CUR.copies.forEach(c => { if (!c.studentId) c.labelTried = false; }); if (lb.checked !== was) toast(lb.checked ? 'Association automatique activée 🤖' : 'Association automatique désactivée', 'ok'); }
@@ -1629,39 +1633,80 @@ function saveMask(copyId, m, l) {
 /* ---------------- Association automatique par le nom écrit dans le cadre orange ----------------
    Seule la zone du nom (cadre orange) est envoyée à l'IA, dans une demande à part (sans la copie, sans la liste de la classe) :
    l'IA recopie ce qui est écrit, et c'est l'appli, sur l'iPad, qui retrouve l'élève. */
-async function labelCrop(copy) {
-  const z = maskOf(copy) || CUR.settings.mask; if (!z || !copy.pages[0]) return '';
-  const im = await loadImage(await getImg(copy.pages[0]));
-  const W = im.naturalWidth, H = im.naturalHeight, pad = 0.01;
-  const x = clamp(z.x - pad, 0, 1) * W, y = clamp(z.y - pad, 0, 1) * H, w = Math.min(W - x, (z.w + 2 * pad) * W), h = Math.min(H - y, (z.h + 2 * pad) * H);
-  const k = Math.min(1.6, 900 / w), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
-  c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, c.width, c.height);
-  return c.toDataURL('image/jpeg', 0.85);
+async function nameImg(src, z, maxW, enhance) {
+  const im = await loadImage(src), W = im.naturalWidth, H = im.naturalHeight, px = 0.02, py = 0.012;
+  const x = clamp(z.x - px, 0, 1) * W, y = clamp(z.y - py, 0, 1) * H, w = Math.min(W - x, (z.w + 2 * px) * W), h = Math.min(H - y, (z.h + 2 * py) * H);
+  const k = Math.min(2.6, maxW / w), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+  const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(im, x, y, w, h, 0, 0, c.width, c.height);
+  if (enhance) { /* gris + étirement du contraste : le crayon et le stylo pâle ressortent, les ombres s'atténuent */
+    const d = g.getImageData(0, 0, c.width, c.height), a = d.data, hist = new Uint32Array(256);
+    for (let i = 0; i < a.length; i += 4) { const v = Math.round(Math.min(a[i], a[i + 1], a[i + 2]) * 0.5 + (a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11) * 0.5); a[i] = v; hist[v]++; }
+    const N = a.length / 4; let lo = 0, hi = 255, t = 0; while (lo < 254 && (t += hist[lo]) < N * 0.008) lo++; t = 0; while (hi > lo + 1 && (t += hist[hi]) < N * 0.35) hi--;
+    const span = Math.max(40, hi - lo); for (let i = 0; i < a.length; i += 4) { const v = clamp((a[i] - lo) / span, 0, 1) * 255; a[i] = a[i + 1] = a[i + 2] = v; } g.putImageData(d, 0, 0);
+  }
+  return c.toDataURL('image/jpeg', 0.9);
 }
-function lev(a, b) { const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const q = [i]; for (let j = 1; j <= n; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; } return p[n]; }
-/* « Léa C. », « lea c », « LÉA CARON », « Jean-Paul D. » ou un numéro (rang alphabétique dans la classe) → élève */
+async function labelCrop(copy, plain) { const z = maskOf(copy) || CUR.settings.mask; return z && copy.pages[0] ? nameImg(await getImg(copy.pages[0]), z, 1500, !plain) : ''; }
+const readsOf = it => { const L = Array.isArray(it.lectures) ? it.lectures : [it.texte]; return [...new Set(L.map(x => String(x || '').trim()).filter(Boolean))].slice(0, 5); };
+
+/* --- Ressemblance entre une lecture et un élève. Les lettres que la cursive fait confondre (a/o, n/u, i/e, r/v…) comptent moins qu'une vraie différence. --- */
+const LOOK = (() => { const m = {}; ['ao', 'ou', 'oe', 'ae', 'ec', 'el', 'ei', 'il', 'ij', 'it', 'lt', 'lb', 'lh', 'lf', 'ft', 'fj', 'nu', 'nv', 'nr', 'nm', 'mw', 'uv', 'uw', 'rv', 'rs', 'ri', 'sz', 'gy', 'gq', 'gj', 'yj', 'yz', 'pq', 'ck', 'kh', 'hb', 'dt', 'da', 'xn', 'xr', 'iy', 'hn', 'ca', 'co', 'ui'].forEach(p => { m[p] = m[p[1] + p[0]] = 1; }); return m; })();
+function wdist(a, b) { const n = b.length; let p = Array.from({ length: n + 1 }, (_, j) => j * 0.9); for (let i = 1; i <= a.length; i++) { const q = [i * 0.9]; for (let j = 1; j <= n; j++) { const x = a[i - 1], y = b[j - 1]; q[j] = Math.min(p[j] + (x === a[i - 2] ? 0.35 : 0.9), q[j - 1] + (y === b[j - 2] ? 0.35 : 0.9), p[j - 1] + (x === y ? 0 : LOOK[x + y] ? 0.45 : 1)); } p = q; } return p[n]; }
+const foldW = w => w.replace(/rn/g, 'm').replace(/cl/g, 'd').replace(/vv/g, 'w').replace(/ph/g, 'f').replace(/([tcr])h/g, '$1').replace(/y/g, 'i').replace(/(.)\1/g, '$1');
+function wordSim(a, b) { if (!a || !b) return 0; if (a === b) return 1; const f = (x, y) => Math.max(0, 1 - wdist(x, y) / Math.max(x.length, y.length, 3)); return Math.max(f(a, b), f(foldW(a), foldW(b)) * 0.97); }
+const nameToks = t => norm(t).replace(/[^a-z\s'-]/g, ' ').replace(/'/g, '').split(/[\s-]+/).filter(Boolean);
+function readScore(txt, st) {
+  const T = nameToks(txt).filter(w => !/^(nom|prenom|classe|date|eme|de|la|le|du)$/.test(w) || st.all.includes(w)).slice(0, 6); if (!T.length) return 0;
+  let best = 0; const n = T.length;
+  const pre = g => Math.max(wordSim(g, st.p), st.p1 !== st.p ? wordSim(g, st.p1) * 0.93 : 0), nom = g => Math.max(wordSim(g, st.n), st.n1 !== st.n ? wordSim(g, st.n1) * 0.93 : 0);
+  for (let i = 0; i < n; i++) for (let j = i + 1; j <= n; j++) {
+    const g = T.slice(i, j).join(''), p = g.length > 1 ? pre(g) : 0, m = g.length > 1 ? nom(g) : 0;
+    best = Math.max(best, p * (n === j - i ? 0.86 : 0.72), m * (n === j - i ? 0.82 : 0.68));
+    if (p < 0.35) continue;
+    for (let a = 0; a < n; a++) for (let b = a + 1; b <= n; b++) { if (a < j && b > i) continue; const h = T.slice(a, b).join('');
+      if (h.length <= 2) best = Math.max(best, st.n && st.n.startsWith(h) ? p * 0.84 + 0.13 : p * 0.68);
+      else best = Math.max(best, p * 0.54 + nom(h) * 0.46); }
+  }
+  return best;
+}
+/* classement des élèves pour les différentes lectures d'une même copie */
+const RANKS = new Map();
+function rankReads(reads, S) {
+  const L = (Array.isArray(reads) ? reads : [reads]).filter(Boolean); if (!L.length) return [];
+  const key = L.join('\n') + '|' + S.map(s => s.id + s.name).join(); if (RANKS.has(key)) return RANKS.get(key);
+  const out = S.map(s => {
+    const sp = splitName(s.name), P = nameToks(sp.prenom), N = nameToks(sp.nom), st = { p: P.join(''), p1: P[0] || '', n: N.join(''), n1: N.slice().sort((a, b) => b.length - a.length)[0] || '', all: P.concat(N) };
+    const v = L.map((t, i) => readScore(t, st) * (1 - 0.025 * Math.min(i, 4))), top = Math.max(...v);
+    return { id: s.id, sc: Math.min(1, top + 0.02 * Math.min(2, v.filter(x => x > 0.6).length - 1 > 0 ? v.filter(x => x > 0.6).length - 1 : 0)) };
+  }).sort((a, b) => b.sc - a.sc);
+  if (RANKS.size > 200) RANKS.clear(); RANKS.set(key, out); return out;
+}
+/* « Léa C. », « lea c », « LÉA CARON », « Jean-Paul D. » ou un numéro (rang alphabétique dans la classe) → élève.
+   On n'associe que si un élève se détache nettement des autres ; sinon l'appli propose les plus proches. */
 function matchLabel(txt, S, taken) {
-  const raw = String(txt || '').trim(); if (!raw) return { why: 'nom vide ou illisible' };
-  const sorted = sortAlpha(S);
-  if (/^\s*n?°?\s*\d{1,2}\s*$/i.test(raw)) { const k = parseInt(raw.replace(/\D/g, ''), 10); return sorted[k - 1] ? { id: sorted[k - 1].id } : { why: 'numéro ' + k + ' hors de la liste' }; }
-  const toks = norm(raw).replace(/[^a-z\s-]/g, ' ').replace(/-/g, ' ').split(/\s+/).filter(Boolean);
-  if (!toks.length) return { why: 'nom illisible' };
-  const wsim = (a, b) => { if (!a || !b) return 0; if (a === b) return 2; if (Math.min(a.length, b.length) >= 4 && lev(a, b) <= (Math.max(a.length, b.length) >= 7 ? 2 : 1)) return 1.5; if (a.length <= 2 && b.startsWith(a)) return 0.8; return 0; };
-  /* meilleure correspondance d'une suite de mots (prénom ou nom, éventuellement composé) parmi les mots lus, sans réutiliser un mot */
-  const part = (words, used) => { if (!words.length) return { sc: 0, used }; let tot = 0; const u = used.slice();
-    for (const w of words) { let best = 0, bi = -1; toks.forEach((t, i) => { if (u[i]) return; const v = wsim(t, w); if (v > best) { best = v; bi = i; } }); if (bi >= 0) u[bi] = 1; tot += best; }
-    return { sc: tot / words.length, used: u }; };
-  const scored = S.map(s => {
-    const sp = splitName(s.name), P = norm(sp.prenom).replace(/[^a-z\s-]/g, ' ').replace(/-/g, ' ').split(/\s+/).filter(Boolean), N = norm(sp.nom).replace(/[^a-z\s-]/g, ' ').replace(/-/g, ' ').split(/\s+/).filter(Boolean);
-    const p = part(P, toks.map(() => 0)), n = part(N, p.used);
-    let sc = 0; if (p.sc >= 1.5) sc = p.sc + n.sc; else if (n.sc >= 1.5 && p.sc >= 0.8) sc = n.sc + p.sc; else if (n.sc >= 2 && toks.length === 1) sc = 1.6;
-    if (sc && taken[s.id]) sc -= 0.25;
-    return { s, sc };
-  }).filter(o => o.sc >= 1.5).sort((a, b) => b.sc - a.sc);
-  if (!scored.length) return { why: 'aucun élève de la liste ne correspond' };
-  if (scored.length > 1 && scored[1].sc === scored[0].sc) return { why: 'plusieurs élèves possibles : ' + scored.filter(o => o.sc === scored[0].sc).slice(0, 3).map(o => shortNames(S)[o.s.id]).join(', ') };
-  return { id: scored[0].s.id, sure: scored[0].sc >= 3.5 };
+  const L = (Array.isArray(txt) ? txt : [txt]).map(x => String(x || '').trim()).filter(Boolean); if (!L.length) return { why: 'nom vide ou illisible' };
+  if (/^\s*n?°?\s*\d{1,2}\s*$/i.test(L[0])) { const k = parseInt(L[0].replace(/\D/g, ''), 10), o = sortAlpha(S)[k - 1]; return o ? { id: o.id, sure: true } : { why: 'numéro ' + k + ' hors de la liste' }; }
+  const R = rankReads(L, S), free = R.filter(o => !taken[o.id]), a = free[0], b = free[1], sn = shortNames(S);
+  if (R[0] && taken[R[0].id] && R[0].sc >= 0.7 && (!a || R[0].sc > a.sc + 0.05)) return { why: 'ressemble à ' + sn[R[0].id] + ', déjà associé à une autre copie' };
+  if (!a || a.sc < 0.5) return { why: 'aucun élève ne ressort' };
+  const gap = a.sc - (b ? b.sc : 0);
+  if ((a.sc >= 0.74 && gap >= 0.1) || (a.sc >= 0.6 && gap >= 0.22)) return { id: a.id, sure: a.sc >= 0.86 && gap >= 0.15 };
+  return { why: 'choisis parmi les propositions' };
 }
+/* associe d'abord les plus évidentes : chaque élève trouvé facilite les suivantes */
+function assocByReads(list, S) {
+  let n = 0, again = true; const sn = shortNames(S), left = new Set(list.filter(c => !c.studentId));
+  while (again) { again = false; const taken = {}; CUR.copies.forEach(c => { if (c.studentId) taken[c.studentId] = 1; });
+    const cand = [...left].map(c => ({ c, m: matchLabel(c.reads || [], S, taken) })), ok = cand.filter(x => x.m.id).map(x => ({ ...x, sc: rankReads(x.c.reads, S).find(o => o.id === x.m.id)?.sc || 1 })).sort((a, b) => b.sc - a.sc);
+    cand.forEach(x => { if (!x.m.id) x.c.labelWhy = x.m.why; });
+    const x = ok[0]; if (!x) break;
+    const rival = ok.find(y => y !== x && y.m.id === x.m.id && x.sc - y.sc < 0.05);
+    x.c.studentId = x.m.id; x.c.autoAssoc = true; x.c.autoSure = !!x.m.sure && !rival; x.c.labelWhy = ''; left.delete(x.c); n++; again = true;
+  }
+  list.forEach(c => { c.labelRead = c.studentId && c.autoAssoc ? sn[c.studentId] : abbrevRead((c.reads || [])[0]); });
+  return n;
+}
+function suggest(copy, S, used, n = 4) { const L = rankReads(copy.reads || [], S), best = L[0] ? L[0].sc : 0; return L.filter(o => o.sc >= Math.max(0.42, best - 0.35) && (!used[o.id] || o.id === copy.studentId)).slice(0, n); }
 /* « Prénom N. » à partir d'une lecture non reconnue : le mot écrit tout en majuscules est pris pour le nom */
 function abbrevRead(raw) {
   const w = String(raw || '').trim().split(/\s+/).filter(Boolean); if (!w.length) return '';
@@ -1670,10 +1715,20 @@ function abbrevRead(raw) {
   const pr = w.filter((_, i) => i !== ni).join(' '), cap = t => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
   return pr.split(/([\s-])/).map(t => /[\s-]/.test(t) ? t : cap(t)).join('') + ' ' + w[ni].charAt(0).toUpperCase() + '.';
 }
-const SYS_LABEL = `Tu lis de petits morceaux de copies d'élèves : la zone où l'élève a écrit son nom et son prénom.
-Pour chaque image numérotée, recopie exactement le NOM et le PRÉNOM écrits à la main, avec les accents et les traits d'union, dans l'ordre où ils sont écrits. Ignore le texte imprimé de la fiche (« Nom : », « Prénom : », « Classe », « Date »…) et la classe ou la date écrites par l'élève.
-N'invente rien : si c'est vide ou illisible, mets "". Si une partie seulement est lisible, recopie cette partie.
-Réponds uniquement avec un JSON valide : {"lectures":[{"n":1,"texte":"Léa CARON"}]}`;
+const SYS_LABEL = `Tu es expert en lecture d'écritures manuscrites de collégiens français, souvent cursives et peu soignées. Chaque image numérotée montre la zone où un élève a écrit son nom et son prénom.
+Pour chaque image, donne de 1 à 4 lectures possibles du nom et du prénom, la plus probable d'abord :
+- Observe d'abord la forme des lettres une à une (hampes, jambages, nombre de jambes, points, accents), puis cherche les prénoms et noms de famille existants qui ont cette forme.
+- Confusions fréquentes en cursive : a/o, n/u, e/l, i/e, r/v/s, m/n, rn/m, cl/d. Dès qu'une lettre est douteuse, donne plusieurs lectures.
+- Si le nom est écrit deux fois, ou si une partie est en MAJUSCULES, fie-toi aux majuscules. « Léa C. » (prénom et initiale) est une lecture complète.
+- Garde l'ordre écrit, les accents et les traits d'union. Ignore le texte imprimé (« Nom : », « Prénom : », « Classe », « Date »…), la classe et la date.
+- Si une partie seulement est lisible, donne cette partie. Si rien n'est écrit : [].
+Réponds uniquement avec un JSON valide : {"copies":[{"n":1,"lectures":["Léa CARON","Léo CARON"]}]}`;
+async function readLabels(batch, second) {
+  const parts = []; for (let k = 0; k < batch.length; k++) { parts.push({ type: 'text', text: 'Image ' + (k + 1) + (second ? ' : la même zone deux fois, contraste renforcé puis photo d’origine' : '') }); parts.push({ type: 'image', mime: 'image/jpeg', data: b64of(await labelCrop(batch[k])) }); if (second) parts.push({ type: 'image', mime: 'image/jpeg', data: b64of(await labelCrop(batch[k], true)) }); }
+  if (second) parts.push({ type: 'text', text: 'Ces écritures sont difficiles : prends ton temps et donne 4 lectures différentes par image si tu hésites.' });
+  const o = parseJSON(await callAI(SYS_LABEL, parts, 8000)), L = Array.isArray(o.copies) ? o.copies : Array.isArray(o.lectures) ? o.lectures : [];
+  batch.forEach((c, k) => { const it = L.find(x => x && +x.n === k + 1) || {}; c.reads = [...new Set([...readsOf(it), ...(c.reads || [])])].slice(0, 8); c.labelTried = true; });
+}
 async function autoAssocLabels(force) {
   if (!CUR || !CUR.settings.labelOn || UI.labelBusy) return;
   if (!(maskOf(null) || CUR.settings.mask)) return toast('Place d’abord le cadre orange sur le nom (🔒 Zone du nom)', 'warn', 5000);
@@ -1686,38 +1741,35 @@ async function autoAssocLabels(force) {
   }
   if (!todo.length) { if (force) toast('Toutes les copies sont déjà associées'); return; }
   UI.labelBusy = true; if (VIEW === 'assoc') render();
-  const S = students(); let ok = 0, ko = 0;
-  /* noms déjà lus pendant la vérification des pages : pas de nouvel appel à l'IA */
-  const R = CUR.pageReads || {}, takenC = () => { const t = {}; CUR.copies.forEach(x => { if (x.studentId) t[x.studentId] = 1; }); return t; };
-  todo = todo.filter(c => { const r = R[c.pages[0]]; if (force || !r || !r.texte) return true; c.labelTried = true; const m = matchLabel(r.texte, S, takenC()); if (m.id) { c.studentId = m.id; c.autoAssoc = true; c.labelWhy = ''; c.labelRead = shortNames(S)[m.id]; ok++; } else { c.labelWhy = m.why; c.labelRead = abbrevRead(r.texte); ko++; } return false; });
+  const S = students(), R = CUR.pageReads || {}, open = () => todo.filter(c => !c.studentId);
+  /* 1. noms déjà lus pendant la vérification des pages ; 2. lecture ; 3. deuxième lecture des cas difficiles */
+  todo.forEach(c => { const r = R[c.pages[0]]; c.reads = !force && r && r.nom !== false ? (r.alts || [r.texte]).filter(Boolean) : []; });
+  assocByReads(todo, S);
+  let bad = '';
   try {
-    for (let i = 0; i < todo.length; i += 10) {
-      const batch = todo.slice(i, i + 10), parts = [];
-      for (let k = 0; k < batch.length; k++) { parts.push({ type: 'text', text: 'Image ' + (k + 1) }); parts.push({ type: 'image', mime: 'image/jpeg', data: b64of(await labelCrop(batch[k])) }); }
-      toast(`Lecture des noms… ${Math.min(i + 10, todo.length)}/${todo.length}`, 'info', 60000);
-      const o = parseJSON(await callAI(SYS_LABEL, parts, 1500)), L = Array.isArray(o.lectures) ? o.lectures : [];
-      batch.forEach((c, k) => {
-        const it = L.find(x => +x.n === k + 1) || L[k] || {}; c.labelRead = String(it.texte || '').trim(); c.labelTried = true;
-        const taken = {}; CUR.copies.forEach(x => { if (x.studentId) taken[x.studentId] = 1; });
-        const r = matchLabel(c.labelRead, S, taken);
-        if (r.id) { c.studentId = r.id; c.labelWhy = ''; c.autoAssoc = true; ok++; c.labelRead = shortNames(S)[r.id] || abbrevRead(c.labelRead); }
-        else { c.labelWhy = r.why; ko++; c.labelRead = abbrevRead(c.labelRead); }
-      });
-      await saveCur(true); if (VIEW === 'assoc') render();
+    for (const [pass, size] of [[1, 5], [2, 3]]) {
+      const L = open(); if (!L.length) break;
+      for (let i = 0; i < L.length; i += size) {
+        toast(`${pass === 1 ? 'Lecture des noms' : 'Deuxième lecture des noms difficiles'}… ${Math.min(i + size, L.length)}/${L.length}`, 'info', 60000);
+        await readLabels(L.slice(i, i + size), pass === 2);
+      }
+      assocByReads(todo, S); await saveCur(true); if (VIEW === 'assoc') render();
     }
-    toast(`🤖 ${ok} copie(s) associée(s) automatiquement${ko ? ` · ${ko} à choisir à la main` : ''}`, ko ? 'warn' : 'ok', 5000);
-  } catch (e) { toast('Lecture des noms impossible : ' + e.message, 'err', 6000); }
+  } catch (e) { bad = e.message; assocByReads(todo, S); todo.forEach(c => { c.labelTried = true; }); await saveCur(true); }
   finally { UI.labelBusy = false; if (VIEW === 'assoc') render(); }
+  const ko = open().length, ok = todo.length - ko, chk = todo.filter(c => c.studentId && !c.autoSure).length;
+  if (bad) toast('Lecture des noms interrompue : ' + bad, 'err', 7000);
+  else toast(`🤖 ${ok} copie(s) associée(s)${chk ? `, dont ${chk} à confirmer` : ''}${ko ? ` · ${ko} à choisir` : ''}`, ko || chk ? 'warn' : 'ok', 6000);
 }
 async function nameCrop(copy) {
-  if (copy.crop) return copy.crop;
+  if (copy.crop && copy.cropV === 2) return copy.crop; if (!copy.pages[0] && copy.crop) return copy.crop;
   const m = maskOf(copy); if (!m || !copy.pages[0]) return '';
   const im = await loadImage(await getImg(copy.pages[0]));
   const W = im.naturalWidth, H = im.naturalHeight, pad = 0.015;
   const x = clamp(m.x - pad, 0, 1) * W, y = clamp(m.y - pad, 0, 1) * H, w = Math.min(W - x, (m.w + 2 * pad) * W), h = Math.min(H - y, (m.h + 2 * pad) * H);
-  const k = Math.min(1, 520 / w), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const k = Math.min(1.5, 900 / w), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
   c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, c.width, c.height);
-  copy.crop = c.toDataURL('image/jpeg', 0.8); return copy.crop;
+  copy.crop = c.toDataURL('image/jpeg', 0.8); copy.cropV = 2; return copy.crop;
 }
 /* Lecture fine : page coupée en deux moitiés qui se chevauchent, agrandies (l'IA lit mieux les petites lettres des grilles) */
 async function halves(src) {
@@ -1746,16 +1798,17 @@ function vAssoc() {
   const C = CUR.copies, S = students();
   if (!C.length) return `<div class="card mt-2 text-center py-8"><div class="text-lg font-bold">Aucune copie scannée</div><button class="btn pri mt-2" onclick="go('scan')">📷 Scanner les copies</button></div>`;
   const used = {}; C.forEach(c => { if (c.studentId) used[c.studentId] = (used[c.studentId] || 0) + 1; });
-  const sorted = sortAlpha(S), missing = sorted.filter(s => !used[s.id]);
+  const sorted = sortAlpha(S), missing = sorted.filter(s => !used[s.id]), sn = shortNames(S), nTodo = C.filter(pairTodo).length;
   const opt = c => `<option value="">— choisir l’élève —</option>` + sorted.map(s => `<option value="${s.id}" ${s.id === c.studentId ? 'selected' : ''}>${esc(s.name)}${used[s.id] && s.id !== c.studentId ? ' (déjà pris)' : ''}</option>`).join('');
   const cards = C.map((c, i) => {
     const dup = c.studentId && used[c.studentId] > 1;
     return `<div class="card ${!c.studentId ? 'border-amber-300' : dup ? 'border-red-400' : ''}" style="padding:.7rem">
      <div class="flex items-center gap-2"><span class="badge bg-slate-800 text-white">Copie ${i + 1}</span><span class="text-xs text-slate-500">${c.pages.length} p.</span><div class="flex-1"></div>
      <button class="text-sm underline text-slate-500" onclick="editMask('${c.id}')">zone</button>
-     <button class="text-sm underline text-slate-500" onclick="viewPages('${c.id}')">voir</button></div>
-     <img data-crop="${c.id}" class="w-full mt-2 rounded-lg border bg-white" style="min-height:44px;object-fit:contain">
-     ${CUR.settings.labelOn ? `<div class="text-sm mt-1 ${!c.labelTried ? 'text-slate-500' : c.studentId && c.autoAssoc ? 'text-indigo-700 font-semibold' : c.studentId ? 'text-slate-600' : 'text-amber-800 font-bold'}">${!c.labelTried ? '⏳ pas encore lu' : `🤖 lu : « ${esc(c.labelRead || '…')} »${c.studentId && c.autoAssoc ? ' → associé' : c.studentId ? ' (choix manuel)' : c.labelWhy ? ' — ' + esc(c.labelWhy) : ''}`}</div>` : ''}
+     <button class="text-sm underline text-slate-500" onclick="pairOpen('${c.id}')">voir</button></div>
+     <img data-crop="${c.id}" class="w-full mt-2 rounded-lg border bg-white" style="min-height:44px;object-fit:contain;cursor:pointer" onclick="pairOpen('${c.id}')" alt="Nom écrit sur la copie ${i + 1} : toucher pour voir la page">
+     ${CUR.settings.labelOn ? `<div class="text-sm mt-1 ${!c.labelTried ? 'text-slate-500' : c.studentId && c.autoAssoc && c.autoSure !== false ? 'text-indigo-700 font-semibold' : c.studentId && !c.autoAssoc ? 'text-slate-600' : 'text-amber-800 font-bold'}">${!c.labelTried ? '⏳ pas encore lu' : `🤖 lu : « ${esc(c.labelRead || '…')} »${c.studentId && c.autoAssoc ? (c.autoSure === false ? ' → à confirmer' : ' → associé') : c.studentId ? ' (choix manuel)' : c.labelWhy ? ' — ' + esc(c.labelWhy) : ''}`}</div>` : ''}
+     ${pairTodo(c) && (c.reads || []).length ? `<div class="flex gap-2 flex-wrap mt-2">${suggest(c, S, used).map(o => `<button class="btn ${o.id === c.studentId ? 'ok' : ''}" style="min-height:44px;padding:.3rem .7rem" onclick="assign('${c.id}','${o.id}')">${o.id === c.studentId ? '✔ ' : ''}${esc(sn[o.id])}</button>`).join('')}</div>` : ''}
      <select class="inp mt-2 ${dup ? 'border-red-400' : ''}" onchange="assign('${c.id}',this.value)">${opt(c)}</select>
      ${dup ? `<div class="text-xs text-red-700 font-bold mt-1">Élève associé à plusieurs copies — copie scannée deux fois ?</div><button class="btn dang w-full mt-1" style="min-height:38px" onclick="deleteCopy('${c.id}')">🗑 Supprimer cette copie (doublon)</button>` : ''}</div>`;
   }).join('');
@@ -1766,6 +1819,8 @@ function vAssoc() {
     <span class="badge ${nOk === C.length ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}">${nOk}/${C.length} associées</span></div>
     ${CUR.settings.labelOn ? `<div class="flex items-center gap-2 flex-wrap mt-2 bg-blue-50 border border-blue-200 rounded-xl p-2"><div class="flex-1 text-sm">${UI.labelBusy ? '<span class="spin"></span> Lecture des noms (cadre orange)…' : '🤖 <b>Association automatique</b> : l’IA lit le nom écrit dans le cadre orange.'}</div>
       <button class="btn pri" ${UI.labelBusy ? 'disabled' : ''} onclick="autoAssocLabels(true)">🤖 Associer automatiquement</button></div>` : `<div class="text-sm mt-2 bg-blue-50 border border-blue-200 rounded-xl p-2">💡 Plus rapide : active l’<b>association automatique</b> dans <button class="underline font-bold" onclick="editMask(null)">🔒 Zone du nom</button> — l’IA lit le nom écrit par l’élève dans le cadre orange.</div>`}
+    ${nTodo && S.length ? `<button class="btn pri mt-2 w-full text-lg" style="min-height:54px" ${UI.labelBusy ? 'disabled' : ''} onclick="pairOpen()">👁️ Associer une par une : photo et liste côte à côte (${nTodo})</button>` : ''}
+    <div class="text-xs text-slate-500 mt-2">✏️ Pour une lecture plus fiable : fais écrire aux élèves, dans la zone du nom, leur <b>PRÉNOM en majuscules et la première lettre de leur nom</b> (ex. « LÉA C. »).</div>
     <div class="flex gap-2 flex-wrap mt-2">
      <button class="btn" onclick="prefill('alpha')">🔤 Pré-remplir : ordre alphabétique (nom)</button>
      <button class="btn" onclick="prefill('list')">📋 Ordre de la liste Classline</button>
@@ -1776,9 +1831,43 @@ function vAssoc() {
    ${missing.length ? `<div class="card text-sm"><b>Sans copie (${missing.length})</b> — noté « Abs » à l’export : ${missing.map(s => esc(s.name)).join(', ')}</div>` : ''}
    <button class="btn pri text-lg" style="min-height:56px" onclick="go('run')">🤖 Passer à la correction →</button></div>`;
 }
+/* ---------------- Association une par une : la page à gauche, les élèves à droite ---------------- */
+const pairTodo = c => !c.studentId || (c.autoAssoc && c.autoSure === false);
+function pairOpen(id) {
+  const c = (id && CUR.copies.find(x => x.id === id)) || CUR.copies.find(pairTodo); if (!c) return;
+  UI.pair = c.id; UI.pairAll = false; let d = $('#pair'); if (!d) { d = document.createElement('div'); d.id = 'pair'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Associer la copie à un élève'); document.body.appendChild(d); document.body.style.overflow = 'hidden'; }
+  pairDraw();
+}
+function pairClose() { const d = $('#pair'); if (d) d.remove(); UI.pair = null; document.body.style.overflow = ''; if (VIEW === 'assoc') render(); }
+async function pairDraw() {
+  const d = $('#pair'), C = CUR.copies, i = C.findIndex(x => x.id === UI.pair), c = C[i]; if (!d || !c) return pairClose();
+  const S = sortAlpha(students()), sn = shortNames(S), used = {}; C.forEach((x, k) => { if (x.studentId && x !== c) used[x.studentId] = k + 1; });
+  const sg = suggest(c, S, used), inS = new Set(sg.map(o => o.id)), libres = S.filter(s => !used[s.id] && !inS.has(s.id)), pris = S.filter(s => used[s.id]), todo = C.filter(pairTodo).length;
+  const b = (s, big) => `<button class="btn ${s.id === c.studentId ? 'ok' : big ? 'pri' : ''}" style="justify-content:flex-start;text-align:left;min-height:${big ? 56 : 48}px;${big ? 'font-size:18px' : ''}" onclick="pairPick('${s.id}')">${s.id === c.studentId ? '✔ ' : ''}${esc(s.name)}</button>`;
+  d.innerHTML = `<div class="pbar"><button class="btn" onclick="pairGo(-1)" ${i ? '' : 'disabled'} aria-label="Copie précédente">◀</button><div class="pt"><b>Copie ${i + 1} sur ${C.length}</b><span>${todo ? todo + ' à traiter' : 'Tout est associé ✅'}</span></div><button class="btn" onclick="pairGo(1)" ${i < C.length - 1 ? '' : 'disabled'} aria-label="Copie suivante">▶</button><button class="btn" onclick="pairClose()">Fermer</button></div>
+   <div class="pcols"><div class="pimg"><img id="pName" alt="Nom écrit par l’élève"><div class="ptip">Page entière (touche pour agrandir)</div><div id="pPages"></div></div>
+   <div class="plist">${c.labelRead && !c.studentId ? `<div class="ptip">🤖 Lu : « ${esc(c.labelRead)} »</div>` : ''}
+    ${sg.length ? `<h3>${c.studentId && c.autoAssoc && c.autoSure === false ? 'À confirmer' : 'Propositions'}</h3><div class="pg1">${sg.map(o => b(S.find(s => s.id === o.id), true)).join('')}</div>` : ''}
+    <h3>${sg.length ? 'Autres élèves' : 'Élèves'} sans copie</h3><div class="pg2">${libres.map(s => b(s)).join('') || '<span class="ptip">Aucun</span>'}</div>
+    ${pris.length ? `<button class="ptog" onclick="UI.pairAll=!UI.pairAll;pairDraw()">${UI.pairAll ? 'Masquer' : 'Afficher'} les élèves déjà associés (${pris.length})</button>${UI.pairAll ? `<div class="pg2">${pris.map(s => `<button class="btn" style="justify-content:flex-start;text-align:left;opacity:.75" onclick="pairPick('${s.id}')">${esc(s.name)} <small>copie ${used[s.id]}</small></button>`).join('')}</div>` : ''}` : ''}
+    ${c.studentId ? `<button class="ptog" onclick="pairPick('')">Retirer l’élève de cette copie</button>` : ''}</div></div>`;
+  const id = c.id, z = maskOf(c), still = () => UI.pair === id && $('#pName');
+  const srcs = await Promise.all(c.pages.map(getImg)); if (!still()) return;
+  $('#pPages').innerHTML = srcs.map(x => `<img src="${x}" alt="Page de la copie" onclick="this.classList.toggle('big')">`).join('') || '<div class="ptip">Photos supprimées</div>';
+  const nm = z && srcs[0] ? await nameImg(srcs[0], z, 1400, false) : ''; if (!still()) return; if (nm) $('#pName').src = nm; else $('#pName').style.display = 'none';
+}
+function pairGo(k) { const C = CUR.copies, i = C.findIndex(x => x.id === UI.pair) + k; if (C[i]) { UI.pair = C[i].id; pairDraw(); } }
+function pairPick(sid) {
+  const C = CUR.copies, i = C.findIndex(x => x.id === UI.pair), c = C[i]; if (!c) return;
+  const o = sid && C.find(x => x !== c && x.studentId === sid);
+  if (o) { if (!confirm(`Cet élève est déjà associé à la copie ${C.indexOf(o) + 1}. L’associer à celle-ci à la place ?`)) return; o.studentId = null; o.autoAssoc = false; }
+  c.studentId = sid || null; c.autoAssoc = false; saveCur(true); if (!sid) return pairDraw();
+  const n = C.slice(i + 1).concat(C.slice(0, i)).find(pairTodo);
+  if (n) { UI.pair = n.id; pairDraw(); } else { pairClose(); toast('Toutes les copies sont associées ✅', 'ok'); }
+}
 function assign(copyId, sid) { const c0 = CUR.copies.find(x => x.id === copyId); if (c0) c0.autoAssoc = false;
   return assign2(copyId, sid); }
-function assign2(copyId, sid) { const c = CUR.copies.find(x => x.id === copyId); if (!c) return; c.studentId = sid || null; saveCur(); if (VIEW === 'assoc') render(); }
+function assign2(copyId, sid) { const c = CUR.copies.find(x => x.id === copyId); if (!c) return; c.studentId = sid || null; saveCur(true); if (VIEW === 'assoc') render(); }
 function prefill(mode) {
   const S = mode === 'list' ? students().slice() : sortAlpha(students());
   if (mode !== 'none' && CUR.copies.some(c => c.studentId) && !confirm('Remplacer les associations déjà faites ?')) return;
@@ -2065,7 +2154,8 @@ function downloadCsv(detail) {
 }
 async function deletePhotos() {
   if (!confirm('Supprimer définitivement les photos de toutes les copies ? Les notes et le détail des points sont conservés, mais tu ne pourras plus relancer l’IA ni revoir les copies.')) return;
-  for (const c of CUR.copies) { for (const p of c.pages) await delImg(p); c.pages = []; c.crop = null; c.photosGone = true; }
+  for (const c of CUR.copies) { for (const p of c.pages) await delImg(p); c.pages = []; c.crop = null; c.labCrop = null; c.reads = []; c.photosGone = true; }
+  CUR.pageReads = {};
   CUR.photosDeleted = true; await saveCur(true); render(); toast('Photos supprimées 🔒', 'ok');
 }
 
