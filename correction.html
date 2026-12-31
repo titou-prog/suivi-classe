@@ -466,6 +466,7 @@ function vHome() {
       <div class="text-sm text-slate-500">${esc(className(e))} · ${C.length} copie(s) · ${new Date(e.updatedAt).toLocaleDateString('fr-FR')}</div></button>
       <span class="badge ${st[1]}">${st[0]}</span>
       <button class="btn pri" onclick="openEval('${e.id}')">Ouvrir</button>
+      ${e.bareme || e.corrige.length ? `<button class="btn" onclick="dupOpen('${e.id}')">📑 Dupliquer</button>` : ''}
       <button class="btn dang" onclick="deleteEval('${e.id}')" title="Supprimer">🗑</button></div>`;
   }).join('');
   return `<div class="card mt-2 bg-gradient-to-br from-indigo-50 to-white">
@@ -494,6 +495,44 @@ async function deleteEval(id) {
   const ids = [...e.fiche, ...e.corrige].map(f => f.id).filter(Boolean).concat(...e.copies.map(c => c.pages));
   for (const i of ids) await delImg(i);
   await IDB.del('evals', id); EVALS = EVALS.filter(x => x !== e); if (CUR === e) CUR = null; render(); toast('Correction supprimée', 'ok');
+}
+
+/* ---------------- Dupliquer pour une autre classe : fiches, barème et réglages, jamais les copies ni les notes ---------------- */
+function dupOpen(id) {
+  const e = EVALS.find(x => x.id === id); if (!e) return;
+  const same = c => EVALS.some(x => x.classId === c.id && norm(x.title) === norm(e.title));
+  const rows = CLASSES.filter(c => c.id !== e.classId).map(c => `<label class="flex items-center gap-3 border border-slate-200 rounded-xl px-3 py-2" style="min-height:52px"><input type="checkbox" class="w-6 h-6 shrink-0" name="dupC" value="${esc(c.id)}" onchange="dupCount()"><span class="flex-1 min-w-0"><b>${esc(c.name)}</b> <span class="text-sm text-slate-500">${c.students.length} élèves</span></span>${same(c) ? '<span class="badge bg-amber-100 text-amber-800">existe déjà</span>' : ''}</label>`).join('');
+  openModal(`<div class="text-xl font-extrabold">📑 Dupliquer pour une autre classe</div>
+   <p class="text-sm text-slate-600 mt-1">Les fiches, le barème et les réglages sont repris. Les copies scannées et les notes de ${esc(className(e))} ne le sont pas.</p>
+   <label class="block mt-3"><span class="text-sm font-bold">Titre</span><input class="inp mt-1" id="dupT" value="${esc(e.title)}"></label>
+   <div class="text-sm font-bold mt-3 mb-1">Pour quelles classes ?</div>
+   <div class="grid gap-2 sm:grid-cols-2">${rows}<label class="flex items-center gap-3 border border-slate-200 rounded-xl px-3 py-2" style="min-height:52px"><input type="checkbox" class="w-6 h-6 shrink-0" name="dupC" value="_custom" onchange="dupCount()"><span>Autre : saisir une liste d’élèves</span></label></div>
+   <div class="flex gap-2 justify-end mt-4"><button class="btn" onclick="closeModal()">Annuler</button><button class="btn pri" id="dupGo" disabled onclick="dupRun('${e.id}')">Dupliquer</button></div>`);
+}
+function dupCount() { const n = document.querySelectorAll('[name=dupC]:checked').length, b = $('#dupGo'); b.disabled = !n; b.textContent = n > 1 ? `Dupliquer pour ${n} classes` : 'Dupliquer'; }
+async function dupEval(e, classId, title) {
+  const mine = [], clone = x => JSON.parse(JSON.stringify(x)), ev = newEval();
+  /* chaque évaluation a ses propres fichiers : supprimer l’une n’abîme pas l’autre */
+  const files = async L => { const out = []; for (const f of L) { const g = clone(f); if (f.id) { const d = await getImg(f.id); if (!d) throw new Error('fichier « ' + f.name + ' » introuvable'); g.id = await putImg(d); mine.push(g.id); } out.push(g); } return out; };
+  try {
+    Object.assign(ev, { title, classId, settings: clone(e.settings), bareme: clone(e.bareme) });
+    if (e.maskSet) ev.maskSet = true;
+    ev.fiche = await files(e.fiche); ev.corrige = await files(e.corrige);
+    const c = CLASSES.find(x => x.id === classId); if (c) ev.studentsSnapshot = c.students;
+    await IDB.put('evals', ev);
+  } catch (x) { for (const i of mine) await delImg(i); throw x; }
+  EVALS.push(ev); return ev;
+}
+async function dupRun(id) {
+  const e = EVALS.find(x => x.id === id), to = [...document.querySelectorAll('[name=dupC]:checked')].map(x => x.value), title = $('#dupT').value.trim() || e.title, b = $('#dupGo');
+  if (!e || !to.length || b.disabled) return; b.disabled = true; b.innerHTML = '<span class="spin"></span> Copie…';
+  const made = []; let err = null;
+  for (const c of to) { try { made.push(await dupEval(e, c, title)); } catch (x) { err = x; break; } }
+  closeModal();
+  if (err) { go('home'); return toast(`Duplication interrompue (${made.length} sur ${to.length}) : ${err.message}`, 'err', 8000); }
+  if (made.length > 1) { go('home'); return toast(`Évaluation dupliquée pour ${made.length} classes ✅`, 'ok', 4000); }
+  const n = made[0]; if (n.classId === '_custom') { CUR = n; go('fiches'); } else openEval(n.id);
+  toast(`Dupliquée pour ${className(n)} ✅`, 'ok', 3500);
 }
 
 /* ---------------- 1. Fiches ---------------- */
@@ -1973,7 +2012,8 @@ function vNotes() {
     <button class="btn" onclick="copyNotes('table')">📋 Copier le tableau Prénom N. + note</button>
     <button class="btn" onclick="downloadCsv(false)">⬇️ CSV</button>
     <button class="btn" onclick="downloadCsv(true)">⬇️ CSV détaillé (par question)</button>
-    <button class="btn" onclick="window.print()">🖨️ Imprimer</button></div>
+    <button class="btn" onclick="window.print()">🖨️ Imprimer</button>
+    <button class="btn" onclick="dupOpen('${CUR.id}')">📑 Dupliquer pour une autre classe</button></div>
    <div class="card">
     <div class="flex items-baseline gap-2 flex-wrap"><div class="text-lg font-extrabold flex-1">${esc(CUR.title || 'Évaluation')} — ${esc(className(CUR))}</div>
      <div class="text-sm text-slate-500">${st ? `moyenne ${fmtN(Math.round(st.avg * 100) / 100)}/${sur} · ${st.n} copie(s)` : ''}</div></div>
