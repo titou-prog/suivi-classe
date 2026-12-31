@@ -371,6 +371,7 @@ Règles :
 - La zone du nom de l'élève a été volontairement masquée (rectangle(s) noir(s), en haut et parfois en bas à droite). N'essaie jamais d'identifier l'élève et ne recopie aucun nom. Si ce rectangle cache aussi une partie d'une réponse, corrige ce qui reste visible, mets l'alerte « réponse en partie sous le rectangle noir » à cette question et ajoute « rectangle noir sur une réponse » dans pages_problemes.
 - Pour chaque question du barème, trouve la réponse de l'élève sur les pages, transcris-la brièvement ("reponse") puis attribue les points selon "attendu" et "criteres" (points partiels autorisés, par pas de ${ev.settings.arrondi <= 0.25 ? '0,25' : '0,5'}). Ne dépasse jamais le maximum de la question.
 - Chaque page est envoyée entière, puis (souvent) en deux moitiés agrandies : sers-toi des moitiés pour lire les détails, mais ne compte jamais deux fois la même réponse.
+- QCM : écris dans "reponse" la lettre de la case réellement cochée puis son texte (ex. « C. Le timbre »), même si elle est fausse. Ne la déduis jamais de la réponse attendue.
 - Grilles (mots croisés, mots fléchés, tableaux à cases) : lis la grille CASE PAR CASE, une lettre par case. Les mots VERTICAUX se lisent de haut en bas : suis la colonne lettre après lettre sans sauter de case. Repère chaque mot par son numéro et sa définition, compte ses cases, et vérifie les lettres communes aux mots horizontaux et verticaux qui se croisent. Compare lettre à lettre avec l'attendu ; transcris le mot lu en MAJUSCULES dans "reponse". Une lettre douteuse (mal formée, débordant de la case) : confiance < 0,7 et alerte « lettre douteuse : … ». Ne déduis pas une lettre de la réponse attendue : écris ce que l'élève a réellement écrit.
 - Orthographe : ne pénalise que si le barème le demande. Accepte les formulations équivalentes correctes.
 - "confiance" (0 à 1) : ta certitude sur les points attribués. Mets moins de 0,7 si l'écriture est difficile à lire, la réponse ambiguë, partiellement hors du cadre, raturée, ou si tu n'es pas sûr de l'avoir trouvée.
@@ -1152,12 +1153,13 @@ Pour chaque image :
 - "nom" : true si un nom ou un prénom d'élève est écrit à la main à cet endroit ; false sinon (page suivante / verso, zone vide, ou autre contenu comme une question ou une grille).
 - "lectures" : de 1 à 4 lectures possibles du nom et du prénom manuscrits (accents, traits d'union, dans l'ordre écrit), la plus probable d'abord ; plusieurs dès qu'une lettre est douteuse ; [] s'il n'y a pas de nom. L'écriture est souvent cursive et peu soignée : appuie-toi sur les prénoms et noms de famille qui existent. Si le nom est aussi écrit en majuscules, fie-toi aux majuscules. Ignore le texte imprimé (« Nom : », « Prénom : », « Classe »…), la classe et la date.
 N'invente rien. Réponds uniquement avec un JSON valide : {"pages":[{"n":1,"nom":true,"lectures":["Léa CARON","Léo CARON"]}]}`;
-async function zoneCrop(pid) { return CUR.settings.mask ? nameImg(await getImg(pid), CUR.settings.mask, 1300, true) : ''; }
+async function zoneCrop(pid, z) { return CUR.settings.mask ? nameImg(await getImg(pid), z || CUR.settings.mask, 1300, true) : ''; }
 async function readPages(F) {
+  while (UI.fitting) await sleep(100); await fitZones(); const own = {}; CUR.copies.forEach(c => { if (c.mask && c.pages[0]) own[c.pages[0]] = c.mask; });
   const R = CUR.pageReads || (CUR.pageReads = {}), todo = F.filter(f => !R[f.p]);
   for (let i = 0; i < todo.length; i += 8) {
     const batch = todo.slice(i, i + 8), parts = [];
-    for (let k = 0; k < batch.length; k++) { parts.push({ type: 'text', text: 'Image ' + (k + 1) }); parts.push({ type: 'image', mime: 'image/jpeg', data: b64of(await zoneCrop(batch[k].p)) }); }
+    for (let k = 0; k < batch.length; k++) { parts.push({ type: 'text', text: 'Image ' + (k + 1) }); parts.push({ type: 'image', mime: 'image/jpeg', data: b64of(await zoneCrop(batch[k].p, own[batch[k].p])) }); }
     toast(`Vérification des pages par les noms… ${Math.min(i + 8, todo.length)}/${todo.length}`, 'info', 60000);
     const o = parseJSON(await callAI(SYS_PAGES, parts, 8000)), L = Array.isArray(o.pages) ? o.pages : [];
     batch.forEach((f, k) => { const it = L.find(x => +x.n === k + 1) || L[k] || {}; const alts = readsOf(it); R[f.p] = { nom: it.nom === true || it.nom === 'true', texte: alts[0] || '', alts }; });
@@ -1228,7 +1230,7 @@ function pgRebuild(F, label) {
     let o = old.find(c => !used.has(c) && c.pages.join() === pages.join());
     if (o) { used.add(o); return o; }
     o = old.find(c => !used.has(c) && c.pages[0] === pages[0]);
-    if (o) { used.add(o); return Object.assign({}, o, { pages, status: 'pending', result: null, checked: false, crop: null, labCrop: null, closed: false }); }
+    if (o) { used.add(o); return Object.assign({}, o, { pages, status: 'pending', result: null, checked: false, crop: null, labCrop: null, fitted: 0, closed: false }); }
     return { id: uid(), pages, studentId: null, status: 'pending' };
   });
   const before = new Set(); old.forEach(c => c.pages.forEach(p => before.add(p))); const after = new Set(F.map(f => f.p));
@@ -1581,6 +1583,50 @@ async function importScanFiles(input) {
   } catch (e) { toast('Import impossible : ' + e.message, 'err', 7000); render(); }
 }
 
+/* ---------------- Recalage de la zone du nom ----------------
+   Chaque feuille est photographiée un peu plus haut, plus loin ou de travers. On retrouve sur chaque copie la position du texte
+   imprimé de la copie de référence (celle où le cadre a été placé), et le cadre suit. Tout se calcule sur l'iPad. */
+const FIT_W = 200;
+async function inkMap(pid) {
+  const im = await loadImage(await getImg(pid)), W = FIT_W, H = Math.round(W * im.naturalHeight / im.naturalWidth), c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high';
+  /* réduction en deux temps : le texte fin reste visible */
+  const b = document.createElement('canvas'); b.width = W * 3; b.height = H * 3; const y = b.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(im, 0, 0, b.width, b.height); x.drawImage(b, 0, 0, W, H);
+  const d = x.getImageData(0, 0, W, H).data, g = new Float32Array(W * H); for (let i = 0; i < g.length; i++) g[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11;
+  const I = new Float64Array((W + 1) * (H + 1)); for (let j = 0; j < H; j++) { let t = 0; for (let i = 0; i < W; i++) { t += g[j * W + i]; I[(j + 1) * (W + 1) + i + 1] = I[j * (W + 1) + i + 1] + t; } }
+  const box = (i, j, k) => { const a = Math.max(0, i - k), b = Math.min(W, i + k + 1), c = Math.max(0, j - k), e = Math.min(H, j + k + 1); return (I[e * (W + 1) + b] - I[c * (W + 1) + b] - I[e * (W + 1) + a] + I[c * (W + 1) + a]) / ((b - a) * (e - c)); };
+  const a = new Float32Array(W * H), v = []; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const q = Math.max(0, box(i, j, 5) - g[j * W + i]); a[j * W + i] = q; v.push(q); }
+  v.sort((m, n) => n - m); const top = Math.max(6, v[Math.floor(v.length * 0.02)]); for (let i = 0; i < a.length; i++) a[i] = Math.min(1, a[i] / top);
+  return { W, H, a };
+}
+function fitRef(M, z) {
+  const P = []; for (let j = 0; j < M.H * 0.62; j++) for (let i = 0; i < M.W; i++) { const u = i / M.W, w = j / M.H; if (M.a[j * M.W + i] > 0.35 && !(u > z.x - 0.01 && u < z.x + z.w + 0.01 && w > z.y - 0.005 && w < z.y + z.h + 0.005)) P.push([i, j]); }
+  const st = Math.max(1, P.length / 1200), out = []; for (let k = 0; k < P.length; k += st) out.push(...P[Math.floor(k)]); return { H: M.H, p: out };
+}
+function fitZone(ref, M, z) {
+  const { W, H } = M, B = new Float32Array(W * H); for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) { let t = 0; for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) t = Math.max(t, M.a[(j + y) * W + i + x] * (x || y ? 0.7 : 1)); B[j * W + i] = t; }
+  let mean = 0; for (const x of B) mean += x; mean /= B.length;
+  const cx = W / 2, cy = ref.H * 0.3, n = ref.p.length / 2;
+  const score = (s, r, tx, ty, st) => { const co = Math.cos(r) * s, si = Math.sin(r) * s; let t = 0, k = 0; for (let i = 0; i < n; i += st) { const x = ref.p[i * 2] - cx, y = ref.p[i * 2 + 1] - cy, u = Math.round(x * co - y * si + cx + tx), v = Math.round(x * si + y * co + cy + ty); k++; if (u >= 0 && v >= 0 && u < W && v < H) t += B[v * W + u]; } return t / k; };
+  let L = []; const st = Math.max(1, Math.floor(n / 220));
+  for (let s = 0.8; s <= 1.21; s += 0.04) for (let r = -0.075; r <= 0.076; r += 0.025) for (let tx = -34; tx <= 34; tx += 2) for (let ty = -40; ty <= 40; ty += 2) { const q = score(s, r, tx, ty, st); if (L.length < 12 || q > L[11][0]) { L.push([q, s, r, tx, ty]); L.sort((a, b) => b[0] - a[0]); L.length = Math.min(12, L.length); } }
+  L = L.map(o => { let b = [score(o[1], o[2], o[3], o[4], 1), ...o.slice(1)], d = [0.02, 0.0125, 1.5, 1.5]; for (let k = 0; k < 14; k++) { let up = false; for (let i = 0; i < 4; i++) for (const g of [-1, 1]) { const c = b.slice(); c[i + 1] += g * d[i]; c[0] = score(c[1], c[2], c[3], c[4], 1); if (c[0] > b[0]) { b = c; up = true; } } if (!up) d = d.map(x => x / 2); } return b; }).sort((a, b) => b[0] - a[0]);
+  const [q, s, r, tx, ty] = L[0], co = Math.cos(r) * s, si = Math.sin(r) * s, X = [], Y = [];
+  for (const [u, v] of [[z.x, z.y], [z.x + z.w, z.y], [z.x, z.y + z.h], [z.x + z.w, z.y + z.h]]) { const x = u * W - cx, y = v * ref.H - cy; X.push((x * co - y * si + cx + tx) / W); Y.push((x * si + y * co + cy + ty) / H); }
+  const x0 = clamp(Math.min(...X) - 0.005, 0, 0.94), y0 = clamp(Math.min(...Y) - 0.004, 0, 0.96), x1 = clamp(Math.max(...X) + 0.005, x0 + 0.05, 1), y1 = clamp(Math.max(...Y) + 0.004, y0 + 0.03, 1);
+  return { q, gain: q - mean, z: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } };
+}
+/* recale les copies qui ne l'ont pas encore été ; un cadre réglé à la main sur une copie n'est jamais touché */
+async function fitZones() {
+  const z = CUR && CUR.settings.mask; if (!z || UI.fitting) return; const todo = CUR.copies.filter(c => c.pages[0] && !c.fitted && !(c.mask && !c.maskAuto)); if (!todo.length) return;
+  UI.fitting = true;
+  try {
+    if (!CUR.settings.zoneRef) { const p = CUR.copies.find(c => c.pages[0] && !(c.mask && !c.maskAuto)); if (!p) return; const R = fitRef(await inkMap(p.pages[0]), z); if (R.p.length < 200) return; CUR.settings.zoneRef = R; p.fitted = 1; }
+    for (const c of todo) { if (c.fitted) continue; toast('Ajustement de la zone du nom…', 'info', 20000); const f = fitZone(CUR.settings.zoneRef, await inkMap(c.pages[0]), z); c.fitQ = Math.round(f.q * 100) / 100; if (f.q >= 0.56 && f.gain >= 0.25) { c.mask = f.z; c.maskAuto = true; c.fitted = 1; } else c.fitted = 2; c.crop = null; c.labCrop = null; await sleep(0); }
+    await saveCur(true); const t = $('#toast'); if (t && /Ajustement/.test(t.textContent)) t.style.display = 'none';
+  } catch (e) { console.warn('zone du nom', e); } finally { UI.fitting = false; }
+}
+
 /* ---------------- Zone du nom (masquée avant l'IA) ---------------- */
 function maskOf(copy) { return (copy && copy.mask) || CUR.settings.mask; }
 const LABEL_DEF = { x: 0.6, y: 0.885, w: 0.38, h: 0.1 };
@@ -1620,11 +1666,12 @@ async function editMask(copyId, first, after) {
   editMask._after = after || null;
 }
 function saveMask(copyId, m, l) {
-  if (copyId) { const cp = CUR.copies.find(c => c.id === copyId); if (cp) { cp.mask = m; if (CUR.settings.labelOn && !cp.studentId) { cp.labelTried = false; if (CUR.pageReads) delete CUR.pageReads[cp.pages[0]]; } cp.crop = null; cp.labCrop = null; } }
+  if (copyId) { const cp = CUR.copies.find(c => c.id === copyId); if (cp) { cp.mask = m; cp.maskAuto = false; if (CUR.settings.labelOn && !cp.studentId) { cp.labelTried = false; if (CUR.pageReads) delete CUR.pageReads[cp.pages[0]]; } cp.crop = null; cp.labCrop = null; } }
   else {
     CUR.settings.mask = m; CUR.maskSet = true; const a = $('#mkAll'); if (a) CUR.settings.maskAll = a.checked;
     const lb = $('#lbOn'); if (lb) { const was = CUR.settings.labelOn; CUR.settings.labelOn = lb.checked; if (lb.checked) CUR.copies.forEach(c => { if (!c.studentId) c.labelTried = false; }); if (lb.checked !== was) toast(lb.checked ? 'Association automatique activée 🤖' : 'Association automatique désactivée', 'ok'); }
-    CUR.copies.forEach(c => { c.crop = null; c.labCrop = null; }); CUR.pageReads = {};
+    CUR.settings.zoneRef = null; CUR.copies.forEach(c => { c.crop = null; c.labCrop = null; c.fitted = 0; if (c.maskAuto) { c.mask = null; c.maskAuto = false; } }); CUR.pageReads = {};
+    if (m) fitZones().then(() => { if (VIEW === 'assoc' && !UI.labelBusy) render(); });
   }
   saveCur(); closeModal(); toast(m ? 'Zones enregistrées 🔒' : 'Aucune zone masquée', 'ok');
   const af = editMask._after; editMask._after = null; if (af) af(); else if (VIEW !== 'scan') render();
@@ -1740,7 +1787,7 @@ async function autoAssocLabels(force) {
     todo = CUR.copies.filter(c => c.pages[0]);
   }
   if (!todo.length) { if (force) toast('Toutes les copies sont déjà associées'); return; }
-  UI.labelBusy = true; if (VIEW === 'assoc') render();
+  UI.labelBusy = true; if (VIEW === 'assoc') render(); while (UI.fitting) await sleep(100); await fitZones();
   const S = students(), R = CUR.pageReads || {}, open = () => todo.filter(c => !c.studentId);
   /* 1. noms déjà lus pendant la vérification des pages ; 2. lecture ; 3. deuxième lecture des cas difficiles */
   todo.forEach(c => { const r = R[c.pages[0]]; c.reads = !force && r && r.nom !== false ? (r.alts || [r.texte]).filter(Boolean) : []; });
@@ -1804,7 +1851,7 @@ function vAssoc() {
     const dup = c.studentId && used[c.studentId] > 1;
     return `<div class="card ${!c.studentId ? 'border-amber-300' : dup ? 'border-red-400' : ''}" style="padding:.7rem">
      <div class="flex items-center gap-2"><span class="badge bg-slate-800 text-white">Copie ${i + 1}</span><span class="text-xs text-slate-500">${c.pages.length} p.</span><div class="flex-1"></div>
-     <button class="text-sm underline text-slate-500" onclick="editMask('${c.id}')">zone</button>
+     ${c.fitted === 2 ? '<span class="badge bg-amber-100 text-amber-800">zone à vérifier</span>' : ''}<button class="text-sm underline text-slate-500" onclick="editMask('${c.id}')">zone</button>
      <button class="text-sm underline text-slate-500" onclick="pairOpen('${c.id}')">voir</button></div>
      <img data-crop="${c.id}" class="w-full mt-2 rounded-lg border bg-white" style="min-height:44px;object-fit:contain;cursor:pointer" onclick="pairOpen('${c.id}')" alt="Nom écrit sur la copie ${i + 1} : toucher pour voir la page">
      ${CUR.settings.labelOn ? `<div class="text-sm mt-1 ${!c.labelTried ? 'text-slate-500' : c.studentId && c.autoAssoc && c.autoSure !== false ? 'text-indigo-700 font-semibold' : c.studentId && !c.autoAssoc ? 'text-slate-600' : 'text-amber-800 font-bold'}">${!c.labelTried ? '⏳ pas encore lu' : `🤖 lu : « ${esc(c.labelRead || '…')} »${c.studentId && c.autoAssoc ? (c.autoSure === false ? ' → à confirmer' : ' → associé') : c.studentId ? ' (choix manuel)' : c.labelWhy ? ' — ' + esc(c.labelWhy) : ''}`}</div>` : ''}
@@ -1903,6 +1950,70 @@ function recorrectAll() {
   if (!confirm('Recorriger toutes les copies ? Les points modifiés à la main seront conservés.')) return;
   CUR.copies.forEach(c => { c.status = 'pending'; }); CUR.baremeChanged = false; saveCur(); runQueue();
 }
+/* QCM : lettre(s) attendue(s) ou cochée(s) au début d'une réponse (« B. Tout l’orchestre », « B », « Réponse B », « A et C ») */
+function qcmLetters(t) {
+  const m = String(t || '').trim().match(/^(?:(?:[Rr][ée]ponses?|[Cc]ases?|[Ll]ettres?)\s*:?\s*)?\(?([A-H](?:\s*(?:,|;|\/|\+|et|&)\s*[A-H])*)(?=\s*(?:[.):–—-]|$))/);
+  return m ? [...new Set(m[1].match(/[A-H]/g))].sort().join('') : '';
+}
+const isQcm = q => qcmLetters(q.attendu).length === 1;
+const SYS_CASES = `Tu relèves les cases cochées par un élève sur un QCM photographié. Tu ne corriges rien et tu ne juges pas si la réponse est bonne.
+Pour chaque question demandée :
+- Regarde CHAQUE case (A, B, C, D…) l'une après l'autre, dans la moitié agrandie. Les choix sont souvent sur deux colonnes : vérifie à quelle lettre appartient la case, et à quelle question.
+- "cochees" : les lettres des cases marquées par l'élève (croix, coche, case noircie, lettre entourée). [] si aucune. N'écris jamais la lettre qui te paraît juste : seulement la marque visible.
+- Case raturée puis autre case cochée : garde le choix final et mets "sur" à 0.5.
+- "texte" : le texte imprimé du choix coché, pour vérification.
+- "sur" (0 à 1) : ta certitude sur la case marquée.
+Le rectangle noir masque le nom de l'élève : ignore-le.
+Réponds uniquement avec un JSON valide : {"questions":[{"id":"1","cochees":["C"],"texte":"Le timbre","sur":0.95}]}`;
+async function copyImages(copy) {
+  const ev = CUR, parts = [];
+  for (let p = 0; p < copy.pages.length; p++) {
+    const lab = ev.settings.pages == 2 ? (p === 0 ? 'recto' : p === 1 ? 'verso' : 'page ' + (p + 1)) : 'page ' + (p + 1);
+    parts.push({ type: 'text', text: `COPIE DE L’ÉLÈVE — ${lab} :` });
+    const mp = await maskedPage(copy, p); parts.push({ type: 'image', mime: 'image/jpeg', data: b64of(mp) });
+    const [h1, h2] = await halves(mp); parts.push({ type: 'text', text: `(${lab} — moitié HAUTE agrandie)` }, { type: 'image', mime: 'image/jpeg', data: b64of(h1) }, { type: 'text', text: `(${lab} — moitié BASSE agrandie)` }, { type: 'image', mime: 'image/jpeg', data: b64of(h2) });
+  }
+  return parts;
+}
+async function readCases(copy) {
+  const Q = CUR.bareme.questions.filter(isQcm); if (!Q.length) return null;
+  const parts = await copyImages(copy);
+  parts.push({ type: 'text', text: 'Questions à relever : ' + JSON.stringify(Q.map(q => ({ id: q.id, question: q.intitule }))) });
+  const o = parseJSON(await callAI(SYS_CASES, parts, 8000)), L = Array.isArray(o.questions) ? o.questions : [], out = {};
+  Q.forEach(q => { const x = L.find(y => String(y.id).trim() === q.id) || L.find(y => norm(String(y.id)).replace(/^q/, '') === norm(q.id).replace(/^q/, '')); if (!x || !Array.isArray(x.cochees)) return;
+    out[q.id] = { l: [...new Set(x.cochees.map(c => String(c).trim().toUpperCase()).filter(c => /^[A-H]$/.test(c)))].sort().join(''), t: String(x.texte || '').trim(), sur: clamp(num(x.sur, 0.5), 0, 1) }; });
+  return out;
+}
+/* Les points d'un QCM viennent de la lettre cochée, pas de l'avis de l'IA. Deux lectures différentes → question signalée. */
+function applyCases(result, cases) {
+  let n = 0;
+  CUR.bareme.questions.filter(isQcm).forEach(q => {
+    const good = qcmLetters(q.attendu), a = result.byId[q.id] || null, c = cases && cases[q.id], l1 = a ? (a.lu1 !== undefined ? a.lu1 : /pas de r[ée]ponse/i.test(a.reponse) ? '' : qcmLetters(a.reponse) || null) : null;
+    if (!c && !l1) return;
+    const l = c ? c.l : l1, max = num(q.points), pts = l === good ? max : 0, b = Object.assign({ confiance: 0.9, alerte: '', commentaire: '', clamped: false }, a, { lu1: l1 });
+    if (!a || a.points !== pts) n++;
+    b.points = pts;
+    if (c) { b.reponse = l ? l.split('').join(' et ') + (c.t ? '. ' + c.t : '') : '(pas de réponse)'; b.confiance = c.sur; b.alerte = ''; }
+    b.commentaire = !l ? 'Aucune case cochée.' : pts ? 'Réponse correcte.' : l.length > 1 ? 'Plusieurs cases cochées.' : `Réponse incorrecte (attendu : ${good}).`;
+    if (l.length > 1) { b.alerte = 'plusieurs cases cochées'; b.confiance = Math.min(b.confiance, 0.5); }
+    else if (c && l1 !== null && l1 !== l) { b.alerte = `deux lectures différentes : ${l1 || 'rien'} puis ${l || 'rien'}`; b.confiance = Math.min(b.confiance, 0.5); }
+    result.byId[q.id] = b;
+  });
+  return n;
+}
+/* Copies déjà corrigées : on relit seulement les cases ; les points modifiés à la main sont gardés */
+async function recheckQcm() {
+  if (UI.running) return; if (!aiReady()) return toast('Clé IA manquante', 'err');
+  const L = CUR.copies.filter(c => c.status === 'done' && c.result && c.pages.length); if (!L.length) return toast('Aucune copie corrigée avec ses photos', 'warn');
+  if (!confirm(`Relire les cases cochées des ${L.length} copie(s) corrigée(s) ?\nLes points que tu as modifiés à la main sont gardés.`)) return;
+  UI.running = true; let ch = 0, ko = 0, err = ''; const touched = new Set();
+  await fitZones();
+  for (let i = 0; i < L.length; i++) { toast(`Relecture des cases… ${i + 1}/${L.length}`, 'info', 120000);
+    try { const cs = await readCases(L[i]), n = applyCases(L[i].result, cs); if (n) { ch += n; touched.add(L[i]); L[i].checked = false; } await saveCur(true); } catch (e) { ko++; err = e.message; } }
+  UI.running = false; render();
+  toast(ko ? `${ko} copie(s) non relue(s) : ${err}` : ch ? `${ch} question(s) corrigée(s) sur ${touched.size} copie(s) ✅` : 'Relecture terminée : aucun changement ✅', ko ? 'err' : 'ok', 8000);
+}
+const recheckBtn = () => CUR.bareme && CUR.bareme.questions.some(isQcm) ? `<button class="btn" ${UI.running ? 'disabled' : ''} onclick="recheckQcm()">🔎 Relire les cases des QCM</button>` : '';
 async function correctCopy(copy) {
   const ev = CUR, parts = [];
   if (SET.attachCorrige && ev.corrige.length) parts.push(...await entriesToParts(ev.corrige, 'CORRIGÉ DU PROFESSEUR (référence)'));
@@ -1924,11 +2035,13 @@ async function correctCopy(copy) {
     if (pts > max + 1e-6) { pts = max; clamped = true; } if (pts < 0) pts = 0;
     byId[q.id] = { points: Math.round(pts * 100) / 100, reponse: String(r.reponse || '').trim(), commentaire: String(r.commentaire || '').trim(), confiance: clamp(num(r.confiance, 0.5), 0, 1), alerte: String(r.alerte || '').trim(), clamped };
   }
+  let cases = null; try { cases = await readCases(copy); } catch (e) { logRun('Deuxième lecture des cases impossible : ' + e.message); }
+  applyCases({ byId }, cases);
   copy.result = { byId, lisibilite: String(o.lisibilite || '').toLowerCase(), pages_problemes: (Array.isArray(o.pages_problemes) ? o.pages_problemes : []).map(String).filter(Boolean).slice(0, 4), remarques: String(o.remarques || '').trim(), at: Date.now(), model: aiName() };
 }
 async function runQueue(onlyIds) {
   if (UI.running) return; if (!aiReady()) return toast('Clé IA manquante', 'err');
-  UI.running = true; UI.pause = false;
+  UI.running = true; UI.pause = false; while (UI.fitting) await sleep(100); await fitZones(); /* le nom doit être couvert avant tout envoi */
   const queue = CUR.copies.filter(c => onlyIds ? onlyIds.includes(c.id) : c.status !== 'done');
   if (!onlyIds) render();
   let wake = null; try { if ('wakeLock' in navigator) wake = await navigator.wakeLock.request('screen'); } catch (e) {}
@@ -1984,7 +2097,7 @@ function vReport() {
     <button class="btn ${UI.filter === 'all' ? 'pri' : ''}" onclick="UI.filter='all';render()">Toutes les copies (${C.length})</button>
     <div class="flex-1"></div>
     ${pb.length ? `<button class="btn" onclick="openCopy('${pb[0].id}')">▶ Vérifier une à une</button>` : ''}
-    <button class="btn pri" onclick="go('notes')">📊 Notes →</button></div>
+    ${recheckBtn()}<button class="btn pri" onclick="go('notes')">📊 Notes →</button></div>
    ${shown.length ? cards : '<div class="card text-center py-8 text-green-700 font-bold text-lg">🎉 Aucun problème à traiter : les notes sont prêtes.</div>'}</div>`;
 }
 
@@ -2006,10 +2119,11 @@ function openCopy(id) {
   const i = CUR.copies.indexOf(c), S = sortAlpha(students()), sn = shortNames(students()), is = copyIssues(c), step = num(SET.stepPts, 0.5);
   const pb = CUR.copies.filter(needsReview), pi = pb.indexOf(c), next = pb[pi + 1] || pb.find(x => x !== c);
   const G = c.status === 'done' ? qGroups(c) : null, qCard = q => {
-    const a = c.result.byId[q.id], man = c.manual && c.manual[q.id] !== undefined, v = qPts(c, q), low = a && (a.alerte || a.clamped || a.confiance < num(SET.seuil, 0.7)) && !man;
+    const a = c.result.byId[q.id], man = c.manual && c.manual[q.id] !== undefined, v = qPts(c, q), low = a && (a.alerte || a.clamped || a.confiance < num(SET.seuil, 0.7)) && !man, st = isQcm(q) ? num(q.points, 1) : step, pv = num(v, 0);
     return `<div data-q="${esc(q.id)}" class="bg-white border ${low || !a ? 'border-amber-300' : 'border-slate-200'} rounded-xl p-3">
       <div class="flex items-start gap-2 flex-wrap"><div class="flex-1 min-w-[160px]"><b>Q${esc(q.id)}</b> ${esc(q.intitule)} <span class="text-slate-500 text-sm">/ ${fmtN(q.points)}</span></div>
-       <div class="stepper flex items-center gap-1"><button onclick="setPts('${c.id}','${esc(q.id)}',-${step})">−</button><input class="inp" inputmode="decimal" value="${fmtN(v ?? 0)}" onchange="setPts('${c.id}','${esc(q.id)}',null,this.value)"><button onclick="setPts('${c.id}','${esc(q.id)}',${step})">+</button></div></div>
+       <div class="stepper flex items-center gap-1"><button onclick="setPts('${c.id}','${esc(q.id)}',-${st})">−</button><input class="inp" inputmode="decimal" value="${fmtN(v ?? 0)}" onchange="setPts('${c.id}','${esc(q.id)}',null,this.value)"><button onclick="setPts('${c.id}','${esc(q.id)}',${st})">+</button></div></div>
+      <div class="flex gap-2 mt-2"><button class="btn ${pv <= 0 ? 'dang' : ''}" style="min-height:40px;padding:.2rem .8rem" aria-pressed="${pv <= 0}" onclick="setPts('${c.id}','${esc(q.id)}',null,0)">✗ Faux</button><button class="btn ${pv >= num(q.points) - 0.001 ? 'ok' : ''}" style="min-height:40px;padding:.2rem .8rem" aria-pressed="${pv >= num(q.points) - 0.001}" onclick="setPts('${c.id}','${esc(q.id)}',null,${num(q.points)})">✓ Juste</button></div>
       <div class="text-sm mt-1.5 grid gap-0.5">
        <div><span class="text-slate-500">Élève :</span> ${a ? esc(a.reponse || '—') : '<i>non trouvée par l’IA</i>'}</div>
        <div><span class="text-slate-500">Attendu :</span> ${esc(q.attendu || '—')}</div>
@@ -2019,7 +2133,8 @@ function openCopy(id) {
         ${man ? `<span class="badge bg-indigo-100 text-indigo-800">✍️ modifié (IA : ${a ? fmtN(a.points) : '—'})</span><button class="text-xs underline text-slate-500" onclick="resetPts('${c.id}','${esc(q.id)}')">remettre la note de l’IA</button>` : low || !a ? `<button class="btn ok" style="min-height:36px;padding:.2rem .7rem" onclick="setPts('${c.id}','${esc(q.id)}',0)">✓ OK, je garde ${fmtN(v ?? 0)}</button>` : ''}</div></div></div>`;
   };
   const cards = ids => CUR.bareme.questions.filter(q => ids.includes(q.id)).map(qCard).join(''), head = (t, col) => `<div class="font-extrabold ${col}">${t}</div>`;
-  const qrows = G ? (G.bad.length ? head(`❌ ${G.bad.length} réponse${G.bad.length > 1 ? 's' : ''} fausse${G.bad.length > 1 ? 's' : ''} ou incomplète${G.bad.length > 1 ? 's' : ''}`, 'text-red-700') + `<div class="flex gap-1 flex-wrap">${G.bad.map((k, n) => `<button class="btn" style="min-height:40px;padding:.2rem .7rem" onclick="toQ(CUR.bareme.questions.find(q=>q.id===UI.qg.bad[${n}]).id)">Q${esc(k)}</button>`).join('')}</div>` + cards(G.bad) : head('✅ Aucune réponse fausse', 'text-green-800'))
+  const nBad = G ? CUR.bareme.questions.filter(q => num(qPts(c, q), 0) < num(q.points) - 0.001).length : 0, pl = nBad > 1 ? 's' : '';
+  const qrows = G ? (G.bad.length || nBad ? head(nBad ? `❌ ${nBad} réponse${pl} fausse${pl} ou incomplète${pl}` : '✅ Aucune réponse fausse', nBad ? 'text-red-700' : 'text-green-800') + `<div class="flex gap-1 flex-wrap">${G.bad.map((k, n) => `<button class="btn" style="min-height:40px;padding:.2rem .7rem" onclick="toQ(CUR.bareme.questions.find(q=>q.id===UI.qg.bad[${n}]).id)">Q${esc(k)}</button>`).join('')}</div>` + cards(G.bad) : head('✅ Aucune réponse fausse', 'text-green-800'))
     + (G.doubt.length ? head(`🤔 ${G.doubt.length} comptée${G.doubt.length > 1 ? 's' : ''} juste${G.doubt.length > 1 ? 's' : ''}, mais lecture peu sûre`, 'text-amber-800 mt-2') + cards(G.doubt) : '')
     + (G.good.length ? `<button class="btn w-full mt-2" onclick="showGood('${c.id}')" aria-expanded="${G.open}">${G.open ? '▲ Masquer' : '▼ Afficher'} ${G.good.length > 1 ? `les ${G.good.length} réponses justes` : 'la réponse juste'}</button>` + (G.open ? cards(G.good) : '') : '')
     : `<div class="bg-white border rounded-xl p-4 text-center">${c.status === 'error' ? '⚠️ ' + esc(c.error) : '⏳ Copie pas encore corrigée'}<div class="mt-2"><button class="btn pri" onclick="recorrect('${c.id}')">🤖 Corriger cette copie</button></div></div>`;
@@ -2027,7 +2142,7 @@ function openCopy(id) {
   const n = copyNote(c);
   openModal(`<div class="flex items-center gap-2 flex-wrap sticky -top-4 bg-slate-50 z-10 py-2">
      <div class="flex-1 min-w-[200px]"><div class="text-xl font-extrabold">Copie ${i + 1} · ${esc(sn[c.studentId] || 'élève ?')}</div>
-     <div class="text-sm text-slate-600">Note : <b class="text-indigo-700 text-lg" id="liveNote">${n === null ? '—' : fmtN(n) + '/' + fmtN(CUR.settings.noteSur)}</b> ${c.status === 'done' ? '(' + fmtN(copyTotal(c)) + '/' + fmtN(baremeTotal(CUR)) + ' pts)' : ''}</div></div>
+     <div class="text-sm text-slate-600">Note : <b class="text-indigo-700 text-lg" id="liveNote">${n === null ? '—' : fmtN(n) + '/' + fmtN(CUR.settings.noteSur)}</b> ${c.status === 'done' ? `(${fmtN(copyTotal(c))} pt${copyTotal(c) > 1 ? 's' : ''} sur ${fmtN(baremeTotal(CUR))}${Math.abs(copyTotal(c) / (baremeTotal(CUR) || 1) * num(CUR.settings.noteSur, 20) - n) > 0.001 ? ', <b>arrondi ' + (num(CUR.settings.arrondi) === 1 ? 'au point' : 'à ' + fmtN(CUR.settings.arrondi)) + '</b>' : ''})` : ''}</div></div>
      ${CUR.copies.length > 1 ? `<button class="btn" ${CUR.copies[0] === c ? 'disabled' : ''} onclick="stepCopy('${c.id}',-1)" aria-label="Copie précédente">◀</button><button class="btn" ${CUR.copies[CUR.copies.length - 1] === c ? 'disabled' : ''} onclick="stepCopy('${c.id}',1)" aria-label="Copie suivante">▶</button>` : ''}
      <button class="btn" onclick="closeModal();render()">Fermer</button></div>
    ${is.filter(x => x.t !== 'q').length ? `<div class="bg-amber-50 border border-amber-200 rounded-xl p-2 text-sm mb-2">${is.filter(x => x.t !== 'q').map(x => `<div>${x.ic} ${esc(x.msg)}</div>`).join('')}${is.some(x => x.t === 'mask') ? `<div class="flex gap-2 flex-wrap mt-2"><button class="btn pri" onclick="maskFix('${c.id}',false)">🔒 Réduire la zone du nom sur cette copie</button><button class="btn" onclick="maskFix('${c.id}',true)">… sur toutes les copies</button></div>` : ''}</div>` : ''}
@@ -2123,7 +2238,7 @@ function vNotes() {
     <button class="btn" onclick="downloadCsv(false)">⬇️ CSV</button>
     <button class="btn" onclick="downloadCsv(true)">⬇️ CSV détaillé (par question)</button>
     <button class="btn" onclick="window.print()">🖨️ Imprimer</button>
-    <button class="btn" onclick="dupOpen('${CUR.id}')">📑 Dupliquer pour une autre classe</button></div>
+    <button class="btn" onclick="dupOpen('${CUR.id}')">📑 Dupliquer pour une autre classe</button>${recheckBtn()}</div>
    <div class="card">
     <div class="flex items-baseline gap-2 flex-wrap"><div class="text-lg font-extrabold flex-1">${esc(CUR.title || 'Évaluation')} — ${esc(className(CUR))}</div>
      <div class="text-sm text-slate-500">${st ? `moyenne ${fmtN(Math.round(st.avg * 100) / 100)}/${sur} · ${st.n} copie(s)` : ''}</div></div>
