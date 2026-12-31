@@ -1378,8 +1378,17 @@ function recvCode() {
   if (!/^[a-z0-9]{10}$/.test(c)) { const a = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(10)); c = Array.from(r, x => a[x % a.length]).join(''); try { localStorage.setItem('correc_recv', c); } catch (e) {} }
   return c;
 }
-const RECV = { peer: null, busy: false };
-function recvStop() { try { RECV.peer && RECV.peer.destroy(); } catch (e) {} RECV.peer = null; RECV.busy = false; }
+const RECV = { peer: null, busy: false, code: '', last: 0 };
+function recvStop() { const p = RECV.peer; RECV.peer = null; RECV.busy = false; RECV.code = ''; try { p && p.destroy(); } catch (e) {} }
+/* Une copie d'écran, un appel ou l'écran éteint coupent la liaison sans prévenir : l'iPad semblait attendre alors qu'il n'écoutait plus.
+   On relance l'écoute à chaque retour dans l'appli, et dès que la liaison est perdue. Un envoi en cours n'est jamais interrompu. */
+function recvWake(force) {
+  const code = RECV.code; if (!code || !$('#recvQR')) return; if (RECV.busy && Date.now() - RECV.last < 15000) return;
+  if (force || !RECV.peer || RECV.peer.destroyed || RECV.peer.disconnected) { recvStatus('<span class="spin"></span> Remise en route de la réception…'); recvStart(code); }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') recvWake(true); });
+window.addEventListener('online', () => recvWake(true));
+setInterval(() => { if (document.visibilityState === 'visible') recvWake(false); }, 5000);
 function recvStatus(t, kind) { const el = $('#recvStat'); if (el) { el.innerHTML = t; el.className = 'mt-3 text-sm font-semibold ' + (kind === 'err' ? 'text-red-700' : kind === 'ok' ? 'text-green-700' : 'text-slate-700'); } }
 async function phoneRecvOpen() {
   const code = recvCode(), url = safariURL() + '&envoi=' + code;
@@ -1395,15 +1404,16 @@ async function phoneRecvOpen() {
    <div id="recvStat" class="mt-3 text-sm font-semibold text-slate-700"><span class="spin"></span> Préparation de la réception…</div>
    <div id="recvBar" class="hidden mt-2 h-3 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-indigo-600" style="width:0%"></div></div>
    <div class="text-xs text-slate-500 mt-3">🔒 Les photos passent directement du téléphone à l’iPad, chiffrées, sans être stockées sur un serveur. L’iPad te demande confirmation avant d’ajouter les copies.</div>
-   <div class="mt-4 text-right"><button class="btn" onclick="recvStop();closeModal()">Fermer</button></div>`);
+   <div class="mt-4 flex gap-2 flex-wrap justify-end"><label class="btn">📥 J’ai le fichier .zip<input type="file" class="hidden" accept=".zip,application/zip,application/x-zip-compressed" onchange="recvStop();importScanZip(this).then(closeModal)"></label><button class="btn" onclick="RECV.busy=false;recvWake(true)">🔄 Relancer la réception</button><button class="btn" onclick="recvStop();closeModal()">Fermer</button></div>`);
   try { await ensureQR(); const q = qrcode(0, 'M'); q.addData(url); q.make(); const el = $('#recvQR'); if (el) el.innerHTML = q.createSvgTag({ cellSize: 5, margin: 2, scalable: true }).replace('<svg ', '<svg style="width:240px;height:240px" '); }
   catch (e) { const el = $('#recvQR'); if (el) el.innerHTML = '<div class="text-sm p-4">QR code indisponible</div>'; }
   recvStart(code);
 }
 async function recvStart(code) {
-  recvStop();
+  recvStop(); RECV.code = code;
   try { await ensurePeer(); } catch (e) { return recvStatus('Impossible de charger le module de transfert (Internet ?)', 'err'); }
-  const peer = new Peer(PEER_PREFIX + code, PEER_OPTS); RECV.peer = peer;
+  if (RECV.code !== code || RECV.peer) return;
+  const peer = new Peer(PEER_PREFIX + code, { ...PEER_OPTS, ...(window.__peerTest || {}) }); RECV.peer = peer;
   peer.on('open', () => recvStatus('🟢 En attente du téléphone… (laisse cette fenêtre ouverte)'));
   peer.on('disconnected', () => { if (RECV.peer === peer && !peer.destroyed) setTimeout(() => { try { peer.reconnect(); } catch (e) {} }, 1500); });
   peer.on('error', e => {
@@ -1416,19 +1426,20 @@ async function recvStart(code) {
 }
 function recvConn(conn) {
   if (RECV.busy) { conn.on('open', () => { try { conn.send(JSON.stringify({ t: 'busy' })); } catch (e) {} setTimeout(() => conn.close(), 500); }); return; }
-  RECV.busy = true;
+  RECV.busy = true; RECV.last = Date.now();
   let head = null, parts = [], got = 0;
   const bar = () => { const b = $('#recvBar'); if (b) { b.classList.remove('hidden'); b.firstElementChild.style.width = (head && head.size ? Math.round(got / head.size * 100) : 0) + '%'; } };
   const fail = m => { RECV.busy = false; recvStatus(m, 'err'); try { conn.close(); } catch (e) {} };
   conn.on('open', () => recvStatus('📶 Téléphone connecté…'));
   conn.on('data', async d => {
+    RECV.last = Date.now();
     if (typeof d === 'string') {
       let m; try { m = JSON.parse(d); } catch (e) { return; }
       if (m.t === 'head') {
         head = m; parts = []; got = 0;
         const ok = confirm(`Le téléphone veut envoyer ${m.copies} copie(s) scannée(s) (${(m.size / 1048576).toFixed(1)} Mo) pour « ${m.titre || 'évaluation'} ». Les ajouter à « ${CUR.title || 'cette évaluation'} » ?`);
         if (!ok) { conn.send(JSON.stringify({ t: 'refus' })); return fail('Envoi refusé.'); }
-        conn.send(JSON.stringify({ t: 'go' })); recvStatus('⬇️ Réception des copies…'); bar();
+        RECV.last = Date.now(); conn.send(JSON.stringify({ t: 'go' })); recvStatus('⬇️ Réception des copies…'); bar();
       } else if (m.t === 'end') {
         if (!head || got !== head.size) return fail('Envoi incomplet : recommence depuis le téléphone.');
         const blob = new Blob(parts, { type: 'application/zip' }); parts = [];
@@ -1444,10 +1455,15 @@ function recvConn(conn) {
     if (!buf) return;
     parts.push(buf); got += buf.byteLength; bar();
   });
-  conn.on('close', () => { if (RECV.busy && head && got < head.size) fail('Le téléphone s’est déconnecté pendant l’envoi.'); });
+  conn.on('close', () => { if (!RECV.busy) return; if (!head || got < head.size) { fail('Le téléphone s’est déconnecté avant la fin. Les copies y sont toujours : touche « Réessayer » sur le téléphone.'); recvWake(true); } });
   conn.on('error', e => fail('Erreur de transfert : ' + (e.message || e.type)));
 }
 /* côté téléphone */
+const sendHelp = () => { const h = $('#sendHelp'); if (h) h.classList.remove('hidden'); };
+async function phoneSave() {
+  try { const { blob, name } = await buildScanZip(), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000); toast('Fichier enregistré dans Téléchargements ✅ Les copies restent aussi dans le téléphone.', 'ok', 8000); }
+  catch (e) { toast('Création du fichier impossible : ' + e.message, 'err', 7000); }
+}
 async function phoneSend() {
   if (!CUR.copies.length) return toast('Aucune copie scannée', 'err');
   if (!SEND.code) return toast('Ce téléphone n’est relié à aucun iPad : scanne le QR code affiché par l’iPad', 'err', 6000);
@@ -1455,13 +1471,18 @@ async function phoneSend() {
    <div class="text-sm mt-1">Sur l’iPad : Correction de copies › ton évaluation › Scan › <b>📲 Scanner avec le téléphone</b>, et laisse la fenêtre du QR code ouverte.</div>
    <div id="recvStat" class="mt-3 text-sm font-semibold text-slate-700"><span class="spin"></span> Préparation des photos…</div>
    <div id="recvBar" class="hidden mt-2 h-3 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-indigo-600" style="width:0%"></div></div>
+   <div id="sendHelp" class="hidden mt-3 rounded-xl border border-slate-200 p-3 text-sm"><b>Tes ${CUR.copies.length} copies sont toujours enregistrées dans ce téléphone.</b>
+    <button class="btn pri w-full mt-2" style="min-height:52px" onclick="phoneSend()">🔄 Réessayer</button>
+    <button class="btn w-full mt-2" onclick="phoneSave()">💾 Enregistrer les copies dans un fichier (.zip)</button>
+    <div class="text-xs text-slate-500 mt-2">Le fichier peut ensuite être ouvert sur l’iPad : fenêtre du QR code › « 📥 J’ai le fichier .zip ».</div></div>
    <div class="mt-4 text-right"><button class="btn" id="sendClose" onclick="sendAbort();closeModal()">Annuler</button></div>`);
+  const helpT = setTimeout(sendHelp, 25000);
   let zipInfo;
-  try { zipInfo = await buildScanZip(); } catch (e) { return recvStatus('Préparation impossible : ' + e.message, 'err'); }
+  try { zipInfo = await buildScanZip(); } catch (e) { sendHelp(); return recvStatus('Préparation impossible : ' + e.message, 'err'); }
   const buf = await zipInfo.blob.arrayBuffer();
-  try { await ensurePeer(); } catch (e) { return recvStatus('Module de transfert introuvable (Internet ?)', 'err'); }
+  try { await ensurePeer(); } catch (e) { sendHelp(); return recvStatus('Module de transfert introuvable (Internet ?)', 'err'); }
   sendAbort();
-  const peer = new Peer(PEER_OPTS); SEND.peer = peer; let tries = 0, done = false;
+  const peer = new Peer({ ...PEER_OPTS, ...(window.__peerTest || {}) }); SEND.peer = peer; let tries = 0, done = false;
   const bar = p => { const b = $('#recvBar'); if (b) { b.classList.remove('hidden'); b.firstElementChild.style.width = Math.round(p * 100) + '%'; } };
   const attempt = () => {
     if (done || SEND.peer !== peer) return;
@@ -1472,8 +1493,8 @@ async function phoneSend() {
     conn.on('open', () => { opened = true; clearTimeout(to); recvStatus('📶 iPad trouvé : confirme la réception sur l’iPad…'); conn.send(JSON.stringify({ t: 'head', copies: zipInfo.copies, size: buf.byteLength, titre: CUR.title || '' })); });
     conn.on('data', async d => {
       let m; try { m = JSON.parse(d); } catch (e) { return; }
-      if (m.t === 'busy') { done = true; recvStatus('L’iPad reçoit déjà un autre envoi. Réessaie dans un instant.', 'err'); }
-      else if (m.t === 'refus') { done = true; recvStatus('Envoi refusé sur l’iPad.', 'err'); }
+      if (m.t === 'busy') { done = true; sendHelp(); recvStatus('L’iPad reçoit déjà un autre envoi. Réessaie dans un instant.', 'err'); }
+      else if (m.t === 'refus') { done = true; sendHelp(); recvStatus('Envoi refusé sur l’iPad.', 'err'); }
       else if (m.t === 'go') {
         recvStatus('⬆️ Envoi des copies…');
         const dc = conn.dataChannel, CH = 16 * 1024;
@@ -1485,25 +1506,25 @@ async function phoneSend() {
         while (dc && dc.bufferedAmount > 0) await sleep(30);
         bar(1); conn.send(JSON.stringify({ t: 'end' })); recvStatus('⏳ Vérification sur l’iPad…');
       } else if (m.t === 'recu') {
-        done = true; recvStatus(`✅ ${zipInfo.copies} copie(s) envoyée(s) à l’iPad !`, 'ok');
+        done = true; clearTimeout(helpT); const hp = $('#sendHelp'); if (hp) hp.classList.add('hidden'); recvStatus(`✅ ${zipInfo.copies} copie(s) envoyée(s) à l’iPad !`, 'ok');
         CUR.exportedZip = 'envoyé à l’iPad'; await saveCur(true);
         const b = $('#sendClose'); if (b) { b.textContent = 'OK'; b.className = 'btn pri'; }
         setTimeout(() => { try { peer.destroy(); } catch (e) {} }, 1500);
-        if (confirm('Copies bien reçues par l’iPad ✅\nEffacer les photos de ce téléphone ?')) { for (const c of CUR.copies) for (const p of c.pages) await delImg(p); CUR.copies = []; CUR.exportedZip = ''; await saveCur(true); closeModal(); }
+        if (confirm('Copies bien reçues par l’iPad ✅\nVérifie d’abord qu’elles y sont toutes. Effacer les photos de ce téléphone ?')) { for (const c of CUR.copies) for (const p of c.pages) await delImg(p); CUR.copies = []; CUR.exportedZip = ''; await saveCur(true); closeModal(); }
         render();
       }
     });
     conn.on('error', () => { clearTimeout(to); if (!opened) retry('connexion impossible'); });
-    conn.on('close', () => { if (opened && !done) { done = true; recvStatus('Connexion coupée pendant l’envoi : recommence.', 'err'); } });
+    conn.on('close', () => { if (opened && !done) { done = true; sendHelp(); recvStatus('Connexion coupée pendant l’envoi.', 'err'); } });
   };
   const retry = why => {
     if (done || SEND.peer !== peer) return;
-    if (++tries < 3) return setTimeout(attempt, 1500);
-    done = true;
+    if (tries > 1) sendHelp(); if (++tries < 12) return setTimeout(attempt, 3000);
+    done = true; sendHelp();
     recvStatus(`${why}. Vérifie que la fenêtre du QR code est ouverte sur l’iPad et que les deux appareils sont sur le même Wi-Fi, puis réessaie.`, 'err');
   };
   peer.on('open', attempt);
-  peer.on('error', e => { if (e.type === 'peer-unavailable') retry('iPad introuvable (la fenêtre du QR code n’est pas ouverte ?)'); else if (!done) { done = true; recvStatus('Erreur : ' + (e.type || e.message) + ' (Internet ?)', 'err'); } });
+  peer.on('error', e => { if (e.type === 'peer-unavailable') retry('iPad introuvable (la fenêtre du QR code n’est pas ouverte ?)'); else if (!done) { done = true; sendHelp(); recvStatus('Erreur : ' + (e.type || e.message) + ' (Internet ?)', 'err'); } });
 }
 function sendAbort() { try { SEND.peer && SEND.peer.destroy(); } catch (e) {} SEND.peer = null; }
 async function importScanZip(input) {
