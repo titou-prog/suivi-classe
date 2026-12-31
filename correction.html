@@ -1990,11 +1990,22 @@ function vReport() {
 
 /* Fenêtre d'une copie : correction en direct */
 function stepCopy(id, k) { const n = CUR.copies[CUR.copies.findIndex(x => x.id === id) + k]; if (n) { openCopy(n.id); const h = document.querySelector('.sheet'); if (h) h.scrollTop = 0; } }
+/* Questions rangées par priorité : fausses ou incomplètes, puis justes mais lecture peu sûre, puis justes (repliées).
+   Le rangement est figé tant que la copie est ouverte : une question ne saute pas de place quand on change ses points. */
+function qGroups(c) {
+  if (UI.qg && UI.qg.id === c.id) return UI.qg;
+  const g = { id: c.id, bad: [], doubt: [], good: [], open: false };
+  CUR.bareme.questions.forEach(q => { const a = c.result.byId[q.id], man = c.manual && c.manual[q.id] !== undefined;
+    (!a && !man || num(qPts(c, q), 0) < num(q.points) - 0.001 ? g.bad : !man && (a.alerte || a.clamped || a.confiance < num(SET.seuil, 0.7)) ? g.doubt : g.good).push(q.id); });
+  return UI.qg = g;
+}
+function showGood(id) { if (!UI.qg) return; UI.qg.open = !UI.qg.open; const b = document.querySelector('.sheet'), t = b ? b.scrollTop : 0; openCopy(id); const n = document.querySelector('.sheet'); if (n) n.scrollTop = t; }
+function toQ(k) { const e = [...document.querySelectorAll('#modalRoot [data-q]')].find(x => x.dataset.q === k); if (e) e.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 function openCopy(id) {
   const c = CUR.copies.find(x => x.id === id); if (!c) return; UI.editCopy = id;
   const i = CUR.copies.indexOf(c), S = sortAlpha(students()), sn = shortNames(students()), is = copyIssues(c), step = num(SET.stepPts, 0.5);
   const pb = CUR.copies.filter(needsReview), pi = pb.indexOf(c), next = pb[pi + 1] || pb.find(x => x !== c);
-  const qrows = c.status === 'done' ? CUR.bareme.questions.map(q => {
+  const G = c.status === 'done' ? qGroups(c) : null, qCard = q => {
     const a = c.result.byId[q.id], man = c.manual && c.manual[q.id] !== undefined, v = qPts(c, q), low = a && (a.alerte || a.clamped || a.confiance < num(SET.seuil, 0.7)) && !man;
     return `<div data-q="${esc(q.id)}" class="bg-white border ${low || !a ? 'border-amber-300' : 'border-slate-200'} rounded-xl p-3">
       <div class="flex items-start gap-2 flex-wrap"><div class="flex-1 min-w-[160px]"><b>Q${esc(q.id)}</b> ${esc(q.intitule)} <span class="text-slate-500 text-sm">/ ${fmtN(q.points)}</span></div>
@@ -2006,7 +2017,12 @@ function openCopy(id) {
        <div class="flex items-center gap-2 flex-wrap mt-0.5">${a ? `<span class="badge ${a.confiance >= num(SET.seuil, 0.7) ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}">confiance ${Math.round(a.confiance * 100)} %</span>` : ''}
         ${a && a.alerte ? `<span class="badge bg-amber-100 text-amber-900">⚠️ ${esc(a.alerte)}</span>` : ''}${a && a.clamped ? `<span class="badge bg-amber-100 text-amber-900">✂️ l’IA dépassait le maximum</span>` : ''}
         ${man ? `<span class="badge bg-indigo-100 text-indigo-800">✍️ modifié (IA : ${a ? fmtN(a.points) : '—'})</span><button class="text-xs underline text-slate-500" onclick="resetPts('${c.id}','${esc(q.id)}')">remettre la note de l’IA</button>` : low || !a ? `<button class="btn ok" style="min-height:36px;padding:.2rem .7rem" onclick="setPts('${c.id}','${esc(q.id)}',0)">✓ OK, je garde ${fmtN(v ?? 0)}</button>` : ''}</div></div></div>`;
-  }).join('') : `<div class="bg-white border rounded-xl p-4 text-center">${c.status === 'error' ? '⚠️ ' + esc(c.error) : '⏳ Copie pas encore corrigée'}<div class="mt-2"><button class="btn pri" onclick="recorrect('${c.id}')">🤖 Corriger cette copie</button></div></div>`;
+  };
+  const cards = ids => CUR.bareme.questions.filter(q => ids.includes(q.id)).map(qCard).join(''), head = (t, col) => `<div class="font-extrabold ${col}">${t}</div>`;
+  const qrows = G ? (G.bad.length ? head(`❌ ${G.bad.length} réponse${G.bad.length > 1 ? 's' : ''} fausse${G.bad.length > 1 ? 's' : ''} ou incomplète${G.bad.length > 1 ? 's' : ''}`, 'text-red-700') + `<div class="flex gap-1 flex-wrap">${G.bad.map((k, n) => `<button class="btn" style="min-height:40px;padding:.2rem .7rem" onclick="toQ(CUR.bareme.questions.find(q=>q.id===UI.qg.bad[${n}]).id)">Q${esc(k)}</button>`).join('')}</div>` + cards(G.bad) : head('✅ Aucune réponse fausse', 'text-green-800'))
+    + (G.doubt.length ? head(`🤔 ${G.doubt.length} comptée${G.doubt.length > 1 ? 's' : ''} juste${G.doubt.length > 1 ? 's' : ''}, mais lecture peu sûre`, 'text-amber-800 mt-2') + cards(G.doubt) : '')
+    + (G.good.length ? `<button class="btn w-full mt-2" onclick="showGood('${c.id}')" aria-expanded="${G.open}">${G.open ? '▲ Masquer' : '▼ Afficher'} ${G.good.length > 1 ? `les ${G.good.length} réponses justes` : 'la réponse juste'}</button>` + (G.open ? cards(G.good) : '') : '')
+    : `<div class="bg-white border rounded-xl p-4 text-center">${c.status === 'error' ? '⚠️ ' + esc(c.error) : '⏳ Copie pas encore corrigée'}<div class="mt-2"><button class="btn pri" onclick="recorrect('${c.id}')">🤖 Corriger cette copie</button></div></div>`;
   const pages = c.pages.map((p, k) => `<div class="pagefig"><img data-img="${p}" onclick="zoomImg('${p}')"><div class="flex gap-2 mt-1 mb-2"><span class="text-xs text-slate-500 flex-1">${CUR.settings.pages == 2 ? (k ? 'Verso' : 'Recto') : 'Page ' + (k + 1)} — touche pour zoomer</span><button class="text-xs underline text-slate-600" onclick="retake('${c.id}',${k})">📷 reprendre</button></div></div>`).join('');
   const n = copyNote(c);
   openModal(`<div class="flex items-center gap-2 flex-wrap sticky -top-4 bg-slate-50 z-10 py-2">
@@ -2201,7 +2217,7 @@ async function testAI(btn) {
 
 /* ---------------- Fenêtre ---------------- */
 function openModal(html) { $('#modalRoot').innerHTML = `<div class="modal" onclick="if(event.target===this){closeModal();if(UI.editCopy)render()}"><div class="sheet">${html}</div></div>`; document.body.style.overflow = 'hidden'; }
-function closeModal() { UI.pagesOpen = false; $('#modalRoot').innerHTML = ''; document.body.style.overflow = ''; UI.editCopy = null; }
+function closeModal() { UI.pagesOpen = false; UI.qg = null; $('#modalRoot').innerHTML = ''; document.body.style.overflow = ''; UI.editCopy = null; }
 
 /* ---------------- Démarrage ---------------- */
 (async function init() {
