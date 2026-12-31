@@ -866,7 +866,7 @@ async function removeLock(){if(!confirm('Supprimer le mot de passe ? L’appli s
 // conserve le mot de passe de l'iPad lors d'un import de sauvegarde ou d'un effacement
 const _normImp=normalizeImportedData;normalizeImportedData=function(x){const out=_normImp(x);if(data&&data.lock&&data.lock.hash&&blockSave===false&&data.classes)out.lock=data.lock;return out};
 // ===== V24 : détection des mises à jour =====
-const APP_VERSION='V87-essai1';
+const APP_VERSION='V88-essai1';
 // ===== V83 : signaler un bug (voir signaler.js). Aucune donnée d'élève n'est jointe =====
 Signaler.regler({version:()=>APP_VERSION,
  contexte:()=>{let p='';try{p=CoffreLS.getItem('classline.page')||''}catch(_){}

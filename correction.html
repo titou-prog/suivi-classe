@@ -1989,6 +1989,7 @@ function vReport() {
 }
 
 /* Fenêtre d'une copie : correction en direct */
+function stepCopy(id, k) { const n = CUR.copies[CUR.copies.findIndex(x => x.id === id) + k]; if (n) { openCopy(n.id); const h = document.querySelector('.sheet'); if (h) h.scrollTop = 0; } }
 function openCopy(id) {
   const c = CUR.copies.find(x => x.id === id); if (!c) return; UI.editCopy = id;
   const i = CUR.copies.indexOf(c), S = sortAlpha(students()), sn = shortNames(students()), is = copyIssues(c), step = num(SET.stepPts, 0.5);
@@ -2011,6 +2012,7 @@ function openCopy(id) {
   openModal(`<div class="flex items-center gap-2 flex-wrap sticky -top-4 bg-slate-50 z-10 py-2">
      <div class="flex-1 min-w-[200px]"><div class="text-xl font-extrabold">Copie ${i + 1} · ${esc(sn[c.studentId] || 'élève ?')}</div>
      <div class="text-sm text-slate-600">Note : <b class="text-indigo-700 text-lg" id="liveNote">${n === null ? '—' : fmtN(n) + '/' + fmtN(CUR.settings.noteSur)}</b> ${c.status === 'done' ? '(' + fmtN(copyTotal(c)) + '/' + fmtN(baremeTotal(CUR)) + ' pts)' : ''}</div></div>
+     ${CUR.copies.length > 1 ? `<button class="btn" ${CUR.copies[0] === c ? 'disabled' : ''} onclick="stepCopy('${c.id}',-1)" aria-label="Copie précédente">◀</button><button class="btn" ${CUR.copies[CUR.copies.length - 1] === c ? 'disabled' : ''} onclick="stepCopy('${c.id}',1)" aria-label="Copie suivante">▶</button>` : ''}
      <button class="btn" onclick="closeModal();render()">Fermer</button></div>
    ${is.filter(x => x.t !== 'q').length ? `<div class="bg-amber-50 border border-amber-200 rounded-xl p-2 text-sm mb-2">${is.filter(x => x.t !== 'q').map(x => `<div>${x.ic} ${esc(x.msg)}</div>`).join('')}${is.some(x => x.t === 'mask') ? `<div class="flex gap-2 flex-wrap mt-2"><button class="btn pri" onclick="maskFix('${c.id}',false)">🔒 Réduire la zone du nom sur cette copie</button><button class="btn" onclick="maskFix('${c.id}',true)">… sur toutes les copies</button></div>` : ''}</div>` : ''}
    ${c.result && c.result.remarques ? `<div class="text-sm text-indigo-900 bg-indigo-50 border border-indigo-200 rounded-xl p-2 mb-2">🤖 ${esc(c.result.remarques)}</div>` : ''}
@@ -2086,11 +2088,14 @@ function noteRows() {
   const orphans = CUR.copies.filter(c => !c.studentId || !S.find(s => s.id === c.studentId));
   return { rows, orphans };
 }
+function notesSort() { CUR.notesOrder = CUR.notesOrder === 'alpha' ? 'scan' : 'alpha'; saveCur(true); render(); const t = document.querySelector('table.notes'); if (t) t.scrollIntoView({ block: 'start' }); }
 function vNotes() {
-  const { rows, orphans } = noteRows(), sur = fmtN(CUR.settings.noteSur);
+  const { rows, orphans } = noteRows(), sur = fmtN(CUR.settings.noteSur), alpha = CUR.notesOrder === 'alpha', byId = {}; rows.forEach(r => { byId[r.id] = r; });
+  /* ordre de la pile : une ligne par copie, dans l'ordre des photos, puis les absents. Les exports restent toujours en ordre alphabétique. */
+  const lines = alpha ? rows : CUR.copies.map((c, i) => { const r = byId[c.studentId], n = copyNote(c); return { label: r ? r.label : 'Élève à associer', no: i + 1, copy: c, note: n === null ? '' : n, state: n === null ? 'todo' : needsReview(c) ? 'check' : 'ok' }; }).concat(rows.filter(r => !r.copy));
   const nCheck = rows.filter(r => r.state === 'check' || r.state === 'todo').length;
-  const tr = rows.map(r => `<tr><td class="font-semibold">${esc(r.label)}</td><td class="font-extrabold text-right">${r.note === 'Abs' ? '<span class="text-slate-400">Abs</span>' : r.note === '' ? '<span class="text-slate-400">—</span>' : fmtN(r.note)}</td>
-    <td class="noprint">${r.state === 'check' ? `<button class="badge bg-amber-100 text-amber-800" onclick="openCopy('${r.copy.id}')">à vérifier</button>` : r.state === 'todo' ? '<span class="badge bg-slate-200">non corrigée</span>' : r.state === 'ok' ? `<button class="text-xs underline text-slate-500" onclick="openCopy('${r.copy.id}')">voir</button>` : ''}</td></tr>`).join('');
+  const tr = lines.map(r => `<tr>${alpha ? '' : `<td class="text-slate-500">${r.no || ''}</td>`}<td class="font-semibold">${esc(r.label)}</td><td class="font-extrabold text-right">${r.note === 'Abs' ? '<span class="text-slate-400">Abs</span>' : r.note === '' ? '<span class="text-slate-400">—</span>' : fmtN(r.note)}</td>
+    <td class="noprint">${r.state === 'check' ? `<button class="badge bg-amber-100 text-amber-800" onclick="openCopy('${r.copy.id}')">à vérifier</button>` : r.state === 'todo' ? '<span class="badge bg-slate-200">non corrigée</span>' : r.state === 'ok' ? `<button class="btn" style="min-height:40px;padding:.2rem .8rem" onclick="openCopy('${r.copy.id}')">voir</button>` : ''}</td></tr>`).join('');
   const st = stats();
   return `<div class="grid gap-2 mt-2">
    ${nCheck ? `<div class="card bg-amber-50 border-amber-300 text-sm noprint">⚠️ ${nCheck} note(s) encore à vérifier ou non corrigée(s). Tu peux exporter quand même, ou passer par le <button class="underline font-bold" onclick="go('report')">rapport</button>.</div>` : ''}
@@ -2106,8 +2111,9 @@ function vNotes() {
    <div class="card">
     <div class="flex items-baseline gap-2 flex-wrap"><div class="text-lg font-extrabold flex-1">${esc(CUR.title || 'Évaluation')} — ${esc(className(CUR))}</div>
      <div class="text-sm text-slate-500">${st ? `moyenne ${fmtN(Math.round(st.avg * 100) / 100)}/${sur} · ${st.n} copie(s)` : ''}</div></div>
-    <table class="notes w-full mt-2 text-[16px]"><thead><tr class="text-xs uppercase text-slate-500"><th>Élève</th><th class="text-right">Note /${sur}</th><th class="noprint"></th></tr></thead><tbody>${tr}</tbody></table>
-    <div class="text-xs text-slate-500 mt-2">Élèves classés par nom de famille (ordre de Pronote). Seuls le prénom et l’initiale du nom figurent dans les exports.</div></div>
+    <table class="notes w-full mt-2 text-[16px]"><thead><tr class="text-xs uppercase text-slate-500">${alpha ? '' : '<th>Copie</th>'}<th>Élève</th><th class="text-right">Note /${sur}</th><th class="noprint"></th></tr></thead><tbody>${tr}</tbody></table>
+    <div class="text-xs text-slate-500 mt-2">${alpha ? 'Élèves classés par nom de famille, comme dans Pronote.' : 'Élèves dans l’ordre où tu as photographié les copies ; les absents sont à la fin.'} Les exports sont toujours en ordre alphabétique, avec le prénom et l’initiale du nom.</div>
+    <button class="btn ${alpha ? '' : 'pri'} w-full mt-3 text-lg noprint" style="min-height:54px" onclick="notesSort()">${alpha ? '📷 Revenir à l’ordre des copies' : '🔤 Classer par nom de famille (ordre de Pronote)'}</button></div>
    <div class="card noprint">
     <div class="font-extrabold">🔒 Après la saisie des notes</div>
     <div class="text-sm text-slate-600">Les photos des copies ne servent plus : supprime-les pour ne garder sur l’iPad que les notes et le détail des points.</div>

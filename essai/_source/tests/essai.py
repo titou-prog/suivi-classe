@@ -124,5 +124,5 @@ with P() as p:
     ck(not ER,'aucune erreur JavaScript '+str(ER[:4]))
     # --- le verdict : vraie Classline
     g.goto(O+'LICENCE.txt');apres=g.evaluate(EMPREINTE);a,z=json.loads(avant),json.loads(apres);ck(a['db']==z['db'],'VRAIE Classline : bases identiques, octet pour octet');ck(a['ls']==z['ls'],'VRAIE Classline : réglages identiques');ck(set(a['caches'])==set(z['caches']),'VRAIE Classline : fichiers hors ligne toujours là')
-    g.goto(O+'index.html');g.wait_for_timeout(900);ck(g.evaluate("data.classes[0].students[0].name")=='Vrai ELEVE' and g.evaluate("APP_VERSION")=='V87','VRAIE Classline : s’ouvre normalement après tout ça')
+    g.goto(O+'index.html');g.wait_for_timeout(900);ck(g.evaluate("data.classes[0].students[0].name")=='Vrai ELEVE' and g.evaluate("APP_VERSION")=='V88','VRAIE Classline : s’ouvre normalement après tout ça')
 ps.terminate();print('ÉCHECS',KO);sys.exit(bool(KO))
