@@ -52,6 +52,13 @@
  .maskbox.lab .hd{background:#2563eb}
  .maskbox .tag{position:absolute;left:4px;top:2px;font:700 12px -apple-system,system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none;white-space:nowrap}
  .maskbox .hd{position:absolute;right:-16px;bottom:-16px;width:34px;height:34px;border-radius:50%;background:#f59e0b;border:3px solid #fff;touch-action:none}
+ #camTop{text-align:center;font-weight:800;font-size:14px;letter-spacing:.06em;color:#fcd34d;padding:4px 0}
+ #camMsg{text-align:center;font-weight:700;font-size:18px;line-height:1.3;color:#fff;padding:8px 4px 0;min-height:32px}
+ @media(max-width:640px){body.camlive #app>.noprint:first-child{display:none}
+  body.camlive #scanCard{margin-top:0;padding:8px;border-radius:0 0 16px 16px}body.camlive #camHolder{margin-top:0}
+  body.camlive .scanhead{flex-wrap:nowrap}body.camlive #scanTitle{font-size:19px;line-height:1.25}body.camlive #scanSub{display:none}body.camlive .scanhead .btn{min-height:40px;padding:.2rem .7rem}
+  #camMsg{font-size:16px;padding-top:6px;min-height:27px}
+  body.camlive .camrow{margin-top:6px;gap:10px}body.camlive .camrow .btn{min-height:48px;padding:.3rem .6rem;font-size:14px;flex:1}body.camlive .shutter{width:58px;height:58px;border-width:4px;flex:none}}
  #pair{position:fixed;inset:0;z-index:80;background:#f1f5f9;display:flex;flex-direction:column}
  #pair .pbar{display:flex;gap:8px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:#fff;border-bottom:1px solid #cbd5e1}
  #pair .pt{flex:1;text-align:center;line-height:1.25}#pair .pt b{display:block;font-size:18px}#pair .pt span,#pair .ptip{font-size:14px;color:#475569}
@@ -662,8 +669,8 @@ function vScan() {
   if (!window.SAFARI_SCAN && (!CUR.bareme || !CUR.bareme.validated)) return `<div class="card mt-2 text-center py-8"><div class="text-lg font-bold">Valide d’abord le barème</div><button class="btn pri mt-2" onclick="go('bareme')">← Barème</button></div>`;
   const R = UI.retake, info = curCopyInfo(), nb = CUR.copies.length, np = CUR.copies.reduce((a, c) => a + c.pages.length, 0);
   const title = R ? `🔁 Reprise : copie ${CUR.copies.findIndex(c => c.id === R.copyId) + 1}, page ${R.page + 1}` : `Copie ${info.copyN} · <span class="text-amber-300">${info.lab}</span>`;
-  return `<div class="mt-2 rounded-2xl bg-slate-900 text-white p-3">
-   <div class="flex items-center gap-2 flex-wrap">
+  return `<div id="scanCard" class="mt-2 rounded-2xl bg-slate-900 text-white p-3">
+   <div class="scanhead flex items-center gap-2 flex-wrap">
     <div class="flex-1 min-w-0"><div id="scanTitle" class="text-2xl font-extrabold">${title}</div>
     <div class="text-sm text-slate-300" id="scanSub">${R ? 'Présente la page dans le cadre.' : `${nb} copie(s) · ${np} photo(s) · ${CUR.settings.pages} page(s) par copie`}</div></div>
     <button class="btn" style="background:#1e293b;color:#fff;border-color:#334155" onclick="toggleAuto()">${SET.autoOff ? '✋ Manuel' : '🤖 Auto'}</button>
@@ -681,7 +688,7 @@ function vScan() {
      <div class="mt-3 ${window.SAFARI_SCAN ? 'hidden' : ''}"><label class="btn" style="background:#1e293b;color:#fff;border-color:#334155">🖼️ Importer des photos déjà prises<input type="file" class="hidden" accept="image/*" multiple onchange="importPhotos(this)"></label></div></div>
    </div>
    <div id="camCtrl" class="hidden">
-    <div class="flex items-center justify-center gap-4 mt-3">
+    <div class="camrow flex items-center justify-center gap-4 mt-3">
      <button class="btn" style="background:#1e293b;color:#fff;border-color:#334155" onclick="undoCapture()" ${R ? 'disabled' : ''}>↩️ Annuler la dernière</button>
      <button class="shutter" onclick="capture(true)" aria-label="Prendre la photo"></button>
      <button class="btn" style="background:#1e293b;color:#fff;border-color:#334155" onclick="nextCopy()" ${R ? 'disabled' : ''}>⏭️ Copie suivante</button>
@@ -834,7 +841,8 @@ async function nativeShot(input) {
 }
 function mountCam() {
   const holder = $('#camHolder'); if (!holder || !CAM.stream) return;
-  holder.innerHTML = `<div id="camWrap" style="aspect-ratio:3/4;width:min(100%,560px,52vh)"><video id="vid" playsinline webkit-playsinline muted autoplay></video><canvas id="ov"></canvas><div id="flash"></div></div>`;
+  holder.innerHTML = `<div id="camTop">▲ HAUT DE LA COPIE ▲</div><div id="camWrap" style="aspect-ratio:3/4;width:min(100%,560px,52vh)"><video id="vid" playsinline webkit-playsinline muted autoplay></video><canvas id="ov"></canvas><div id="flash"></div></div><div id="camMsg" role="status"></div>`;
+  document.body.classList.add('camlive');
   const v = $('#vid'); CAM.video = v;
   v.muted = true; v.defaultMuted = true; v.autoplay = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
   v.srcObject = CAM.stream;
@@ -846,7 +854,7 @@ function mountCam() {
 function camReady() {
   const c = $('#camCtrl'); if (c) c.classList.remove('hidden');
   CAM.live = true;
-  try { CAM.video.scrollIntoView({ block: 'nearest' }); } catch (e) {} setTimeout(() => watchCamVisibility(CAM.video), 600);
+  try { if (window.innerWidth <= 640) $('#scanCard').scrollIntoView({ block: 'start' }); else CAM.video.scrollIntoView({ block: 'nearest' }); } catch (e) {} setTimeout(() => watchCamVisibility(CAM.video), 600);
   const tr = CAM.stream && CAM.stream.getVideoTracks()[0];
   if (tr) {
     tr.onmute = () => {
@@ -863,7 +871,8 @@ function camReady() {
 function layoutCam() {
   const v = CAM.video, wrap = $('#camWrap'); if (!v || !wrap || !v.videoWidth) return;
   CAM.vw = v.videoWidth; CAM.vh = v.videoHeight;
-  const maxH = Math.max(260, window.innerHeight * 0.62), avail = wrap.parentNode.clientWidth || 600;
+  const small = window.innerWidth <= 640, hs = ['.scanhead', '#camTop', '#camMsg', '.camrow'].reduce((a, q) => { const e = document.querySelector(q); return a + (e ? e.offsetHeight : 0); }, 0);
+  const maxH = Math.max(260, small ? window.innerHeight - hs - 44 : window.innerHeight * 0.62), avail = wrap.parentNode.clientWidth || 600;
   let w = avail, h = w * CAM.vh / CAM.vw;
   if (h > maxH) { h = maxH; w = h * CAM.vw / CAM.vh; }
   wrap.style.aspectRatio = ''; wrap.style.maxWidth = 'none'; wrap.style.width = Math.round(w) + 'px'; wrap.style.height = Math.round(h) + 'px';
@@ -872,6 +881,7 @@ function layoutCam() {
 window.addEventListener('resize', () => { if (CAM.stream) setTimeout(layoutCam, 250); });
 window.addEventListener('orientationchange', () => { if (CAM.stream) setTimeout(layoutCam, 500); });
 function stopCam() {
+  document.body.classList.remove('camlive');
   try { if (typeof CAM_IO !== "undefined" && CAM_IO) CAM_IO.disconnect(); } catch (e) {}
   CAM.live = false;
   clearInterval(CAM.timer); CAM.timer = 0;
@@ -879,7 +889,9 @@ function stopCam() {
   if (CAM.video) { try { CAM.video.pause(); CAM.video.srcObject = null; CAM.video.removeAttribute('src'); CAM.video.load(); } catch (e) {} CAM.video = null; }
   if (CAM.wake) { try { CAM.wake.release(); } catch (e) {} CAM.wake = null; }
 }
-function guideRect(vw, vh) { const r = 1 / Math.SQRT2; let h = vh * 0.95, w = h * r; if (w > vw * 0.95) { w = vw * 0.95; h = w / r; } return { x: (vw - w) / 2, y: (vh - h) / 2, w, h }; }
+/* zone enregistrée : le cadre + une marge, pour ne pas perdre un bord qui dépasse un peu */
+function shotRect(vw, vh) { const g = guideRect(vw, vh), m = g.w * 0.045, x = Math.max(0, g.x - m), y = Math.max(0, g.y - m); return { x, y, w: Math.min(vw, g.x + g.w + m) - x, h: Math.min(vh, g.y + g.h + m) - y }; }
+function guideRect(vw, vh) { const r = 1 / Math.SQRT2; let h = vh * 0.92, w = h * r; if (w > vw * 0.92) { w = vw * 0.92; h = w / r; } return { x: (vw - w) / 2, y: (vh - h) / 2, w, h }; }
 const SENS = [null, { still: 2.2, n: 8, depart: 24 }, { still: 3.2, n: 6, depart: 21 }, { still: 4.5, n: 5, depart: 18 }, { still: 6, n: 4, depart: 15 }, { still: 8, n: 3, depart: 12 }];
 /* Prise automatique :
    - feuille présente = image assez claire avec un peu de contenu (traits, écriture : énergie des contours) ;
@@ -938,18 +950,18 @@ function tickCam() {
   drawOverlay(g, ready ? Math.min(1, CAM.still / P.n) : 0);
   if (!SET.autoOff && ready && CAM.still >= P.n) capture(false);
 }
+const DEVN = /Android|iPhone/.test(navigator.userAgent) ? 'le téléphone' : 'l’iPad';
 function drawOverlay(g, prog) {
   const c = $('#ov'); if (!c) return; const x = c.getContext('2d'), k = c.width / CAM.vw;
   x.clearRect(0, 0, c.width, c.height);
   x.fillStyle = 'rgba(2,6,23,.55)'; x.fillRect(0, 0, c.width, c.height);
   x.clearRect(g.x * k, g.y * k, g.w * k, g.h * k);
-  x.lineWidth = 5 * (window.devicePixelRatio || 1); x.strokeStyle = prog > 0 ? `rgba(34,197,94,${0.5 + prog / 2})` : 'rgba(255,255,255,.85)';
+  x.lineWidth = 3 * (window.devicePixelRatio || 1); x.strokeStyle = prog > 0 ? `rgba(34,197,94,${0.5 + prog / 2})` : 'rgba(255,255,255,.85)';
   x.strokeRect(g.x * k, g.y * k, g.w * k, g.h * k);
-  if (prog > 0) { x.strokeStyle = '#22c55e'; x.lineWidth = 9 * (window.devicePixelRatio || 1); x.beginPath(); x.moveTo(g.x * k, (g.y + g.h) * k); x.lineTo((g.x + g.w * prog) * k, (g.y + g.h) * k); x.stroke(); }
-  const msg = SET.autoOff ? 'Touche l’image (ou la pédale) pour prendre la photo' : CAM.blurHold && Date.now() - CAM.blurHold < 1800 ? 'Image floue : ne bouge plus (ou éloigne un peu l’iPad)' : CAM.dupHold && Date.now() - CAM.dupHold < 2500 ? 'Même page que la photo d’avant : retourne la feuille' : !CAM.armed ? 'Retourne la feuille ou passe à la suivante' : CAM.bright <= 60 ? 'Pas de feuille (ou trop sombre)' : CAM.texture <= 0.35 ? 'Page vide ? Touche le bouton rouge' : prog > 0 ? 'Ne bouge plus…' : (CAM.motion || 0) > SENS[clamp(SET.sens | 0, 1, 5)].still * (CAM.kC || 1) * 2 ? 'Tiens l’iPad immobile' : 'Présente la feuille dans le cadre';
-  const fs = 20 * (window.devicePixelRatio || 1); x.font = `700 ${fs}px -apple-system,system-ui,sans-serif`; x.textAlign = 'center';
-  const tw = x.measureText(msg).width + fs; x.fillStyle = 'rgba(15,23,42,.8)'; x.fillRect(c.width / 2 - tw / 2, fs * 0.5, tw, fs * 1.7);
-  x.fillStyle = '#fff'; x.fillText(msg, c.width / 2, fs * 1.75);
+  if (prog > 0) { x.strokeStyle = '#22c55e'; x.lineWidth = 6 * (window.devicePixelRatio || 1); x.beginPath(); x.moveTo(g.x * k, (g.y + g.h) * k); x.lineTo((g.x + g.w * prog) * k, (g.y + g.h) * k); x.stroke(); }
+  const msg = SET.autoOff ? 'Touche l’image pour prendre la photo' : CAM.blurHold && Date.now() - CAM.blurHold < 1800 ? 'Image floue : ne bouge plus (ou éloigne un peu ' + DEVN + ')' : CAM.dupHold && Date.now() - CAM.dupHold < 2500 ? 'Même page que la photo d’avant : retourne la feuille' : !CAM.armed ? 'Retourne la feuille ou passe à la suivante' : CAM.bright <= 60 ? 'Pas de feuille (ou trop sombre)' : CAM.texture <= 0.35 ? 'Page vide ? Touche le bouton rouge' : prog > 0 ? 'Ne bouge plus…' : (CAM.motion || 0) > SENS[clamp(SET.sens | 0, 1, 5)].still * (CAM.kC || 1) * 2 ? 'Tiens ' + DEVN + ' immobile' : 'Présente la feuille dans le cadre';
+  const me = $('#camMsg'); if (me && me.textContent !== msg) me.textContent = msg; /* sous l'image : rien ne cache la copie */
+  x.textAlign = 'center';
   if (SET.camDebug) { const f2 = 12 * (window.devicePixelRatio || 1); x.font = `600 ${f2}px ui-monospace,monospace`; x.fillStyle = 'rgba(255,255,255,.8)'; x.fillText(`lum ${Math.round(CAM.bright)} · traits ${(CAM.texture || 0).toFixed(2)} · mvt ${(CAM.motion || 0).toFixed(1)}/${(SENS[clamp(SET.sens | 0, 1, 5)].still * (CAM.kC || 1)).toFixed(1)} · ${CAM.vw}×${CAM.vh} · net ${CAM.sharp != null ? CAM.sharp.toFixed(1) + '/' + (CAM.sharpThr || SHARP_MIN).toFixed(1) : '–'} · écart ${CAM.fromLast > 200 ? '–' : (CAM.fromLast || 0).toFixed(1)} · ${CAM.armed ? 'armé' : 'attente'}`, c.width / 2, c.height - f2); }
 }
 function beep() { if (!SET.sound || !CAM.audio) return; CAM.beeped = true; try { const a = CAM.audio, o = a.createOscillator(), g = a.createGain(); o.frequency.value = 1180; g.gain.setValueAtTime(0.25, a.currentTime); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.15); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + 0.16); } catch (e) {} }
@@ -1048,7 +1060,7 @@ async function capture(manual) {
   if (manual) { if (Date.now() - (CAM.lastManual || 0) < 1200) return; CAM.lastManual = Date.now(); }
   CAM.busy = true;
   try {
-    const g = guideRect(v.videoWidth, v.videoHeight), k = Math.min(1, 1800 / g.h);
+    const g = shotRect(v.videoWidth, v.videoHeight), k = Math.min(1, 1900 / g.h);
     if (!manual) {
       /* prise automatique : jamais deux photos coup sur coup, jamais la même page que la photo précédente */
       if (CAM.lastAt && Date.now() - CAM.lastAt < 1500) { CAM.still = 0; return; }
