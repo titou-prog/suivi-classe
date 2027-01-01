@@ -52,7 +52,8 @@ window.Signaler=(function(){
   o=o||{};fermer();avant=document.activeElement;averti='';tech=technique(o.contexte);if(o.type)noter({t:o.type});
   var b=brouillon(),k=C.couleurs,types=[['marche','Quelque chose ne marche pas'],['affichage','L’affichage est mauvais'],['contenu',C.contenu],['idee','Une idée d’amélioration']];
   hote=document.createElement('div');hote.id='signaler';hote.style.cssText='position:fixed;inset:0;z-index:9990';R=hote.attachShadow({mode:'open'});
-  var v='--f:'+(k.fond||'#fff')+';--t:'+(k.texte||'#172033')+';--l:'+(k.ligne||'#cbd5e1')+';--p:'+(k.principal||'#4f46e5')+';--pt:'+(k.surPrincipal||'#fff')+';--s:'+(k.champ||'#f1f5f9')+';--e:'+(k.erreur||'#b91c1c');
+  var dk=document.documentElement.classList.contains('dark');
+  var v='--f:'+(k.fond||(dk?'#151b2e':'#fff'))+';--t:'+(k.texte||(dk?'#f4f7fb':'#172033'))+';--l:'+(k.ligne||(dk?'#46516b':'#cbd5e1'))+';--p:'+(k.principal||'#4f46e5')+';--pt:'+(k.surPrincipal||'#fff')+';--s:'+(k.champ||(dk?'#0f1528':'#f1f5f9'))+';--e:'+(k.erreur||(dk?'#fda4a4':'#b91c1c'));
   R.innerHTML='<style>'+CSS+'</style><div class="f" style="'+esc(v)+'"><div class="c" role="dialog" aria-modal="true" aria-labelledby="ti"><div class="h"><h2 id="ti" tabindex="-1" style="outline:0">Signaler un bug</h2><button class="x" data-a="x" aria-label="Fermer">✕</button></div><div id="z">'+
    (heberge()?'<p>Décris le problème en quelques mots, sans compte à créer. '+esc(C.nom)+' ajoute les informations techniques.</p><h3 id="qt">De quoi s’agit-il ?</h3><div class="ch" role="group" aria-labelledby="qt">'+
     types.map(function(x){return'<button data-t="'+x[0]+'" aria-pressed="'+(b.t===x[0])+'">'+esc(x[1])+'</button>'}).join('')+

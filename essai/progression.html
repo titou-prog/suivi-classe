@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <title>Progression des classes (essai)</title>
+<script src="theme.js"></script>
 <style>
 :root{--bg:#f5f7fb;--card:#fff;--text:#172033;--muted:#667085;--line:#e5e7eb;--accent:#4f46e5;--good:#15803d;--bad:#dc2626;--warn:#b45309;--nav:rgba(255,255,255,.94);--martel:#0e7490;--vayrac:#be185d;--soft:#eef2ff}
 :root.dark{--bg:#0b1020;--card:#151b2e;--text:#f4f7fb;--muted:#a8b0c0;--line:#2a3247;--nav:rgba(11,16,32,.95);--soft:#1e2442}
@@ -85,7 +86,7 @@ table.prog td.pre{white-space:pre-wrap}
 .seqhead{margin:18px 0 6px;display:flex;align-items:center;gap:8px}
 .bottom{position:fixed;left:0;right:0;bottom:0;padding:6px max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(7,1fr);gap:4px;background:var(--nav);border-top:1px solid var(--line);z-index:20;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .bottom button{border:0;background:transparent;font-size:12px;min-height:50px;padding:4px 2px;line-height:1.25}
-.bottom button.active{background:var(--soft);color:var(--accent)}
+.bottom button.active{background:var(--soft);color:var(--accent)}:root.dark .bottom button.active{color:#b4bcff}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;display:none;align-items:flex-end;justify-content:center}
 .modal.show{display:flex}
 .sheet{width:100%;max-width:900px;max-height:94vh;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--card);border-radius:24px 24px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom))}
@@ -537,8 +538,8 @@ function filFor(classId,date){
 }
 
 /* ---------- Rendu général ---------- */
-function applyTheme(){const dark=cfg.theme==='dark'||(cfg.theme==='automatic'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',dark)}
-function toggleTheme(){cfg.theme=cfg.theme==='automatic'?'dark':cfg.theme==='dark'?'light':'automatic';save();applyTheme();toast('Thème : '+({automatic:'automatique',dark:'sombre',light:'clair'})[cfg.theme])}
+function applyTheme(){SCTheme.apply(cfg.theme)}
+function toggleTheme(){const t=SCTheme.get()||cfg.theme;cfg.theme=t==='automatic'?'dark':t==='dark'?'light':'automatic';SCTheme.set(cfg.theme);save();applyTheme();toast('Thème : '+({automatic:'automatique',dark:'sombre',light:'clair'})[cfg.theme])}
 function setTab(t){tab=t;render();window.scrollTo(0,0)}
 function updateStatus(){
  const t=todayYmd();const w=isoWeek(new Date());

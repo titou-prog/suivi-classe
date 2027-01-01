@@ -35,7 +35,7 @@
   return new Promise(function(resolve){
    var ov=document.createElement('div');
    ov.style.cssText='position:fixed;inset:0;z-index:2147483646;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:-apple-system,system-ui,sans-serif';
-   var dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light';
+   var dark=document.documentElement.classList.contains('dark');
    var bg=dark?'#1e293b':'#fff',fg=dark?'#f1f5f9':'#0f172a',mu=dark?'#94a3b8':'#475569',bd=dark?'#334155':'#cbd5e1';
    var inp='width:100%;box-sizing:border-box;font-size:18px;padding:12px;border-radius:10px;border:1px solid '+bd+';background:'+(dark?'#0f172a':'#f8fafc')+';color:'+fg+';margin-top:6px';
    ov.innerHTML='<div style="background:'+bg+';color:'+fg+';border-radius:16px;max-width:440px;width:100%;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.3)">'

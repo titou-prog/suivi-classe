@@ -5,9 +5,9 @@
 //   On redemande maintenant l'adresse (URL) elle-même.
 // - Icônes et manifeste : copie locale d'abord.
 // - Requêtes vers d'autres sites (IA, Pronote…) : jamais interceptées ni mises en cache.
-const CACHE='suivi-classe-ipad-v95';
-const ASSETS=['./','./index.html','./app.js','./progression.html','./trace.html','./qcm.html','./correction.html','./jszip.min.js','./pdf.min.js','./pdf.worker.min.js','./peerjs.min.js','./qrcode.js','./sonometre.html','./verrou.js','./signaler.js','./chiffre.js','./outils.js','./alarmes.js','./picto.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
-const FRESH=/\/(index\.html|progression\.html|trace\.html|qcm\.html|correction\.html|sonometre\.html|app\.js|verrou\.js|signaler\.js|chiffre\.js|outils\.js|alarmes\.js|sw\.js|version\.json)?$/;
+const CACHE='suivi-classe-ipad-v96';
+const ASSETS=['./','./index.html','./app.js','./progression.html','./trace.html','./qcm.html','./correction.html','./jszip.min.js','./pdf.min.js','./pdf.worker.min.js','./peerjs.min.js','./qrcode.js','./sonometre.html','./verrou.js','./signaler.js','./chiffre.js','./outils.js','./theme.js','./alarmes.js','./picto.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
+const FRESH=/\/(index\.html|progression\.html|trace\.html|qcm\.html|correction\.html|sonometre\.html|app\.js|verrou\.js|signaler\.js|chiffre\.js|outils\.js|theme\.js|alarmes\.js|sw\.js|version\.json)?$/;
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('message',e=>{if(e.data==='skip')self.skipWaiting()});

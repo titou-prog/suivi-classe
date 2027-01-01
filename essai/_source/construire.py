@@ -3,7 +3,7 @@ Depuis essai/_source : python3 construire.py   (npm : esbuild @noble/ciphers@1 j
 import re,os,subprocess,json,shutil,hashlib,io
 ICI=os.path.dirname(os.path.abspath(__file__));ESSAI=os.path.dirname(ICI);VRAI=os.path.dirname(ESSAI);NPM=os.environ.get('NPM','/tmp/npm')
 COPIES=['jszip.min.js','pdf.min.js','pdf.worker.min.js','peerjs.min.js','qrcode.js','picto.js']
-PAGES=['index.html','progression.html','trace.html','qcm.html','correction.html','sonometre.html','camtest.html'];SCRIPTS=['app.js','verrou.js','signaler.js','chiffre.js','outils.js','alarmes.js']
+PAGES=['index.html','progression.html','trace.html','qcm.html','correction.html','sonometre.html','camtest.html'];SCRIPTS=['app.js','verrou.js','signaler.js','chiffre.js','outils.js','theme.js','alarmes.js']
 lire=lambda f:open(os.path.join(VRAI,f),encoding='utf-8',newline='').read()
 def remplacer(f,s,a,b,n=1):
     assert s.count(a)==n,(f,s.count(a),a[:90]);return s.replace(a,b)
@@ -22,7 +22,7 @@ def page(f):
     return s
 S={f:page(f) for f in PAGES+SCRIPTS}
 R=lambda f,a,b,n=1:S.__setitem__(f,remplacer(f,S[f],a,b,n))
-V='V95-essai1'
+V='V96-essai1'
 # --- mot de passe : celui du coffre
 R('verrou.js',"if(opt.recovery)ok=!!cfg.recoveryHash&&(await hashPw(v.trim().toUpperCase().replace(/[^A-Z0-9]/g,''),cfg.salt))===cfg.recoveryHash;\n  else ok=(await hashPw(v,cfg.salt))===cfg.hash;","err.textContent='Vérification…';ok=await Coffre.verifier(v,!!opt.recovery);")
 R('verrou.js','placeholder="XXXX-XXXX"','placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"')
@@ -40,7 +40,7 @@ R('app.js',"async function saveLock(){\n const o=readLockOpts();","async functio
 R('app.js',"+setSec('💾 Sauvegarde',bk)","+setSec('🔄 Synchroniser mes appareils',`<p class=\"small\">Échange direct et chiffré entre deux appareils sur le même Wi-Fi. Pour chaque élément, le plus récent l’emporte.</p><button class=\"primary\" onclick=\"flushSave();Coffre.href='synchro.html'\">🔄 Synchroniser</button>`,true)+setSec('💾 Sauvegarde',bk)")
 # --- mise à jour : uniquement les fichiers de l'essai
 R('app.js',"const regs=await navigator.serviceWorker?.getRegistrations()||[];","const regs=navigator.serviceWorker?await Coffre.workers():[];")
-R('app.js',"const APP_VERSION='V95';","const APP_VERSION='%s';"%V);R('index.html','Version V95','Version '+V)
+R('app.js',"const APP_VERSION='V96';","const APP_VERSION='%s';"%V);R('index.html','Version V96','Version '+V)
 R('app.js',"window.addEventListener('pagehide',flushSave);","window.addEventListener('pagehide',flushSave);window.addEventListener('coffre-fermeture',flushSave);")
 R('progression.html',"window.addEventListener('pagehide',flushSave);","window.addEventListener('pagehide',flushSave);window.addEventListener('coffre-fermeture',flushSave);")
 R('qcm.html',"function saveNow() {","window.addEventListener('coffre-fermeture', () => saveNow());\nfunction saveNow() {")

@@ -72,6 +72,7 @@ async function init(){
   try{data=normalizeImportedData(loaded)}
   catch(e){console.error('Données locales illisibles :',e);data=emptyData();blockSave=true;readFailed=true}
  }
+ {const t=SCTheme.get();if(t)data.theme=t;else SCTheme.set(data.theme||'automatic')}
  currentClassId=data.classes[0]?.id||null;
  try{await SCTools.init()}catch(e){console.warn('Outils :',e)}
  const firstRun=SCTools.fresh&&!data.classes.length;
@@ -184,7 +185,7 @@ function playSound(kind){
  if(!ctxPlay(kind))elPlay(kind);
 }
 function webAudioPlay(kind){ctxPlay(kind)}
-function applyTheme(){let dark=data.theme==='dark'||(data.theme==='automatic'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',dark)}
+function applyTheme(){SCTheme.apply(data.theme)}
 function currentClass(){return data.classes.find(c=>c.id===currentClassId)}
 function esc(s){return String(s??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
 function uid(){return crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random()}
@@ -295,7 +296,7 @@ function settingsView(){
  const disp=`<div class="small">Vignettes</div>${seg([['s','Petites'],['m','Moyennes'],['l','Grandes']],sizeKey(),'setSize')}
  <div class="small" style="margin-top:8px">Tri des élèves</div>${seg([['name','Nom'],['bonus','Bonus'],['malus','Malus']],sort,'setSort')}
  <div class="small" style="margin-top:8px">Compteurs</div>${seg([['total','Depuis le début'],['today','Aujourd’hui']],todayOnly?'today':'total','setPeriod')}
- <div class="small" style="margin-top:8px">Thème</div>${seg([['automatic','Auto'],['light','Clair'],['dark','Sombre']],data.theme||'automatic','setThemeV')}
+ <div class="small" style="margin-top:8px">Thème</div>${seg([['automatic','Auto'],['light','Clair'],['dark','Sombre']],SCTheme.get()||data.theme||'automatic','setThemeV')}
  <label class="row" style="margin:14px 0 6px"><input type="checkbox" style="width:24px;height:24px" ${data.soundOn===false?'':'checked'} onchange="data.soundOn=this.checked;save()"><span class="grow">🔊 Sons (bonus, malus, alarme)</span></label>
  <div class="row"><button onclick="unlockAudio();const k=data.soundOn;data.soundOn=true;playSound('bonus');data.soundOn=k">▶️ Bonus</button><button onclick="unlockAudio();const k=data.soundOn;data.soundOn=true;playSound('malus');data.soundOn=k">▶️ Malus</button><button onclick="unlockAudio();const k=data.soundOn;data.soundOn=true;playSound('alert');data.soundOn=k">▶️ Alarme</button></div>
  <p class="small">Pas de son ? Monte le volume et désactive le mode silencieux.</p>`;
@@ -312,7 +313,9 @@ function settingsView(){
 function setSize(v){data.cardSize=v;save();render()}
 function setSort(v){sort=v;render()}
 function setPeriod(v){todayOnly=v==='today';render()}
-function setThemeV(v){data.theme=v;save();render()}
+/* Thème partagé avec les autres pages (theme.js) */
+function setThemeQuiet(v){data.theme=v;SCTheme.set(v)}
+function setThemeV(v){data.theme=v;SCTheme.set(v);save();render()}
 function reportsView(){
  const reports=data.alerts.slice().reverse();
  return `<div class="panel"><div class="row"><div class="grow"><div class="section-title">📋 Rapports de dépassement de malus</div><div class="small">Tous les rapports restent accessibles ici, même après leur consultation.</div></div><button onclick="setTab('class')">👥 Élèves</button></div></div>${reports.length?reports.map(a=>`<div class="panel"><div class="row"><span style="font-size:28px">🚨</span><span class="grow"><b>${esc(a.studentName)}</b> · ${esc(a.className)}<br><span class="small">${esc(dateFR(a.date))} · 5 malus consécutifs</span></span>${a.viewed?'':'<span class="small">Nouveau</span>'}</div><div class="row" style="margin-top:10px"><button class="primary grow" onclick="showAlert(data.alerts.find(x=>x.id==='${a.id}'))">👁️ Voir le rapport</button><button onclick="copyAlert('${a.id}')">📋 Copier</button><button class="danger" onclick="deleteAlert('${a.id}')">🗑️ Supprimer</button></div></div>`).join(''):`<div class="panel empty"><div style="font-size:42px">📋</div><h2>Aucun rapport</h2><p>Les rapports apparaîtront ici après chaque palier de 5 malus.</p></div>`}`;
@@ -501,7 +504,7 @@ function behaviorForm(id){const b=id?data.behaviors.find(x=>x.id===id):null;open
 function saveBehavior(id){const type=document.getElementById('bType').value,emoji=document.getElementById('bEmoji').value.trim()||'⭐',label=document.getElementById('bLabel').value.trim();if(!label)return toast('Indique un libellé');if(id){const b=data.behaviors.find(x=>x.id===id);Object.assign(b,{type,emoji,label})}else data.behaviors.push({id:uid(),type,emoji,label});save();closeModal();render()}
 function deleteBehavior(id){if(!confirm('Supprimer ce comportement ? L’historique déjà enregistré sera conservé.'))return;data.behaviors=data.behaviors.filter(b=>b.id!==id);save();render()}
 function openSettings(){setTab('settings')}
-function toggleTheme(){data.theme=data.theme==='automatic'?'dark':data.theme==='dark'?'light':'automatic';save();render()}
+function toggleTheme(){const t=SCTheme.get()||data.theme;setThemeQuiet(t==='automatic'?'dark':t==='dark'?'light':'automatic');save();render()}
 function progIdb(mode,val){return new Promise(res=>{let r;try{r=CoffreDB.open('progression-classe-db')}catch(e){return res(null)}
  r.onupgradeneeded=()=>{try{if(!r.result.objectStoreNames.contains('kv'))r.result.createObjectStore('kv')}catch(_){}};
  r.onsuccess=()=>{const db=r.result;if(!db.objectStoreNames.contains('kv')){db.close();return res(null)}
@@ -866,7 +869,7 @@ async function removeLock(){if(!confirm('Supprimer le mot de passe ? L’appli s
 // conserve le mot de passe de l'iPad lors d'un import de sauvegarde ou d'un effacement
 const _normImp=normalizeImportedData;normalizeImportedData=function(x){const out=_normImp(x);if(data&&data.lock&&data.lock.hash&&blockSave===false&&data.classes)out.lock=data.lock;return out};
 // ===== V24 : détection des mises à jour =====
-const APP_VERSION='V95-essai1';
+const APP_VERSION='V96-essai1';
 // ===== V83 : signaler un bug (voir signaler.js). Aucune donnée d'élève n'est jointe =====
 Signaler.regler({version:()=>APP_VERSION,
  contexte:()=>{let p='';try{p=CoffreLS.getItem('classline.page')||''}catch(_){}
