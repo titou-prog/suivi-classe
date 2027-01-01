@@ -383,12 +383,13 @@ Règles :
 - Forme de l'écriture, partout et surtout dans les grilles : MAJUSCULES, minuscules, script ou cursive (lettres attachées) ont exactement la même valeur, même si la consigne demande des majuscules. Ne retire jamais de points pour cela, ni pour des lettres attachées qui débordent des cases ou un accent absent ou ajouté. Si le mot est écrit en cursive, lis-le d'abord en entier en suivant le tracé, puis vérifie lettre à lettre en pensant aux formes cursives (r, s, v, n/u, m, e/l, b, f, z…). Seules de vraies lettres fausses, manquantes ou en trop comptent comme une erreur.
 - "grille" : true si la réponse s'écrit lettre par lettre dans une grille de mots croisés ou fléchés, sinon false.
 - Orthographe : ne pénalise que si le barème le demande. Accepte les formulations équivalentes correctes.
+- Ordre de travail : écris d'abord "reponse", puis "commentaire", et seulement ensuite "points", en accord avec le commentaire. "commentaire" : la conclusion seule, en une phrase courte, sans hésitation ni raisonnement. Si la réponse de l'élève est identique à l'attendu, donne tous les points.
 - "confiance" (0 à 1) : ta certitude sur les points attribués. Mets moins de 0,7 si l'écriture est difficile à lire, la réponse ambiguë, partiellement hors du cadre, raturée, ou si tu n'es pas sûr de l'avoir trouvée.
 - "alerte" : chaîne vide si tout va bien ; sinon une raison courte pour le professeur (ex. « écriture illisible », « réponse coupée en bas de page », « question introuvable », « réponse barrée », « page floue »).
 - Si une question n'a pas de réponse : 0 point, reponse "(pas de réponse)", confiance élevée si la zone est bien visible et vide.
 - "lisibilite" : "bonne", "moyenne" ou "faible" pour l'ensemble de la copie. "pages_problemes" : liste courte des problèmes de prise de vue (page floue, coupée, à l'envers, page qui n'appartient pas à cette évaluation…), sinon liste vide.
 Réponds uniquement avec un JSON valide, sans texte autour :
-{"questions":[{"id":"1","points":1.5,"reponse":"…","commentaire":"justification courte","confiance":0.9,"alerte":"","grille":false}],"lisibilite":"bonne","pages_problemes":[],"remarques":"remarque générale courte ou chaîne vide"}`;
+{"questions":[{"id":"1","reponse":"…","commentaire":"justification courte","points":1.5,"confiance":0.9,"alerte":"","grille":false}],"lisibilite":"bonne","pages_problemes":[],"remarques":"remarque générale courte ou chaîne vide"}`;
 }
 function baremeText(ev) {
   const b = ev.bareme;
@@ -507,6 +508,7 @@ function vHome() {
 async function createEval() { CUR = newEval(); EVALS.push(CUR); await saveCur(true); go('fiches'); }
 function openEval(id) {
   CUR = EVALS.find(e => e.id === id); if (!CUR) return;
+  healSame();
   const C = CUR.copies;
   go(!CUR.bareme || !CUR.bareme.validated ? (CUR.corrige.length ? 'bareme' : 'fiches') : !C.length ? 'scan' : !C.every(c => c.studentId) ? 'assoc' : !C.every(c => c.status === 'done') ? 'run' : C.some(needsReview) ? 'report' : 'notes');
 }
@@ -2104,6 +2106,32 @@ async function readGrid(copy, result) {
     out[q.id] = x.mots.map(m => ({ r: (Array.isArray(m && m.lectures) ? m.lectures : []).map(t => String(t).trim()).filter(Boolean).slice(0, 3), sur: clamp(num(m && m.sur, 0.5), 0, 1) })).filter(m => m.r.length); });
   return out;
 }
+/* Réponse lue identique à l'attendu : tous les points, quoi qu'en dise l'IA. Commentaire « c'est correct » avec 0 point : à vérifier.
+   Ne retire jamais de points et ne touche pas à ceux modifiés à la main. */
+const plain = t => norm(t).replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/♯/g, '#').replace(/♭/g, 'b').replace(/[^a-z0-9#+%/=<>]/g, '');
+function sameAnswer(q, a) {
+  const x = plain(a.reponse); if (!x || isQcm(q) || /pas de r[ée]ponse/i.test(a.reponse)) return false;
+  if (x === plain(q.attendu) || String(q.attendu || '').split(/\s+ou\s+/i).some(t => plain(t) === x)) return true;
+  const W = isGrid(q, a) ? gridWords(q) : []; return W.length === 1 && W[0].includes(letters(a.reponse));
+}
+function fixSame(copy, result) {
+  let n = 0;
+  CUR.bareme.questions.forEach(q => {
+    const a = result.byId[q.id]; if (!a || (copy.manual && copy.manual[q.id] !== undefined) || num(a.points) >= num(q.points) - 1e-6) return;
+    if (sameAnswer(q, a)) { a.points = num(q.points); a.commentaire = 'Réponse correcte (identique à l’attendu).'; a.clamped = false; n++; }
+    else if (!num(a.points) && !a.alerte && !isQcm(q)) { const t = norm(a.commentaire).replace(/[’]/g, "'");
+      if (/(c'est|est|reponse|mot|tout est) (bien |tout a fait |donc )?(correcte?|juste|exacte?|bonne?)s?\s*([.!)]|$)/.test(t) && !/(n'est|ne sont|pas|non) (pas )?(correct|juste|exact|bon)/.test(t)) { a.alerte = 'l’IA écrit que c’est correct mais met 0 point'; a.confiance = Math.min(a.confiance, 0.5); } }
+  });
+  return n;
+}
+/* Copies corrigées avant cette version : réparées à l'ouverture de l'évaluation, sans IA */
+function healSame() {
+  if (!CUR || !CUR.bareme || UI.running) return; const C = CUR.copies, done = []; let n = 0;
+  C.forEach((c, i) => { if (c.status !== 'done' || !c.result || !c.result.byId) return; const k = fixSame(c, c.result); if (!k) return; n += k; done.push(i + 1);
+    if (c.checked) { c.checked = false; CUR.bareme.questions.forEach(q => { const a = c.result.byId[q.id]; if (a && !a.alerte && /identique à l’attendu/.test(a.commentaire)) a.alerte = 'point rendu après ta vérification : la note a changé'; }); } });
+  if (!n) return; saveCur(true); UI.qg = null;
+  setTimeout(() => toast(`${n} réponse(s) juste(s) comptée(s) fausse(s) : points rendus, copie(s) ${done.join(', ')} ✅`, 'ok', 12000), 300);
+}
 /* même longueur, et seulement des lettres que la cursive fait confondre */
 const nearWord = (a, b) => a.length > 3 && a.length === b.length && [...a].filter((x, i) => x !== b[i]).length <= 2 && [...a].every((x, i) => x === b[i] || LOOK[x + b[i]]);
 /* Ne fait que rendre des points, jamais en retirer. */
@@ -2168,6 +2196,7 @@ async function correctCopy(copy) {
   }
   let cases = null; try { cases = await readCases(copy); } catch (e) { logRun('Deuxième lecture des cases impossible : ' + e.message); }
   applyCases({ byId }, cases);
+  fixSame(copy, { byId });
   let mots = null; try { mots = await readGrid(copy, { byId }); } catch (e) { logRun('Deuxième lecture des mots croisés impossible : ' + e.message); }
   applyGrid({ byId }, mots, copy);
   copy.result = { byId, lisibilite: String(o.lisibilite || '').toLowerCase(), pages_problemes: (Array.isArray(o.pages_problemes) ? o.pages_problemes : []).map(String).filter(Boolean).slice(0, 4), remarques: String(o.remarques || '').trim(), at: Date.now(), model: aiName() };
