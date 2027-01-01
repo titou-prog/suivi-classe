@@ -381,6 +381,7 @@ Règles :
 - Pour chaque question du barème, trouve la réponse de l'élève sur les pages, transcris-la brièvement ("reponse") puis attribue les points selon "attendu" et "criteres" (points partiels autorisés, par pas de ${ev.settings.arrondi <= 0.25 ? '0,25' : '0,5'}). Ne dépasse jamais le maximum de la question.
 - Chaque page est envoyée entière, puis (souvent) en deux moitiés agrandies : sers-toi des moitiés pour lire les détails, mais ne compte jamais deux fois la même réponse.
 - QCM : écris dans "reponse" la lettre de la case réellement cochée puis son texte (ex. « C. Le timbre »), même si elle est fausse. Ne la déduis jamais de la réponse attendue.
+- Le corrigé du professeur montre une grille REMPLIE : ce n'est pas celle de l'élève. Un mot dont les cases sont vides sur la copie vaut « (pas de réponse) » et 0 point, même si une ou deux lettres y figurent parce qu'un autre mot le croise. Ne « vois » jamais un mot parce que tu le connais.
 - Grilles (mots croisés, mots fléchés, tableaux à cases) : lis la grille CASE PAR CASE, une lettre par case. Les mots VERTICAUX se lisent de haut en bas : suis la colonne lettre après lettre sans sauter de case. Repère chaque mot par son numéro et sa définition, compte ses cases, et vérifie les lettres communes aux mots horizontaux et verticaux qui se croisent. Compare lettre à lettre avec l'attendu ; transcris le mot lu en MAJUSCULES dans "reponse". Une lettre douteuse (mal formée, débordant de la case) : confiance < 0,7 et alerte « lettre douteuse : … ». Ne déduis pas une lettre de la réponse attendue : écris ce que l'élève a réellement écrit.
 - Forme de l'écriture, partout et surtout dans les grilles : MAJUSCULES, minuscules, script ou cursive (lettres attachées) ont exactement la même valeur, même si la consigne demande des majuscules. Ne retire jamais de points pour cela, ni pour des lettres attachées qui débordent des cases ou un accent absent ou ajouté. Si le mot est écrit en cursive, lis-le d'abord en entier en suivant le tracé, puis vérifie lettre à lettre en pensant aux formes cursives (r, s, v, n/u, m, e/l, b, f, z…). Seules de vraies lettres fausses, manquantes ou en trop comptent comme une erreur.
 - "grille" : true si la réponse s'écrit lettre par lettre dans une grille de mots croisés ou fléchés, sinon false.
@@ -2074,8 +2075,10 @@ async function recheckQcm() {
   UI.running = false; render();
   toast(ko ? `${ko} copie(s) non relue(s) : ${err}` : ch ? `${ch} question(s) corrigée(s) sur ${touched.size} copie(s) ✅` : 'Relecture terminée : aucun changement ✅', ko ? 'err' : 'ok', 8000);
 }
-/* --- Mots croisés : majuscules, minuscules ou cursive, même valeur ---
-   Les mots comptés faux sont relus à part, sans donner la réponse attendue à l'IA ; c'est l'appli qui compare. */
+/* --- Mots croisés ---
+   La première correction connaît les réponses : elle peut « voir » un mot dans des cases vides. Tous les mots sont donc relus à part,
+   case par case, sur la grille seule (agrandie, sans les définitions), sans donner à l'IA ni la définition ni la réponse. C'est l'appli qui compare.
+   Majuscules, minuscules ou cursive : même valeur. */
 const isGrid = (q, a) => !isQcm(q) && !!((a && a.grid) || /mots?[\s-]+(crois|flech)|\b(horizontal|vertical)/.test(norm([q.intitule, q.ou, q.criteres, q.attendu].join(' '))));
 const letters = t => norm(t).replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/[^a-z]/g, '');
 /* mots attendus : une liste de mots, chacun avec ses variantes (« A ou B ») ; [] si la réponse n'est pas faite de mots isolés */
@@ -2089,23 +2092,54 @@ function gridWords(q) {
   }
   return out;
 }
-const gridTodo = (copy, result) => CUR.bareme.questions.filter(q => { const a = result.byId[q.id]; return isGrid(q, a) && gridWords(q).length && !(copy.manual && copy.manual[q.id] !== undefined) && num(a && a.points) < num(q.points) - 1e-6; });
-const SYS_GRID = `Tu déchiffres des mots écrits à la main par un collégien français dans une grille de mots croisés photographiée. Tu ne corriges rien et tu ne juges pas si la réponse est bonne.
-Pour chaque question demandée, retrouve la case de départ grâce au numéro et au sens (horizontal ou vertical), puis lis le mot dans la moitié agrandie.
-- L'élève peut écrire en MAJUSCULES, en minuscules, en script ou en cursive (lettres attachées, parfois sans respecter les cases). Pour la cursive, suis le tracé du mot entier, puis vérifie chaque lettre : boucles, jambages, nombre de jambes, points.
-- Confusions fréquentes en cursive : a/o, n/u, e/l, i/e, r/v/s, m/n, rn/m, cl/d, b/f. Les mots qui se croisent partagent une lettre : sers-t'en pour trancher.
-- "mots" : un élément par mot de la question. "lectures" : de 1 à 3 lectures compatibles avec le tracé, la plus probable d'abord ; plusieurs seulement si une lettre est douteuse. [] si rien n'est écrit.
-- Ne corrige pas l'orthographe et ne devine pas le mot d'après la définition : si une lettre est nettement fausse, manquante ou en trop, garde-la ainsi.
-- "sur" (0 à 1) : ta certitude sur la première lecture.
-Le rectangle noir masque le nom de l'élève : ignore-le.
-Réponds uniquement avec un JSON valide : {"questions":[{"id":"1","mots":[{"lectures":["timbre"],"sur":0.9}]}]}`;
+const gridTodo = (copy, result) => CUR.bareme.questions.filter(q => { const a = result.byId[q.id]; return isGrid(q, a) && gridWords(q).length && !(copy.manual && copy.manual[q.id] !== undefined); });
+const SYS_BOX = `Tu repères des grilles de mots croisés sur des photos de copies d'élèves. Réponds uniquement avec un JSON valide :
+{"grilles":[{"page":1,"box_2d":[ymin,xmin,ymax,xmax]}]}
+Coordonnées de 0 à 1000 dans l'image de la page. Le cadre contient TOUTES les cases de la grille (jusqu'aux mots les plus à gauche, à droite, en haut et en bas), mais pas les définitions. Liste vide s'il n'y a pas de grille.`;
+const SYS_GRID = `Tu relèves, case par case, ce qu'un collégien français a écrit à la main dans une grille de mots croisés photographiée. Tu ne corriges rien.
+BEAUCOUP DE CASES SONT VIDES : l'élève n'a souvent rempli que quelques mots. Une case vide se note "_". N'écris une lettre que si tu vois réellement un tracé à la main dans cette case. Le petit numéro imprimé dans un coin n'est pas une réponse.
+Pour chaque mot demandé :
+1. Trouve la case qui porte son numéro imprimé, puis suis les cases dans le sens demandé (horizontal : vers la droite ; vertical : vers le bas) jusqu'au bout du mot.
+2. "cases" : une entrée par case, dans l'ordre : la lettre vue en MAJUSCULE, "_" si la case est vide, "?" s'il y a un tracé illisible.
+3. Attention aux croisements : un mot non rempli peut contenir une ou deux lettres qui appartiennent à un autre mot. Exemple : ["_","_","A","_","_"]. Ne complète JAMAIS les cases vides, même si tu devines le mot.
+4. "lectures" : si toutes les cases sont remplies, 1 à 3 lectures du mot entier compatibles avec le tracé, la plus probable d'abord (plusieurs seulement si une lettre est douteuse) ; sinon [].
+- L'élève peut écrire en MAJUSCULES, en minuscules ou en cursive (lettres attachées, parfois sans respecter les cases). Pour la cursive, suis le tracé du mot entier, puis vérifie chaque lettre. Confusions fréquentes : a/o, n/u, e/l, i/e, r/v/s, m/n, rn/m, cl/d, b/f.
+- Ne corrige pas l'orthographe : une lettre fausse, manquante, doublée ou en trop se note telle quelle.
+- Lettre raturée ou repassée : note la lettre finale ; "?" si elle est illisible.
+- "sur" (0 à 1) : ta certitude sur l'ensemble du mot.
+Réponds uniquement avec un JSON valide : {"questions":[{"id":"1","mots":[{"cases":["T","I","M","B","R","E"],"lectures":["TIMBRE"],"sur":0.9}]},{"id":"2","mots":[{"cases":["_","_","A","_","_"],"lectures":[],"sur":0.95}]}]}`;
+/* « Mots croisés - Horizontalement 9 : … » → « horizontal 9 » (la définition n'est pas envoyée) */
+function gridPos(q) {
+  const t = norm([q.intitule, q.ou].join(' ')), m = t.match(/\b(horizontal|vertical)\w*\s*(?:n\s*°?|no|numero|:|-)?\s*(\d{1,2})\b/) || t.match(/\b(\d{1,2})\s*(?:\(|-)?\s*(horizontal|vertical)/);
+  return m ? (/\d/.test(m[1]) ? m[2] + ' ' + m[1] : m[1] + ' ' + m[2]) : '';
+}
+/* Image de la grille seule, agrandie. Le cadre est cherché une fois par copie ; à défaut, on envoie les pages entières. */
+async function gridImages(copy) {
+  const k = copy.pages.join();
+  if (!copy.gbox || copy.gbox.k !== k) {
+    const parts = []; for (let p = 0; p < copy.pages.length; p++) parts.push({ type: 'text', text: `PAGE ${p + 1} :` }, { type: 'image', mime: 'image/jpeg', data: b64of(await maskedPage(copy, p)) });
+    let L = []; try { const o = parseJSON(await callAI(SYS_BOX, parts, 2000)); L = (Array.isArray(o.grilles) ? o.grilles : []).map(g => ({ p: (num(g && g.page, 1) | 0) - 1, b: (Array.isArray(g && g.box_2d) ? g.box_2d : []).map(v => num(v) / 1000) })).filter(g => g.p >= 0 && g.p < copy.pages.length && g.b.length === 4 && g.b.every(v => v >= 0 && v <= 1.001) && g.b[2] - g.b[0] > 0.08 && g.b[3] - g.b[1] > 0.12).slice(0, 3); } catch (e) { return null; }
+    copy.gbox = { k, L };
+  }
+  const out = [];
+  for (const g of copy.gbox.L) {
+    const im = await loadImage(await maskedPage(copy, g.p)), W = im.naturalWidth, H = im.naturalHeight, [y0, x0, y1, x1] = g.b, mx = (x1 - x0) * 0.05 + 0.015, my = (y1 - y0) * 0.05 + 0.01;
+    const a = clamp(x0 - mx, 0, 1) * W, b = clamp(y0 - my, 0, 1) * H, w = clamp(x1 + mx, 0, 1) * W - a, h = clamp(y1 + my, 0, 1) * H - b, z = Math.min(3, 2200 / Math.max(w, h)), c = document.createElement('canvas');
+    c.width = Math.round(w * z); c.height = Math.round(h * z); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, a, b, w, h, 0, 0, c.width, c.height);
+    out.push({ type: 'text', text: 'GRILLE DE L’ÉLÈVE, agrandie :' }, { type: 'image', mime: 'image/jpeg', data: b64of(c.toDataURL('image/jpeg', 0.92)) });
+  }
+  return out.length ? out : null;
+}
 async function readGrid(copy, result) {
   const Q = gridTodo(copy, result); if (!Q.length) return null;
-  const parts = await copyImages(copy);
-  parts.push({ type: 'text', text: 'Questions à relever : ' + JSON.stringify(Q.map(q => ({ id: q.id, question: q.intitule, nombre_de_mots: gridWords(q).length }))) });
+  const parts = await gridImages(copy) || await copyImages(copy);
+  parts.push({ type: 'text', text: 'Mots à relever : ' + JSON.stringify(Q.map(q => { const n = gridWords(q).length, p = n === 1 && gridPos(q); return p ? { id: q.id, mot: p } : { id: q.id, question: q.intitule, nombre_de_mots: n }; })) });
   const o = parseJSON(await callAI(SYS_GRID, parts, 8000)), L = Array.isArray(o.questions) ? o.questions : [], out = {};
   Q.forEach(q => { const x = L.find(y => String(y.id).trim() === q.id) || L.find(y => norm(String(y.id)).replace(/^q/, '') === norm(q.id).replace(/^q/, '')); if (!x || !Array.isArray(x.mots)) return;
-    out[q.id] = x.mots.map(m => ({ r: (Array.isArray(m && m.lectures) ? m.lectures : []).map(t => String(t).trim()).filter(Boolean).slice(0, 3), sur: clamp(num(m && m.sur, 0.5), 0, 1) })).filter(m => m.r.length); });
+    out[q.id] = x.mots.map(m => { const c = (Array.isArray(m && m.cases) ? m.cases : []).map(v => String(v == null ? '' : v).trim().toUpperCase() || '_'), full = !c.includes('_');
+      const r = full ? (Array.isArray(m && m.lectures) ? m.lectures : []).map(t => String(t).trim()).filter(t => letters(t)).slice(0, 3) : [], w = c.join('');
+      if (full && c.length && !w.includes('?') && !r.some(t => letters(t) === letters(w))) r.unshift(w); /* ce qui est lu case par case passe avant le mot deviné */
+      return { c, r, sur: clamp(num(m && m.sur, 0.5), 0, 1) }; }); });
   return out;
 }
 /* Réponse lue identique à l'attendu : tous les points, quoi qu'en dise l'IA. Commentaire « c'est correct » avec 0 point : à vérifier.
@@ -2136,40 +2170,47 @@ function healSame() {
 }
 /* même longueur, et seulement des lettres que la cursive fait confondre */
 const nearWord = (a, b) => a.length > 3 && a.length === b.length && [...a].filter((x, i) => x !== b[i]).length <= 2 && [...a].every((x, i) => x === b[i] || LOOK[x + b[i]]);
-/* Ne fait que rendre des points, jamais en retirer. */
+/* Les points des mots croisés viennent de la relecture case par case. Désaccord avec la première lecture → question signalée. */
 function applyGrid(result, mots, copy) {
-  let n = 0;
+  let n = 0; if (!mots) return 0;
   gridTodo(copy, result).forEach(q => {
-    const W = gridWords(q), a = result.byId[q.id], max = num(q.points), M = ((mots && mots[q.id]) || []).slice(), b = Object.assign({ confiance: 0.9, reponse: '', commentaire: '', alerte: '', clamped: false, points: 0 }, a);
-    if (W.length === 1 && a && W[0].includes(letters(a.reponse))) M.unshift({ r: [a.reponse], sur: Math.max(0.7, a.confiance) });
-    const used = new Set(), ok = []; let sure = true;
+    const M = mots[q.id]; if (!M) return;
+    const W = gridWords(q), a = result.byId[q.id], max = num(q.points), was = a ? num(a.points) : 0, b = Object.assign({ confiance: 0.9, reponse: '', commentaire: '', alerte: '', clamped: false, points: 0 }, a, { grid: true, alerte: '', clamped: false });
+    const used = new Set(), ok = []; let sure = true, bar = '';
+    /* barème mal orthographié : le nombre de cases ne correspond pas au mot attendu, et seule une lettre doublée diffère (ACAPELLA / ACAPPELLA) */
+    const und = t => t.replace(/(.)\1+/g, '$1');
+    W.forEach(w => M.forEach(m => { if (!m.r.length || !m.c.length || w.some(x => x.length === m.c.length)) return; const t = letters(m.r[0]), x = w.find(x => und(x) === und(t)); if (x && !w.includes(t) && t.length === m.c.length) { w.push(t); bar = `barème à corriger : « ${x.toUpperCase()} » a ${x.length} lettres, la grille a ${m.c.length} cases`; } }));
     W.forEach(w => { const c = []; M.forEach((m, i) => { const k = used.has(i) ? -1 : m.r.findIndex(t => w.includes(letters(t))); if (k >= 0) c.push({ i, k }); }); c.sort((x, y) => x.k - y.k); if (!c.length) return;
-      used.add(c[0].i); ok.push(M[c[0].i].r[c[0].k].toUpperCase()); if (c[0].k > 0 || M[c[0].i].sur < 0.7) sure = false; });
-    const all = ok.length === W.length, pts = all ? max : W.length > 1 ? Math.floor(max * ok.length / W.length * 4 + 1e-6) / 4 : 0;
-    if (pts > b.points + 1e-6) {
-      b.points = pts; b.reponse = ok.join(', '); b.confiance = all && sure ? 0.9 : 0.5; b.clamped = false;
-      b.commentaire = all ? 'Réponse correcte (mot relu : majuscules ou cursive acceptées).' : `${ok.length} mot(s) juste(s) sur ${W.length} après relecture.`;
-      b.alerte = all && sure ? '' : 'mot relu et compté juste, écriture à vérifier'; n++;
-    } else if (W.length === 1) {
-      const t = M.flatMap(m => m.r).find(t => W[0].some(w => nearWord(letters(t), w)));
-      if (t) { b.alerte = `lu « ${t} », peut-être juste : regarde l’écriture`; b.confiance = Math.min(b.confiance, 0.5); } else return;
-    } else return;
+      used.add(c[0].i); ok.push(c[0].i); if (c[0].k > 0 || M[c[0].i].sur < 0.7) sure = false; });
+    const show = m => m.r.length ? m.r[0].toUpperCase() : m.c.some(v => v !== '_') ? m.c.join(' ') : '', seen = M.map((m, i) => ok.includes(i) ? m.r.find(t => W.some(w => w.includes(letters(t)))).toUpperCase() : show(m)).filter(Boolean);
+    const all = ok.length === W.length, before = a && a.reponse;
+    b.points = all ? max : W.length > 1 ? Math.floor(max * ok.length / W.length * 4 + 1e-6) / 4 : 0;
+    b.reponse = seen.join(', ') || '(pas de réponse)'; b.confiance = M.length ? Math.min(...M.map(m => m.sur)) : 0.9;
+    if (all) { b.commentaire = 'Réponse correcte.'; b.confiance = sure ? Math.max(0.9, b.confiance) : 0.5; if (!sure) b.alerte = 'compté juste, mais écriture à vérifier'; if (bar) b.alerte = bar; }
+    else if (W.length > 1) b.commentaire = `${ok.length} mot(s) juste(s) sur ${W.length}.`;
+    else {
+      const m = M[0], empty = !m || !m.r.length && (!m.c.length || m.c.includes('_')), near = M.flatMap(x => x.r).find(t => W[0].some(w => nearWord(letters(t), w)));
+      b.commentaire = empty ? (seen.length ? 'Mot non rempli : il reste des cases vides.' : 'Cases vides.') : `Mot lu différent de l’attendu (${q.attendu}).`;
+      if (near) { b.alerte = `lu « ${near} », peut-être juste : regarde l’écriture`; b.confiance = Math.min(b.confiance, 0.5); }
+    }
+    if (!b.alerte && was > b.points + 1e-6) { b.alerte = `1re lecture « ${before} », mais relu « ${b.reponse} »`; b.confiance = Math.min(b.confiance, 0.5); }
+    if (!a || Math.abs(was - b.points) > 1e-6) n++;
     result.byId[q.id] = b;
   });
   return n;
 }
-/* Copies déjà corrigées : on relit seulement les mots comptés faux */
+/* Copies déjà corrigées : on relit seulement les mots croisés */
 async function recheckGrid(only) {
   if (UI.running) return; if (!aiReady()) return toast('Clé IA manquante', 'err');
-  const L = CUR.copies.filter(c => (!only || c.id === only) && c.status === 'done' && c.result && c.pages.length && gridTodo(c, c.result).length); if (!L.length) return toast('Aucun mot croisé compté faux à relire', 'ok');
-  if (!only && !confirm(`Relire les mots croisés comptés faux sur ${L.length} copie(s) ?\nAucun point ne sera retiré, et ceux que tu as modifiés à la main sont gardés.`)) return;
+  const L = CUR.copies.filter(c => (!only || c.id === only) && c.status === 'done' && c.result && c.pages.length && gridTodo(c, c.result).length); if (!L.length) return toast('Aucun mot croisé à relire (points déjà mis à la main)', 'ok');
+  if (!only && !confirm(`Relire case par case les mots croisés de ${L.length} copie(s) ?\nDes points peuvent être rendus ou retirés ; ceux que tu as mis à la main sont gardés.`)) return;
   UI.running = true; let ch = 0, ko = 0, err = ''; const touched = new Set();
   if (only) closeModal(); toast('Relecture des mots croisés…', 'info', 120000);
   try { await fitZones(); } catch (e) {}
   for (let i = 0; i < L.length; i++) { toast(`Relecture des mots croisés… ${i + 1}/${L.length}`, 'info', 120000);
-    try { const m = await readGrid(L[i], L[i].result), n = applyGrid(L[i].result, m, L[i]); if (n) { ch += n; touched.add(L[i]); L[i].checked = false; } await saveCur(true); } catch (e) { ko++; err = e.message; } }
+    try { const m = await readGrid(L[i], L[i].result), n = applyGrid(L[i].result, m, L[i]); L[i].runs = null; if (n) { ch += n; touched.add(L[i]); L[i].checked = false; } await saveCur(true); } catch (e) { ko++; err = e.message; } }
   UI.running = false; UI.qg = null; render(); if (only) openCopy(only);
-  toast(ko ? `${ko} copie(s) non relue(s) : ${err}` : ch ? `${ch} réponse(s) rendue(s) juste(s) sur ${touched.size} copie(s) ✅` : 'Relecture terminée : aucun changement', ko ? 'err' : 'ok', 8000);
+  toast(ko ? `${ko} copie(s) non relue(s) : ${err}` : ch ? `${ch} réponse(s) changée(s) sur ${touched.size} copie(s) ✅ : vérifie-les` : 'Relecture terminée : aucun changement', ko ? 'err' : 'ok', 8000);
 }
 const hasGrid = L => !!CUR.bareme && CUR.bareme.questions.some(q => L.some(c => isGrid(q, c.result && c.result.byId && c.result.byId[q.id])));
 const gridBtn = () => hasGrid(CUR.copies) ? `<button class="btn" ${UI.running ? 'disabled' : ''} onclick="recheckGrid()">🔎 Relire les mots croisés</button>` : '';
@@ -2207,7 +2248,7 @@ async function gradeOnce(copy) {
    L'IA ne répond pas toujours pareil. On garde les lectures faites avec le même barème et les mêmes photos, et on retient pour chaque
    question les points trouvés le plus souvent : relancer l'IA ajoute une lecture au lieu de tout remplacer. */
 const MAXRUNS = 5;
-function runKey(copy) { const m = maskOf(copy), t = baremeText(CUR) + copy.pages.join() + JSON.stringify(m ? [m.x, m.y, m.w, m.h].map(v => Math.round(num(v) * 50)) : 0); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return 'a' + h.toString(36); }
+function runKey(copy) { const m = maskOf(copy), t = baremeText(CUR) + copy.pages.join() + JSON.stringify(m ? [m.x, m.y, m.w, m.h].map(v => Math.round(num(v) * 50)) : 0); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return 'b' + h.toString(36); }
 function voteOf(runs, id) {
   const L = runs.map(r => r.byId[id]).filter(Boolean); if (!L.length) return null;
   const G = []; L.forEach(a => { const g = G.find(x => Math.abs(x.p - a.points) < 0.01); g ? g.L.push(a) : G.push({ p: a.points, L: [a] }); });
