@@ -122,7 +122,7 @@ function toast(msg, kind = 'info', ms = 2800) {
 
 /* ---------------- Réglages du module ---------------- */
 const SKEY = 'correc_settings';
-const DEF_SET = { claudeModel: '', geminiModel: '', attachCorrige: true, seuil: 0.7, sens: 3, sound: false, levels: true, fine: true, sharpCheck: true, stepPts: 0.5, parallel: 2, pages: 2, noteSur: 20, arrondi: 0.5, nameOrder: 'prenom-nom', order: 'alpha' };
+const DEF_SET = { claudeModel: '', geminiModel: '', attachCorrige: true, seuil: 0.7, sens: 3, sound: false, levels: true, fine: true, sharpCheck: true, stepPts: 0.5, parallel: 2, double: false, pages: 2, noteSur: 20, arrondi: 0.5, nameOrder: 'prenom-nom', order: 'alpha' };
 let SET = (() => { try { return Object.assign({}, DEF_SET, JSON.parse(CoffreLS.getItem(SKEY) || '{}')); } catch (e) { return Object.assign({}, DEF_SET); } })();
 if (!SET.v || SET.v < 2) { SET.sound = false; SET.v = 2; try { CoffreLS.setItem(SKEY, JSON.stringify(SET)); } catch (e) {} } /* V56 : bip coupé par défaut (il peut couper la caméra) */
 function saveSet() { try { CoffreLS.setItem(SKEY, JSON.stringify(SET)); } catch (e) {} }
@@ -306,10 +306,10 @@ function parseJSON(txt) {
 }
 const GEM_API = 'https://generativelanguage.googleapis.com/v1beta/';
 const GEM_FALLBACK = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
-async function callGemini(system, parts, maxTokens) {
+async function callGemini(system, parts, maxTokens, info) {
   const c = aiCfg(); if (!c.gKey) throw new Error('clé Gemini manquante (Classline › Réglages › Clé IA)');
   const gp = parts.map(p => p.type === 'text' ? { text: p.text } : { inline_data: { mime_type: p.type === 'pdf' ? 'application/pdf' : (p.mime || 'image/jpeg'), data: p.data } });
-  const body = json => JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: gp }], generationConfig: Object.assign({ temperature: 0.1, maxOutputTokens: maxTokens || 8192 }, json ? { responseMimeType: 'application/json' } : {}, !UI.noMediaRes && parts.some(p => p.type === 'image') ? { mediaResolution: 'MEDIA_RESOLUTION_HIGH' } : {}) }); /* images lues en haute définition */
+  const body = json => JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: gp }], generationConfig: Object.assign({ temperature: 0, maxOutputTokens: maxTokens || 8192 }, UI.noSeed ? {} : { seed: 7 }, json ? { responseMimeType: 'application/json' } : {}, !UI.noMediaRes && parts.some(p => p.type === 'image') ? { mediaResolution: 'MEDIA_RESOLUTION_HIGH' } : {}) }); /* images lues en haute définition */
   const queue = [c.gModel, ...GEM_FALLBACK.filter(m => m !== c.gModel)]; let last = '';
   for (const model of queue) {
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -321,7 +321,7 @@ async function callGemini(system, parts, maxTokens) {
       if (res.ok) {
         const cand = (j.candidates || [])[0];
         const txt = ((cand && cand.content && cand.content.parts) || []).filter(p => !p.thought).map(p => p.text || '').join('');
-        if (txt) return txt;
+        if (txt) { if (info) info.model = model; if (model !== c.gModel && UI.fellBack !== model) { UI.fellBack = model; logRun(`⚠️ ${c.gModel} indisponible : ${model} a répondu à sa place`); } return txt; }
         last = 'réponse vide (' + ((cand && cand.finishReason) || (j.promptFeedback && j.promptFeedback.blockReason) || '?') + ')'; break;
       }
       last = msg + ' [' + model + ']';
@@ -333,6 +333,7 @@ async function callGemini(system, parts, maxTokens) {
         logRun(`⏳ Limite Google atteinte, pause ${Math.round(wait)} s…`); await sleep(wait * 1000); continue;
       }
       if ([500, 502, 503, 504].includes(res.status) || /overloaded|high demand|UNAVAILABLE/i.test(msg)) { await sleep(2500 * (attempt + 1)); continue; }
+      if (res.status === 400 && !UI.noSeed && /\bseed\b/i.test(msg)) { UI.noSeed = true; continue; }
       if (res.status === 400 && !UI.noMediaRes && /media_?resolution/i.test(msg)) { UI.noMediaRes = true; continue; }
       if (res.status === 404 || res.status === 400 && /not found|not supported/i.test(msg)) break;
       throw new Error(msg);
@@ -340,16 +341,16 @@ async function callGemini(system, parts, maxTokens) {
   }
   throw new Error('Gemini n’a pas répondu. ' + last);
 }
-async function callClaude(system, parts, maxTokens) {
+async function callClaude(system, parts, maxTokens, info) {
   const c = aiCfg(); if (!c.cKey) throw new Error('clé Claude manquante (Classline › Réglages › Clé IA)');
   const content = parts.map(p => p.type === 'text' ? { type: 'text', text: p.text } : p.type === 'pdf' ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: p.data } } : { type: 'image', source: { type: 'base64', media_type: p.mime || 'image/jpeg', data: p.data } });
   let last = '';
   for (let attempt = 0; attempt < 4; attempt++) {
     let res;
-    try { res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': c.cKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: c.cModel, max_tokens: maxTokens || 8000, temperature: 0.1, system, messages: [{ role: 'user', content }] }) }); }
+    try { res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': c.cKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: c.cModel, max_tokens: maxTokens || 8000, temperature: 0, system, messages: [{ role: 'user', content }] }) }); }
     catch (e) { throw new Error('pas de connexion Internet ?'); }
     const j = await res.json().catch(() => ({}));
-    if (res.ok) return (j.content || []).map(b => b.text || '').join('');
+    if (res.ok) { if (info) info.model = c.cModel; return (j.content || []).map(b => b.text || '').join(''); }
     last = (j.error && j.error.message) || ('HTTP ' + res.status);
     if (res.status === 401) throw new Error('clé Claude refusée : vérifie-la dans Classline › Réglages › Clé IA');
     if (res.status === 404) throw new Error('modèle introuvable (' + c.cModel + ') : change-le dans les réglages de la correction');
@@ -358,7 +359,7 @@ async function callClaude(system, parts, maxTokens) {
   }
   throw new Error('Claude n’a pas répondu. ' + last);
 }
-const callAI = (system, parts, maxTokens) => aiCfg().provider === 'claude' ? callClaude(system, parts, maxTokens) : callGemini(system, parts, maxTokens);
+const callAI = (system, parts, maxTokens, info) => aiCfg().provider === 'claude' ? callClaude(system, parts, maxTokens, info) : callGemini(system, parts, maxTokens, info);
 
 /* ---------------- Prompts ---------------- */
 const SYS_BAREME = `Tu es professeur de collège en France et tu prépares la correction d'une évaluation.
@@ -2174,8 +2175,8 @@ const hasGrid = L => !!CUR.bareme && CUR.bareme.questions.some(q => L.some(c => 
 const gridBtn = () => hasGrid(CUR.copies) ? `<button class="btn" ${UI.running ? 'disabled' : ''} onclick="recheckGrid()">🔎 Relire les mots croisés</button>` : '';
 const recheckBtn = () => gridBtn() + qcmBtn();
 const qcmBtn = () => CUR.bareme && CUR.bareme.questions.some(isQcm) ? `<button class="btn" ${UI.running ? 'disabled' : ''} onclick="recheckQcm()">🔎 Relire les cases des QCM</button>` : '';
-async function correctCopy(copy) {
-  const ev = CUR, parts = [];
+async function gradeOnce(copy) {
+  const ev = CUR, parts = [], info = {};
   if (SET.attachCorrige && ev.corrige.length) parts.push(...await entriesToParts(ev.corrige, 'CORRIGÉ DU PROFESSEUR (référence)'));
   parts.push({ type: 'text', text: 'BARÈME À APPLIQUER (JSON) :\n' + baremeText(ev) });
   for (let p = 0; p < copy.pages.length; p++) {
@@ -2186,7 +2187,7 @@ async function correctCopy(copy) {
     if (SET.fine) { const [h1, h2] = await halves(mp); parts.push({ type: 'text', text: `(${lab} — moitié HAUTE agrandie, pour lire les détails)` }, { type: 'image', mime: 'image/jpeg', data: b64of(h1) }, { type: 'text', text: `(${lab} — moitié BASSE agrandie)` }, { type: 'image', mime: 'image/jpeg', data: b64of(h2) }); }
   }
   parts.push({ type: 'text', text: `Corrige cette copie. Les identifiants de questions à utiliser sont : ${ev.bareme.questions.map(q => '"' + q.id + '"').join(', ')}. Réponds avec le JSON demandé.` });
-  const o = parseJSON(await callAI(sysCopie(ev), parts, 8000));
+  const o = parseJSON(await callAI(sysCopie(ev), parts, 8000, info));
   const byId = {}, list = Array.isArray(o.questions) ? o.questions : [];
   const find = id => list.find(x => String(x.id).trim() === id) || list.find(x => norm(String(x.id)).replace(/^q/, '') === norm(id).replace(/^q/, ''));
   for (const q of ev.bareme.questions) {
@@ -2200,7 +2201,39 @@ async function correctCopy(copy) {
   fixSame(copy, { byId });
   let mots = null; try { mots = await readGrid(copy, { byId }); } catch (e) { logRun('Deuxième lecture des mots croisés impossible : ' + e.message); }
   applyGrid({ byId }, mots, copy);
-  copy.result = { byId, lisibilite: String(o.lisibilite || '').toLowerCase(), pages_problemes: (Array.isArray(o.pages_problemes) ? o.pages_problemes : []).map(String).filter(Boolean).slice(0, 4), remarques: String(o.remarques || '').trim(), at: Date.now(), model: aiName() };
+  return { byId, lisibilite: String(o.lisibilite || '').toLowerCase(), pages_problemes: (Array.isArray(o.pages_problemes) ? o.pages_problemes : []).map(String).filter(Boolean).slice(0, 4), remarques: String(o.remarques || '').trim(), at: Date.now(), model: info.model || aiName() };
+}
+/* --- Plusieurs lectures d'une même copie ---
+   L'IA ne répond pas toujours pareil. On garde les lectures faites avec le même barème et les mêmes photos, et on retient pour chaque
+   question les points trouvés le plus souvent : relancer l'IA ajoute une lecture au lieu de tout remplacer. */
+const MAXRUNS = 5;
+function runKey(copy) { const m = maskOf(copy), t = baremeText(CUR) + copy.pages.join() + JSON.stringify(m ? [m.x, m.y, m.w, m.h].map(v => Math.round(num(v) * 50)) : 0); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return 'a' + h.toString(36); }
+function voteOf(runs, id) {
+  const L = runs.map(r => r.byId[id]).filter(Boolean); if (!L.length) return null;
+  const G = []; L.forEach(a => { const g = G.find(x => Math.abs(x.p - a.points) < 0.01); g ? g.L.push(a) : G.push({ p: a.points, L: [a] }); });
+  const sorted = L.map(a => a.points).sort((a, b) => a - b), mid = sorted[(sorted.length - 1) >> 1];
+  G.sort((a, b) => b.L.length - a.L.length || Math.abs(a.p - mid) - Math.abs(b.p - mid));
+  return { G, n: L.length, top: G[0], firm: G[0].L.length * 2 > L.length };
+}
+function mergeRuns(runs) {
+  const last = runs[runs.length - 1], byId = {};
+  CUR.bareme.questions.forEach(q => { const v = voteOf(runs, q.id); if (!v) return;
+    const a = Object.assign({}, v.top.L.slice().sort((x, y) => (x.alerte ? 1 : 0) - (y.alerte ? 1 : 0) || y.confiance - x.confiance)[0]);
+    if (v.G.length > 1 && v.top.L.length / v.n < 0.75) { a.alerte = `${v.n} lectures différentes : ${v.G.map(g => `${fmtN(g.p)} pt${g.L.length > 1 ? ' (' + g.L.length + ' fois)' : ''}`).join(', ')}`; a.confiance = Math.min(a.confiance, 0.5); }
+    byId[q.id] = a; });
+  /* un problème de photo vu par une seule lecture sur trois n'est pas retenu */
+  const pp = runs.filter(r => (r.pages_problemes || []).length), keep = pp.length * 2 > runs.length ? pp[pp.length - 1].pages_problemes : [];
+  return Object.assign({}, last, { byId, pages_problemes: keep, runs: runs.length });
+}
+/* want : nombre de lectures à avoir au moins ; on ajoute toujours une lecture, et une 3e si les deux premières ne s'accordent pas */
+async function correctCopy(copy, want, step) {
+  const key = runKey(copy); let runs = copy.runs && copy.runs.key === key ? copy.runs.list.slice() : [], first = true;
+  while (first || runs.length < (want || 1) || (runs.length < 3 && CUR.bareme.questions.some(q => { const v = voteOf(runs, q.id); return v && !v.firm; }))) {
+    if (step) step(runs.length + 1);
+    let res; try { res = await gradeOnce(copy); } catch (e) { if (first) throw e; logRun('Lecture supplémentaire impossible : ' + e.message); break; }
+    first = false; runs = runs.concat(res).slice(-MAXRUNS); copy.runs = { key, list: runs }; copy.result = mergeRuns(runs);
+    await saveCur(true);
+  }
 }
 async function runQueue(onlyIds) {
   if (UI.running) return; if (!aiReady()) return toast('Clé IA manquante', 'err');
@@ -2213,7 +2246,7 @@ async function runQueue(onlyIds) {
   const worker = async () => {
     while (queue.length && !UI.pause) {
       const c = queue.shift(); const n = CUR.copies.indexOf(c) + 1; c.status = 'running'; if (VIEW === 'run') render();
-      try { await correctCopy(c); c.status = 'done'; c.error = ''; c.checked = false; logRun(`Copie ${n} corrigée : ${fmtN(copyNote(c))}/${fmtN(CUR.settings.noteSur)}`); }
+      try { await correctCopy(c, onlyIds || SET.double ? 2 : 1, onlyIds ? k => toast(`Lecture ${k} de la copie…`, 'info', 120000) : null); c.status = 'done'; c.error = ''; c.checked = false; logRun(`Copie ${n} corrigée : ${fmtN(copyNote(c))}/${fmtN(CUR.settings.noteSur)}`); }
       catch (e) { c.status = 'error'; c.error = e.message; logRun(`Copie ${n} : erreur — ${e.message}`); }
       await saveCur(true); if (VIEW === 'run') render();
     }
@@ -2221,6 +2254,7 @@ async function runQueue(onlyIds) {
   await Promise.all(Array.from({ length: Math.min(par, Math.max(1, queue.length)) }, worker));
   CUR.copies.forEach(c => { if (c.status === 'running') c.status = 'pending'; });
   if (!onlyIds && !UI.pause) CUR.baremeChanged = false;
+  if (onlyIds) toast('Terminé', 'info', 1500);
   UI.running = false; await saveCur(true); try { wake && wake.release(); } catch (e) {}
   const err = CUR.copies.filter(c => c.status === 'error').length;
   if (UI.pause) { toast('Correction en pause', 'warn'); logRun('Pause'); }
@@ -2305,7 +2339,7 @@ function openCopy(id) {
   const n = copyNote(c);
   openModal(`<div class="flex items-center gap-2 flex-wrap sticky -top-4 bg-slate-50 z-10 py-2">
      <div class="flex-1 min-w-[200px]"><div class="text-xl font-extrabold">Copie ${i + 1} · ${esc(sn[c.studentId] || 'élève ?')}</div>
-     <div class="text-sm text-slate-600">Note : <b class="text-indigo-700 text-lg" id="liveNote">${n === null ? '—' : fmtN(n) + '/' + fmtN(CUR.settings.noteSur)}</b> ${c.status === 'done' ? `(${fmtN(copyTotal(c))} pt${copyTotal(c) > 1 ? 's' : ''} sur ${fmtN(baremeTotal(CUR))}${Math.abs(copyTotal(c) / (baremeTotal(CUR) || 1) * num(CUR.settings.noteSur, 20) - n) > 0.001 ? ', <b>arrondi ' + (num(CUR.settings.arrondi) === 1 ? 'au point' : 'à ' + fmtN(CUR.settings.arrondi)) + '</b>' : ''})` : ''}</div></div>
+     <div class="text-sm text-slate-600">Note : <b class="text-indigo-700 text-lg" id="liveNote">${n === null ? '—' : fmtN(n) + '/' + fmtN(CUR.settings.noteSur)}</b> ${c.status === 'done' ? `(${fmtN(copyTotal(c))} pt${copyTotal(c) > 1 ? 's' : ''} sur ${fmtN(baremeTotal(CUR))}${Math.abs(copyTotal(c) / (baremeTotal(CUR) || 1) * num(CUR.settings.noteSur, 20) - n) > 0.001 ? ', <b>arrondi ' + (num(CUR.settings.arrondi) === 1 ? 'au point' : 'à ' + fmtN(CUR.settings.arrondi)) + '</b>' : ''})` : ''}${c.status === 'done' && c.result ? `<span class="block text-xs text-slate-500" id="runInfo">${c.result.runs > 1 ? c.result.runs + ' lectures comparées' : '1 lecture'}${c.result.model ? ' · ' + esc(c.result.model) : ''}</span>` : ''}</div></div>
      ${CUR.copies.length > 1 ? `<button class="btn" ${CUR.copies[0] === c ? 'disabled' : ''} onclick="stepCopy('${c.id}',-1)" aria-label="Copie précédente">◀</button><button class="btn" ${CUR.copies[CUR.copies.length - 1] === c ? 'disabled' : ''} onclick="stepCopy('${c.id}',1)" aria-label="Copie suivante">▶</button>` : ''}
      <button class="btn" onclick="closeModal();render()">Fermer</button></div>
    ${is.filter(x => x.t !== 'q').length ? `<div class="bg-amber-50 border border-amber-200 rounded-xl p-2 text-sm mb-2">${is.filter(x => x.t !== 'q').map(x => `<div>${x.ic} ${esc(x.msg)}</div>`).join('')}${is.some(x => x.t === 'mask') ? `<div class="flex gap-2 flex-wrap mt-2"><button class="btn pri" onclick="maskFix('${c.id}',false)">🔒 Réduire la zone du nom sur cette copie</button><button class="btn" onclick="maskFix('${c.id}',true)">… sur toutes les copies</button></div>` : ''}</div>` : ''}
@@ -2351,7 +2385,7 @@ function markChecked(cid, nextId) {
   const nx = nextId && CUR.copies.find(x => x.id === nextId && needsReview(x));
   if (nx) openCopy(nx.id); else { closeModal(); render(); toast(CUR.copies.some(needsReview) ? 'Copie vérifiée ✅' : 'Tout est vérifié 🎉', 'ok'); }
 }
-async function recorrect(cid) { const c = CUR.copies.find(x => x.id === cid); if (!c) return; closeModal(); UI.qg = null; toast('Correction de la copie…', 'info', 60000); await runQueue([cid]); toast(c.status === 'done' ? 'Copie recorrigée ✅' : 'Erreur : ' + c.error, c.status === 'done' ? 'ok' : 'err', 4000); openCopy(cid); }
+async function recorrect(cid) { const c = CUR.copies.find(x => x.id === cid); if (!c) return; closeModal(); UI.qg = null; toast('Correction de la copie…', 'info', 60000); await runQueue([cid]); toast(c.status === 'done' ? `Copie recorrigée ✅ (${c.result.runs || 1} lectures comparées)` : 'Erreur : ' + c.error, c.status === 'done' ? 'ok' : 'err', 4000); openCopy(cid); }
 function retake(cid, page, from) { closeModal(); UI.retake = { copyId: cid, page, from: from || 'report' }; VIEW = 'scan'; render(); toast('Présente la page dans le cadre', 'info', 3500); }
 async function deleteCopy(cid) {
   if (!confirm('Supprimer cette copie (photos et correction) ?\n(Tu pourras l’annuler avec ↩.)')) return;
@@ -2479,6 +2513,7 @@ function vSettings() {
     ${chk('sound', 'Bip à chaque photo <span class="text-xs text-slate-500">(sur certains iPad, le son coupe la caméra : il se désactive alors tout seul)</span>')}
     ${chk('levels', 'Améliorer le contraste des photos (écriture plus lisible)')}
     ${chk('sharpCheck', 'Vérifier la netteté au moment du scan (refuse les photos floues)')}
+    ${chk('double', 'Double correction : chaque copie est lue deux fois, et une 3ᵉ fois si les lectures diffèrent <span class="text-xs text-slate-500">(plus fiable, mais au moins 2 fois plus long et plus de quota)</span>')}
     ${chk('fine', 'Lecture fine : l’IA reçoit aussi chaque page en 2 moitiés agrandies <span class="text-xs text-slate-500">(mots croisés, grilles, petite écriture — plus lent, plus de quota)</span>')}
     ${chk('camDebug', 'Afficher les mesures de la prise automatique sur l’image <span class="text-xs text-slate-500">(pour comprendre pourquoi elle ne se déclenche pas)</span>')}
     <div class="text-lg font-extrabold mt-4">✍️ Correction et notes</div>
